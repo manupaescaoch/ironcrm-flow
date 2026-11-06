@@ -3,7 +3,8 @@ const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-22222
 const secret='fixture-internal-cron-00000000', internal='fixture-internal-notify-000000';
 let handler: ((req:Request)=>Promise<Response>) | undefined;
 let role='user', member=true, rowUnit='MADALENA', operational=0;
-const token = `${btoa(JSON.stringify({alg:'HS256'}))}.${btoa(JSON.stringify({sub:A,role:'authenticated',exp:4102444800}))}.fixture`;
+const b64=(v:unknown)=>btoa(JSON.stringify(v)).replaceAll('=','').replaceAll('+','-').replaceAll('/','_');
+const token = `${b64({alg:'HS256',typ:'JWT'})}.${b64({sub:A,role:'authenticated',exp:4102444800,iss:'http://fixture.invalid/auth/v1'})}.fictitioussignature`;
 for (const name of ['notify-anamnese-experimental','notify-formulario-encerramento']) {
  Deno.test(`${name}: persisted authorization, internal bridge and zero real transport`, async()=>{
   const oldFetch=globalThis.fetch, oldServe=Deno.serve;
