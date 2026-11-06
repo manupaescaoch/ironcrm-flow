@@ -1,5 +1,11 @@
 # Roadmap
 
+## Finalização de segurança — 06/11/2026
+- [ ] Corrigir as sete funções críticas restantes individualmente, preservando consumidores e interrompendo cada incompatibilidade; não reimplantar as oito corrigidas.
+- [ ] Avaliar quatro candidatas à desativação sem presumir ausência de consumidores externos; eliminar autorização fixa de notify-rotinas-diarias apenas com compatibilidade comprovada.
+- [ ] Verificar backup e automações por evidência natural, sem chamadas autorizadas ou alterações de dados/segredos/agendas.
+- [ ] Comparar frontend com base publicada mais pacote aprovado; manter Enviado/FC-2A.1 bloqueados e não publicar.
+
 ## Encerramento notify-task-deadlines e preparação Recepção — 05/11/2026
 - [x] Confirmar exclusão da conta técnica: consulta somente leitura em auth.users retornou zero contas para o endereço autorizado; nenhuma conta recriada ou usuário real alterado.
 - [x] Registrar resultado e limites em docs/fase6-automacoes/encerramento-primeira-correcao.md; reutilizar evidências anteriores, sem nova chamada à função.
