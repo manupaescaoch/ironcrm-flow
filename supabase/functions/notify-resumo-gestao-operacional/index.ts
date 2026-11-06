@@ -170,6 +170,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: __auth.error }), { status: __auth.status, headers: corsHeaders });
   }
 
+  let pendingFollowUps: (() => Promise<void>) | null = null;
   try {
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     
@@ -207,6 +208,7 @@ Deno.serve(async (req) => {
       await runStep('fu_gerencial', () => sendManagerExperienceFu(supabase, dryRun));
       await runStep('fu_tecnico', () => sendTechnicalFu(supabase, dryRun));
     };
+    pendingFollowUps = runFollowUpSteps;
     const tResumo = Date.now();
     console.log('[resumo-gestao] etapa=resumo inicio');
 
@@ -300,6 +302,7 @@ ${focoDaUnidade(dados)}`;
 
     const success = results.every((result) => result.success);
     console.log(`[resumo-gestao] etapa=resumo concluida ms=${Date.now() - tResumo} enviados=${results.filter((r) => r.success).length}/${results.length}`);
+    pendingFollowUps = null;
     await runFollowUpSteps();
     return new Response(JSON.stringify({ success, results, messages, managerFu }), {
       status: success ? 200 : 502,
@@ -307,6 +310,9 @@ ${focoDaUnidade(dados)}`;
     });
 
   } catch (error: any) {
+    console.error('[resumo-gestao] etapa=resumo erro', error?.message ? String(error.message).slice(0, 120) : 'erro desconhecido');
+    // Summary failure must not block the follow-up steps.
+    if (pendingFollowUps) { const run = pendingFollowUps; pendingFollowUps = null; await run(); }
     return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: corsHeaders });
   }
 });
