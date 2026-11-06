@@ -1,3 +1,4 @@
+import { cepDigits, formatCep, parseCep } from '@/lib/cep';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
