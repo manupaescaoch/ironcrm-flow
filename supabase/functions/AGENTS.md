@@ -1,0 +1,1 @@
+- Task/routine notices pick recipients only from persisted responsibles plus unique unit link, blocking ambiguity.

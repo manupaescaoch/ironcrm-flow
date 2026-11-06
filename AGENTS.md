@@ -38,4 +38,3 @@
 - FC-2A.1 candidates live outside migration history until production approval; cycle mutations use service-only atomic operations with a protected transaction context and append-only evidence, while writer-readiness defaults inactive and blocks pilot until every CRM/EVO/Telegram path and the real reception recipient are verified.
 - Recepção M+3/M+32 reuse FU Matriculados tasks with an explicit stage column, unique per enrollment+stage, created only for enrollments after activation; D+30 is blocked by an independent BEFORE INSERT trigger on follow_ups so legacy generators stay untouched and history is preserved.
 - Manager M+15 shares the M+30 manager task identity (stage column), scheduler and Telegram buttons, and is created only for enrollments after its own activation cutoff, so no retroactive tasks are generated.
-- Task/routine notices pick recipients only from persisted responsibles plus unique unit link, blocking ambiguity.
