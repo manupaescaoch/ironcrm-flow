@@ -56,6 +56,7 @@ import { WhatsAppLink } from '@/components/WhatsAppLink';
 import { format, startOfMonth, endOfMonth, subMonths, subDays, startOfDay, endOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
+import { cepDigits, formatCep, parseCep } from '@/lib/cep';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { validateCsvRow, type CsvRowValidationResult } from '@/utils/csvImportValidation';
@@ -303,6 +304,7 @@ export default function CRM() {
     nome: '',
     email: '',
     telefone: '',
+    cep: '',
     origem: '' as string,
     status_funil: 'novo' as StatusFunil,
     data_aula_experimental: '',
@@ -582,7 +584,14 @@ export default function CRM() {
       return;
     }
 
+    const cepParsed = parseCep(formData.cep);
+    if (cepParsed === false) {
+      toast({ title: 'CEP inválido', description: 'Informe os 8 dígitos (00000-000) ou deixe em branco.', variant: 'destructive' });
+      return;
+    }
+
     const { data: leadData, error } = await supabase.from('leads').insert({
+      cep: cepParsed,
       nome: formData.nome.trim(),
       email: formData.email.trim() || null,
       telefone: formData.telefone.trim().replace(/\D/g, '') || null,
@@ -643,6 +652,7 @@ export default function CRM() {
       nome: '',
       email: '',
       telefone: '',
+      cep: '',
       origem: '',
       status_funil: 'novo',
       data_aula_experimental: '',
@@ -1089,10 +1099,11 @@ export default function CRM() {
       Nome: lead.nome,
       Numero: lead.telefone || '',
       Status: statusLabels[lead.status_funil] || lead.status_funil,
+      CEP: formatCep((lead as any).cep),
     }));
 
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 40 }, { wch: 20 }, { wch: 25 }];
+    ws['!cols'] = [{ wch: 40 }, { wch: 20 }, { wch: 25 }, { wch: 12 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Leads');
 
@@ -1362,6 +1373,16 @@ export default function CRM() {
                       placeholder="11999999999"
                     />
                     <p className="text-xs text-muted-foreground">Apenas números — DDD + telefone (10 ou 11 dígitos).</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>CEP</Label>
+                    <Input
+                      inputMode="numeric"
+                      maxLength={9}
+                      value={formatCep(formData.cep)}
+                      onChange={(e) => setFormData({ ...formData, cep: cepDigits(e.target.value) })}
+                      placeholder="00000-000"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Origem *</Label>

@@ -291,15 +291,22 @@ export default function LeadDetail() {
       return;
     }
 
+    const cepParsed = parseCep((lead as any).cep);
+    if (cepParsed === false) {
+      toast({ title: 'CEP inválido', description: 'Informe os 8 dígitos (00000-000) ou deixe em branco.', variant: 'destructive' });
+      return;
+    }
+
     setSaving(true);
 
-    const leadParaSalvar = { ...lead, telefone: telefoneNormalizado };
+    const leadParaSalvar = { ...lead, telefone: telefoneNormalizado, cep: cepParsed };
 
     // Build a diff: only send fields that actually changed vs the loaded state.
     const candidateFields = {
       nome: leadParaSalvar.nome,
       email: leadParaSalvar.email,
       telefone: leadParaSalvar.telefone,
+      cep: leadParaSalvar.cep,
       origem: leadParaSalvar.origem,
       status_funil: leadParaSalvar.status_funil,
       cadastrado_por: leadParaSalvar.cadastrado_por,
@@ -828,6 +835,17 @@ export default function LeadDetail() {
                     type="email"
                     value={lead.email || ''}
                     onChange={(e) => setLead({ ...lead, email: e.target.value })}
+                    disabled={!canEditLead}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>CEP</Label>
+                  <Input
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="00000-000"
+                    value={formatCep((lead as any).cep)}
+                    onChange={(e) => setLead({ ...lead, cep: cepDigits(e.target.value) } as any)}
                     disabled={!canEditLead}
                   />
                 </div>
