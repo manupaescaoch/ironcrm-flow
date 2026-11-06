@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { authorizeCronOrJwt } from '../_shared/cronAuth.ts';
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
+import { z } from 'https://esm.sh/zod@3.23.8';
 import { logEnvio } from '../_shared/zapi.ts';
 import { resolveGrupoUnidade, sendTelegramGroupText } from '../_shared/telegram.ts';
 
@@ -9,6 +10,7 @@ const corsHeaders = {
 };
 
 const FUNC = 'notify-anamnese-experimental';
+const PayloadSchema = z.object({ anamnese_id: z.string().uuid() });
 const NA = 'Não informado';
 const extractDateOnly = (value: unknown) => {
   const match = String(value ?? '').match(/^(\d{4}-\d{2}-\d{2})/);
@@ -31,43 +33,53 @@ const fmt = (v: unknown) => {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-    // SECURITY: require cron secret header OR valid Supabase JWT.
-    {
-      const __auth = await authorizeCronOrJwt(req);
-      if (!__auth.ok) {
-        return new Response(
-          JSON.stringify({ error: __auth.error || 'Unauthorized' }),
-          { status: __auth.status || 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        );
-      }
-    }
-
   try {
-    const { anamnese_id } = await req.json().catch(() => ({}));
-    if (!anamnese_id) {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    );
+    const deny = (status: number) => Response.json({ error: 'Acesso não autorizado.' }, { status, headers: corsHeaders });
+    const cron = authorizeCronOnly(req);
+    let userId: string | null = null;
+    if (!cron.ok) {
+      const header = req.headers.get('Authorization');
+      if (!header?.startsWith('Bearer ')) return deny(401);
+      const { data, error } = await supabase.auth.getClaims(header.slice(7));
+      if (error || !data?.claims?.sub || data.claims.role !== 'authenticated') return deny(401);
+      userId = data.claims.sub;
+    }
+    const parsed = PayloadSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
       return new Response(JSON.stringify({ error: 'anamnese_id obrigatório' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
+    const { anamnese_id } = parsed.data;
 
     const { data: a, error } = await supabase
       .from('anamneses_experimental')
       .select('*')
       .eq('id', anamnese_id)
       .maybeSingle();
-    if (error || !a) throw error || new Error('anamnese não encontrada');
+    if (error || !a || !a.unidade_id) return deny(404);
+    if (userId) {
+      const admin = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+      if (admin.error) return deny(403);
+      if (admin.data !== true) {
+        const units = await supabase.from('user_unidades').select('unidade_id').eq('user_id', userId).eq('unidade_id', a.unidade_id);
+        if (units.error || !units.data?.length) return deny(403);
+      }
+    }
 
     const { data: lead } = await supabase
       .from('leads')
       .select('nome, data_aula_experimental, hora_aula_experimental, unidade_id')
       .eq('id', a.lead_id)
+      .eq('unidade_id', a.unidade_id)
       .maybeSingle();
+    if (!lead) return deny(403);
     const { data: unidade } = await supabase
       .from('unidades')
       .select('nome')
@@ -182,7 +194,7 @@ _Anamnese preenchida pela recepção no momento da chegada do lead._`;
 
   } catch (e: any) {
     console.error('[notify-anamnese] erro', e);
-    return new Response(JSON.stringify({ error: e?.message ?? 'erro' }), {
+    return new Response(JSON.stringify({ error: 'Erro interno ao processar a solicitação.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
