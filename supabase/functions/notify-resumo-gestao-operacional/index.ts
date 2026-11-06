@@ -170,6 +170,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: __auth.error }), { status: __auth.status, headers: corsHeaders });
   }
 
+  let pendingFollowUps: (() => Promise<void>) | null = null;
   try {
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     
@@ -180,27 +181,36 @@ Deno.serve(async (req) => {
     const destPhone = parsed.data.phone || DEFAULT_DEST_PHONE;
     // Keep the existing unmanaged callback/authentication unchanged. Only cron may
     // dispatch the manager digest; authenticated staff cannot broadcast it.
-    const managerFu = __auth.method === 'cron'
-      ? await sendManagerFuDigest(supabase, parsed.data.dry_run === true)
-      : null;
-    if (__auth.method === 'cron') {
-      if (parsed.data.dry_run !== true) {
-        try { await observeEnrollmentLegacyRoster(supabase); }
-        catch { console.warn('Observação da transição indisponível; resumos preservados'); }
+    const isCron = __auth.method === 'cron';
+    const dryRun = parsed.data.dry_run === true;
+    // Short per-step logs: name, outcome and duration only (no personal data or secrets).
+    const runStep = async <T>(name: string, fn: () => Promise<T>): Promise<T | null> => {
+      const t0 = Date.now();
+      console.log(`[resumo-gestao] etapa=${name} inicio`);
+      try {
+        const out = await fn();
+        console.log(`[resumo-gestao] etapa=${name} concluida ms=${Date.now() - t0}`);
+        return out;
+      } catch (error) {
+        console.error(`[resumo-gestao] etapa=${name} erro ms=${Date.now() - t0}`, error instanceof Error ? error.message.slice(0, 120) : 'erro desconhecido');
+        return null;
       }
-      try { await sendManagerExperienceFu(supabase, parsed.data.dry_run === true); }
-      catch (error) { console.error('FU gerencial: falha no processamento', error instanceof Error ? error.message : 'erro desconhecido'); }
-    }
+    };
+    const managerFu = isCron ? await runStep('fu_gerente_legado', () => sendManagerFuDigest(supabase, dryRun)) : null;
     if (parsed.data.mode === 'fu_gerente_only') {
       if (!managerFu) return Response.json({ error: 'Cron only' }, { status: 403, headers: corsHeaders });
       return Response.json(managerFu, { headers: corsHeaders, status: managerFu.success ? 200 : 502 });
     }
-
-    if (__auth.method === 'cron') {
-      // Isolated failure must never interrupt the existing operational or manager summaries.
-      try { await sendTechnicalFu(supabase, parsed.data.dry_run === true); }
-      catch (error) { console.error('FU técnico: falha no processamento', error instanceof Error ? error.message : 'erro desconhecido'); }
-    }
+    // Follow-up steps run only AFTER the daily summary is sent, each isolated.
+    const runFollowUpSteps = async () => {
+      if (!isCron) return;
+      if (!dryRun) await runStep('observacao_transicao', () => observeEnrollmentLegacyRoster(supabase));
+      await runStep('fu_gerencial', () => sendManagerExperienceFu(supabase, dryRun));
+      await runStep('fu_tecnico', () => sendTechnicalFu(supabase, dryRun));
+    };
+    pendingFollowUps = runFollowUpSteps;
+    const tResumo = Date.now();
+    console.log('[resumo-gestao] etapa=resumo inicio');
 
     const zn = await getStats(supabase, ZN_ID);
     const zs = await getStats(supabase, ZS_ID);
@@ -291,12 +301,18 @@ ${focoDaUnidade(dados)}`;
     }
 
     const success = results.every((result) => result.success);
+    console.log(`[resumo-gestao] etapa=resumo concluida ms=${Date.now() - tResumo} enviados=${results.filter((r) => r.success).length}/${results.length}`);
+    pendingFollowUps = null;
+    await runFollowUpSteps();
     return new Response(JSON.stringify({ success, results, messages, managerFu }), {
       status: success ? 200 : 502,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
 
   } catch (error: any) {
+    console.error('[resumo-gestao] etapa=resumo erro', error?.message ? String(error.message).slice(0, 120) : 'erro desconhecido');
+    // Summary failure must not block the follow-up steps.
+    if (pendingFollowUps) { const run = pendingFollowUps; pendingFollowUps = null; await run(); }
     return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: corsHeaders });
   }
 });
