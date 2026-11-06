@@ -20,3 +20,8 @@ Preservadas as 13 funções já corrigidas. Nenhuma implantação, desativação
 `mapeamento-final.md` (agenda inativa e credenciais, chamadas internas, limites); `automaticas-plano.md`; `finalizacao-09-pendentes.md`; `endpoint_test.ts`; fonte atual do retry. Sem nova auditoria geral ou consulta de banco.
 
 Falta confirmação dos consumidores externos e suas credenciais nas três funções. Avanço interrompido em cada uma por essa dependência; nenhuma função elegível neste trio. Backup natural de 07/11 às 02:00 Recife continua pendente, sem execução manual. Não há monitoramento em segundo plano nesta etapa.
+## Implantação 06/11 (segurança final)
+- As três funções passaram de `authorizeCronOrJwt` para `authorizeCronOnly`: login comum não é mais aceito; só CRON_JOB_SECRET/BACKUP_CRON_SECRET.
+- SHAs: pergunta 286122f5, lembretes b451d165, retry 7e07273a.
+- Recusas hospedadas (sem credencial, chave pública, segredo inválido) → 401. Nenhum envio.
+- Rotinas desligadas continuam desligadas. Risco residual: consumidor externo que usasse login comum deixaria de funcionar (nenhum confirmado).
