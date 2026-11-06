@@ -83,6 +83,9 @@ for (const scenario of cases) {
         assert(!message.text.includes(`ALUNO ${unit === 'A' ? 'B' : 'A'}`), 'Cross-unit disclosure');
       }
       assert(sent.filter(s => s.text.includes('GESTÃO OPERACIONAL EVO CLUB')).length === 3, 'Operational summaries not preserved');
+      const firstSummary = sent.findIndex(s => s.text.includes('GESTÃO OPERACIONAL EVO CLUB'));
+      const firstReminder = sent.findIndex(s => s.reply_markup);
+      assert(firstSummary === 0 && (firstReminder === -1 || firstReminder > firstSummary + 2), 'Daily summary must be sent before follow-up steps');
       assert(queries.filter(q => q === 'tasks').length >= 2, 'Technical routine not executed');
       assert(!writes.some(w => w.status || w.fu_gerencial_status || w.fu_gerencial_confirmado_em), 'Reminder completed a contact or accompaniment');
       await invoke({});
