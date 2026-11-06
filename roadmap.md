@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Finalização de segurança — 06/11/2026
+- [x] Funções 12/13: anamnese e encerramento implantadas individualmente após testes isolados; duas regressões e quatro recusas hospedadas 401, sem chamadas autorizadas/mensagens. Fontes/SHA e pendências em deploy-12/resultado.md e deploy-13/resultado.md; demais funções/banco/segredos/frontend/publicação intactos.
 - [x] Continuação autorizada: nove candidatas avaliadas somente pelos levantamentos; nenhuma adicional elegível para implantação/desativação. Bloqueios por função em docs/fase6-automacoes/finalizacao-09-pendentes.md; teste fictício existente do formulário aprovado, sem chamadas hospedadas ou frontend/dados/segredos/publicação.
 - [x] Implantar individualmente send-cronograma-messages, presenca-experimental-telegram e compatibilização de daily-crm-backup; três testes fictícios e seis recusas 401/403; fontes/hashes preservados, oito anteriores não reimplantadas.
-- [ ] Quatro críticas do app: bloqueadas por compatibilidade efetiva de papéis, vínculo do destinatário/unidade e resolução de rotina sem ID; preservar consumidores legítimos antes de implantar.
+- [ ] Duas críticas do app restantes: ops-notify-task e send-task-whatsapp dependem de vínculo/identidade dos destinatários e resolução de rotina sem ID; anamnese e encerramento concluídas, uso natural ainda pendente.
 - [x] Avaliar quatro candidatas à desativação: nenhuma removida, ausência de consumidores externos não confirmada.
 - [ ] notify-rotinas-diarias: confirmar consumidor externo do literal antes de retirar autorização fixa; candidato sem senha já preparado, versão ativa não alterada.
 - [x] Verificar evidência natural: cronograma pós-deploy concluiu sem atividades; backup de hoje sem arquivos apesar de submissão SQL, sem chamadas autorizadas.

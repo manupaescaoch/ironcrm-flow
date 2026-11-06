@@ -1,0 +1,7 @@
+# Função 12 — 06/11/2026
+- Implantada exclusivamente notify-anamnese-experimental após teste isolado aprovado. SHA submetido: 3a6ef0a266968e484a43ffbfd0d4127e5a23943955a40d6be5b49fcd74d9d263. Index SHA: b2876113188a37058d75d423e67845b8edb113a6467a2cd5408e1084f17182f7.
+- before.index.ts preservado; SHA 24423cbd051a26e074482af73ddb7bb41b9a85999e4c6eb82fe6fdd1d55b73eb. Fonte local não comprovadamente idêntica ao bundle anterior hospedado; reversão reabre vulnerabilidade e exige decisão antes de executar.
+- Identidade JWT exige authenticated+sub verificados; autorização preserva admin ou user_unidades da anamnese persistida, sem nova allowlist de perfil. Ambos segredos de automação existentes preservados. Lead carregado pela unidade da anamnese, sem aceitar unidade do cliente. Texto, destino e rotina de envio intactos; erro externo sanitizado.
+- Reprodução fictícia antes: usuário sem vínculo retornava 200; após: 403, sem consultas/envios operacionais. Cinco perfis legítimos e ponte interna passam na fixture com grupos vazios; transporte real proibido por assert de domínio.
+- Hospedado: sem credencial e chave pública retornam 401; nenhum payload operacional, chamada autorizada ou mensagem manual. Logs consultados sem erro.
+- Pendente: homologação de envio natural e login comum hospedado, sem criar conta ou disparar mensagens nesta etapa. Não representa entrega real validada.
