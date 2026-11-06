@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Finalização de segurança — 06/11/2026
+- [x] Prioridade atual: proposta mínima da dupla registrada em docs/fase6-automacoes/tarefas-rotinas-proposta.md; OPS já recebe ID, rotina não. Preservar permissões por operação dos cinco perfis; não impor vínculo novo nem escolher primeiro nome. Sem testes, dados, frontend, banco, segredos, envios ou implantação; três candidatos não reavaliados.
+- [ ] Desbloquear dupla: recuperar detalhamento existente dos vínculos ambíguos e comprovar identidade única/permissões; rotina indistinguível exige autorização separada para transmitir ID no consumidor, fora do escopo atual.
 - [x] Próximas três funções: reutilizados mapeamento e três testes isolados de package/ (3 aprovados, rede fictícia). Nenhuma implantada; consumidores externos/credenciais não confirmados bloqueiam notify-resumo-semanal-pergunta, send-formulario-lembretes e retry-anamneses-pendentes. Agenda do retry permanece inativa; 13 anteriores intactas. Registro em proximas-tres-resultado.md.
 - [ ] Liberar as três próximas funções — depende de confirmar consumidores externos e suas credenciais; configuração conhecida do cron inativo do retry é compatível, mas não comprova outros consumidores. Não reativar agenda.
 - [x] Funções 12/13: anamnese e encerramento implantadas individualmente após testes isolados; duas regressões e quatro recusas hospedadas 401, sem chamadas autorizadas/mensagens. Fontes/SHA e pendências em deploy-12/resultado.md e deploy-13/resultado.md; demais funções/banco/segredos/frontend/publicação intactos.
