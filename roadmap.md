@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Finalização de segurança — 06/11/2026
-- [ ] Continuação autorizada: reutilizar levantamentos para nove pendentes; implantar somente compatibilidade comprovada, testar recusas sem mensagens e registrar bloqueios, sem frontend/dados/segredos/publicação.
+- [x] Continuação autorizada: nove candidatas avaliadas somente pelos levantamentos; nenhuma adicional elegível para implantação/desativação. Bloqueios por função em docs/fase6-automacoes/finalizacao-09-pendentes.md; teste fictício existente do formulário aprovado, sem chamadas hospedadas ou frontend/dados/segredos/publicação.
 - [x] Implantar individualmente send-cronograma-messages, presenca-experimental-telegram e compatibilização de daily-crm-backup; três testes fictícios e seis recusas 401/403; fontes/hashes preservados, oito anteriores não reimplantadas.
 - [ ] Quatro críticas do app: bloqueadas por compatibilidade efetiva de papéis, vínculo do destinatário/unidade e resolução de rotina sem ID; preservar consumidores legítimos antes de implantar.
 - [x] Avaliar quatro candidatas à desativação: nenhuma removida, ausência de consumidores externos não confirmada.
