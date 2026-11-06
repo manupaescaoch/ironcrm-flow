@@ -1,4 +1,5 @@
 import { adminCorsHeaders } from '../_shared/cors.ts';
+import { backupCronAuthorized } from './auth.ts';
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -182,7 +183,6 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const cronSecret = Deno.env.get('BACKUP_CRON_SECRET');
     
     // Create client with service role for data access
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -190,7 +190,6 @@ serve(async (req) => {
     // ===========================================
     // SECURITY: Authorization checks
     // ===========================================
-    const requestCronSecret = req.headers.get('x-cron-secret');
     const authHeader = req.headers.get('Authorization');
     
     let isAuthorized = false;
@@ -198,18 +197,10 @@ serve(async (req) => {
     
     // AUTH METHOD 1: Cron job with secret header
     // Used for scheduled backups via pg_cron
-    if (cronSecret && requestCronSecret) {
-      // Constant-time comparison to prevent timing attacks
-      const secretMatch = cronSecret.length === requestCronSecret.length &&
-        cronSecret.split('').every((char, i) => char === requestCronSecret[i]);
-      
-      if (secretMatch) {
-        console.log('Authorized via cron secret');
-        isAuthorized = true;
-        authMethod = 'cron_secret';
-      } else {
-        console.log('Invalid cron secret provided');
-      }
+    if (backupCronAuthorized(req)) {
+      console.log('Authorized via cron secret');
+      isAuthorized = true;
+      authMethod = 'cron_secret';
     }
     
     // AUTH METHOD 2: Admin user with valid JWT

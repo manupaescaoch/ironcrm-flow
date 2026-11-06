@@ -1,0 +1,19 @@
+# Finalização controlada — 06/11/2026
+
+## Concluído nesta etapa
+- Não reimplantadas as oito funções já corrigidas.
+- `send-cronograma-messages`: só autenticação cron-only. Fonte local anterior preservada e hash conferido. SHA submetido e7e8c2245a9eb34dd86bb29844b9f75cb4bc0acd7912fb77c4b60939edfe7196.
+- `presenca-experimental-telegram`: só autenticação cron-only; agendamento e trigger usam chave do banco conforme mapeamento. SHA submetido 8efb5657f9140086350bbe0cb36f4a769a756cd803611372e46d7c1b6beabc41.
+- `daily-crm-backup`: compatibilizado com CRON_JOB_SECRET e BACKUP_CRON_SECRET existentes, sem rotação; caminho admin/getUser/has_role e exportação/e-mail integralmente mantidos. SHA submetido 5f702d89038cd3ff86339a9c7852610dcf964ada713d7305e507e6f10a0b4ea3.
+- Três testes locais direcionados com segredos fictícios aprovados. Seis chamadas hospedadas exclusivamente recusadas: duas 401 em cada rotina e duas 403 no backup, realmente sem credencial/com chave pública. Nenhuma chamada autorizada manual.
+- Janela dos testes: zero registros WhatsApp do cronograma e zero envios de presença. Rotina natural do cronograma às 07:24 UTC alcançou lógica operacional e concluiu com zero atividades; não prova entrega quando existir destinatário.
+- Frontend reconstruído em /tmp a partir de 3e0141f + oito patches/três adições: somente duas diferenças geradas (types.ts e tailwind.config.lov.json). Artefatos 11/11 íntegros. Frontend/dependências sem qualquer mudança nesta etapa. Enviado/FC-2A.1 continuam fora do pacote. Build automático OK.
+
+## Interrupções / pendências concretas
+- Quatro candidatas críticas do app não implantadas: ops-notify-task, send-task-whatsapp, notify-anamnese-experimental, notify-formulario-encerramento. Exigem homologar vínculos persistidos, destinatários por unidade e perfis legítimos. Especialmente send-task-whatsapp usa payload de rotina sem ID e allowlist candidata não inclui moderator/gerente; resolução exata pode recusar consumidores legítimos. Não retirar permissões por presunção. Corpos conhecidos de anamnese/formulário são compatíveis; acesso efetivo por papel/unidade ainda não comprovado.
+- Nenhuma das quatro candidatas desativada: notify-resumo-semanal-pergunta, send-formulario-lembretes, retry-anamneses-pendentes e notify-resumo-semanal-crm. Ausência de consumidores externos não foi confirmada; última tem agenda ativa e handler aposentado. Não confundir ausência de cron com segurança.
+- notify-rotinas-diarias permanece bloqueada: literal fixo e login comum continuam na versão não alterada. Consumidores externos desse literal não confirmados; eliminá-lo agora presumiria compatibilidade. Candidato cron-only sem literal já existe em package/. Necessária confirmação do responsável pelos consumidores externos antes da substituição.
+- Backup: job SQL hoje submeteu chamada, mas ZERO objetos na janela 05:00–05:30 UTC; último objeto 05/08/2026. Não declarar backup diário funcional: correção de autenticação aguarda próximo ciclo natural em 07/11 às 02:00 Recife, e completude/restauração não ensaiadas. Fonte existente exporta select sem paginação: risco de exportação truncada ainda não tratado nesta correção exclusiva de acesso.
+- Presença: primeira rodada pós-deploy ainda não observada no fechamento. Rotinas essenciais previamente corrigidas têm validações naturais/login comum pendentes conforme registros; sucesso cron SQL não certifica HTTP/envio. Rotinas 08:00/09:35 Recife ainda futuras.
+- Fontes anteriores são locais, não comprovadamente iguais às hospedadas; SHA submetido registra implantação, não exportação independente do artefato hospedado. Reversão por reimplantação reabre risco; parar antes de reverter.
+- Sem mudanças em banco, permissões, segredos, agendas, dados reais ou frontend. Publicação não recomendada até pendências acima e homologação hospedada do frontend.
