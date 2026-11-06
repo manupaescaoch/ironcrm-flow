@@ -1,0 +1,10 @@
+[
+  {
+    "case": "no-credential",
+    "status": 403
+  },
+  {
+    "case": "public-key",
+    "status": 403
+  }
+]
