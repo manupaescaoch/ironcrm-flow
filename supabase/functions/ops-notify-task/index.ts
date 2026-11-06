@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrJwt } from '../_shared/cronAuth.ts';
+import { callerAllowed, resolveRecipient, UUID_RE } from '../_shared/taskRecipientAuth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,51 +26,64 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    const body = await req.json();
-    const {
-      task_id,
-      task_title,
-      task_description,
-      responsavel_name,
-      responsavel,
-      tipo,
-      creator_name,
-      unidade_nome,
-      prazo,
-      hora_prazo,
-    } = body ?? {};
-
+    const body = await req.json().catch(() => null);
+    const { task_id, responsavel_name, responsavel, tipo, creator_name } = body ?? {};
     const targetName: string | undefined = responsavel_name || responsavel;
-    const title: string | undefined = task_title;
     const notificationType: string = tipo || 'nova_tarefa';
+    const json = (b: unknown, status = 200) =>
+      new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-    if (!targetName || !title) {
-      return new Response(JSON.stringify({ error: 'responsavel e task_title são obrigatórios' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (!task_id || !UUID_RE.test(String(task_id)) || !targetName) {
+      return json({ error: 'task_id e responsavel são obrigatórios' }, 400);
+    }
+    if (!['nova_tarefa', 'tarefa_atualizada'].includes(notificationType)) {
+      return json({ error: 'tipo inválido' }, 400);
     }
 
-    const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers();
+    const { data: task, error: taskErr } = await supabase
+      .from('tasks')
+      .select('id, titulo, descricao, responsavel, unidade_id, prazo, hora_prazo')
+      .eq('id', task_id)
+      .maybeSingle();
+    if (taskErr) return json({ error: 'Erro interno' }, 500);
+    if (!task) return json({ error: 'Tarefa não encontrada' }, 404);
+
+    if (auth.method === 'jwt') {
+      const [{ data: roles }, { data: unis }] = await Promise.all([
+        supabase.from('user_roles').select('role').eq('user_id', auth.userId!),
+        supabase.from('user_unidades').select('unidade_id').eq('user_id', auth.userId!),
+      ]);
+      const allowed = callerAllowed({
+        roles: (roles ?? []).map((r: { role: string }) => r.role),
+        callerUnidades: (unis ?? []).map((u: { unidade_id: string }) => u.unidade_id),
+        unidadeId: task.unidade_id,
+      });
+      if (!allowed) return json({ error: 'Forbidden' }, 403);
+    }
+
+    const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
     if (authError) {
       console.error('Erro ao listar usuários:', authError);
-      return new Response(JSON.stringify({ error: 'Erro interno' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return json({ error: 'Erro interno' }, 500);
     }
-
-    const target = authUsers.users.find((u) => {
-      const name = (u.user_metadata?.full_name || u.user_metadata?.name || '') as string;
-      return name.toUpperCase().trim() === String(targetName).toUpperCase().trim();
+    const { data: linked } = await supabase.from('user_unidades').select('user_id').eq('unidade_id', task.unidade_id);
+    const resolved = resolveRecipient({
+      requestedName: targetName,
+      persistedNames: [task.responsavel],
+      users: authUsers.users.map((u) => ({ id: u.id, name: String(u.user_metadata?.full_name || u.user_metadata?.name || '') })),
+      unitLinkedUserIds: (linked ?? []).map((l: { user_id: string }) => l.user_id),
     });
-
-    if (!target) {
-      console.log(`Usuário não encontrado: ${targetName}`);
-      return new Response(JSON.stringify({ success: false, reason: 'user_not_found' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (!resolved.ok) {
+      console.log(`ops-notify-task bloqueado (${resolved.reason}) task ${task.id}`);
+      return json({ success: false, reason: resolved.reason });
     }
+    const target = { id: resolved.userId };
+    const { data: uni } = await supabase.from('unidades').select('nome').eq('id', task.unidade_id).maybeSingle();
+    const title = task.titulo;
+    const task_description = task.descricao;
+    const unidade_nome = uni?.nome;
+    const prazo = task.prazo;
+    const hora_prazo = task.hora_prazo;
 
     let prazoStr = '';
     if (prazo) {
@@ -106,7 +120,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(`Notificação OPS criada para ${targetName} (task ${task_id ?? 'nova'})`);
+    console.log(`Notificação OPS criada (task ${task.id})`);
 
     return new Response(JSON.stringify({ success: true, usuario_id: target.id }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -114,7 +128,7 @@ Deno.serve(async (req) => {
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Internal server error';
     console.error('Erro em ops-notify-task:', msg);
-    return new Response(JSON.stringify({ error: msg }), {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
