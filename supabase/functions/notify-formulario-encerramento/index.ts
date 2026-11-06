@@ -14,13 +14,14 @@
 // de grupo e auditoria são todos resolvidos no servidor.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { authorizeCronOrJwt } from '../_shared/cronAuth.ts';
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 import { z } from 'https://esm.sh/zod@3.23.8';
 import {
   TIPOS_FORMULARIO,
   type TipoFormulario,
   validateUnidade,
   executeNotification,
+  loadCanonicalRow,
 } from '../_shared/notifyFormularioCore.ts';
 
 const corsHeaders = {
@@ -77,16 +78,6 @@ function buildTestStubRow(): Record<string, unknown> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-    // SECURITY: require cron secret header OR valid Supabase JWT.
-    {
-      const __auth = await authorizeCronOrJwt(req);
-      if (!__auth.ok) {
-        return new Response(
-          JSON.stringify({ error: __auth.error || 'Unauthorized' }),
-          { status: __auth.status || 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        );
-      }
-    }
   if (req.method !== 'POST') return jsonResp(405, { error: 'Método não permitido.' });
 
   try {
@@ -95,6 +86,8 @@ Deno.serve(async (req) => {
     const internalSecret = Deno.env.get('INTERNAL_NOTIFY_SECRET') || '';
     const isInternalCall =
       !!internalSecret && !!internalHeader && timingSafeEqual(internalHeader, internalSecret);
+    // Preserve both existing internal credentials; an anonymous JWT alone is never authorization.
+    if (isInternalCall && !authorizeCronOnly(req).ok) return jsonResp(401, { error: 'Não autenticado.' });
 
     let requestedBy: string | null = null;
     let isAdmin = false;
@@ -107,21 +100,21 @@ Deno.serve(async (req) => {
       }
       const token = authHeader.replace('Bearer ', '');
       const authClient = createClient(
-        Deno.env.get('SUPABASE_URL')!,
-        Deno.env.get('SUPABASE_ANON_KEY')!,
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       );
       const { data: claimsData, error: claimsErr } = await authClient.auth.getClaims(token);
-      if (claimsErr || !claimsData?.claims?.sub) {
+      if (claimsErr || !claimsData?.claims?.sub || claimsData.claims.role !== 'authenticated') {
         return jsonResp(401, { error: 'Não autenticado.' });
       }
       requestedBy = claimsData.claims.sub as string;
 
       const svc = createClient(
-        Deno.env.get('SUPABASE_URL')!,
-        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
       );
-      const { data: roles } = await svc.from('user_roles').select('role').eq('user_id', requestedBy);
-      if (!roles || roles.length === 0) {
+      const { data: roles, error: rolesError } = await svc.from('user_roles').select('role').eq('user_id', requestedBy);
+      if (rolesError || !roles || roles.length === 0) {
         return jsonResp(403, { error: 'Sem permissão.' });
       }
       const roleSet = new Set(roles.map((r: { role: string }) => r.role));
@@ -131,10 +124,11 @@ Deno.serve(async (req) => {
         return jsonResp(403, { error: 'Sem permissão.' });
       }
       if (!isAdmin) {
-        const { data: uns } = await svc
+        const { data: uns, error: unitsError } = await svc
           .from('user_unidades')
           .select('unidade_id')
           .eq('user_id', requestedBy);
+        if (unitsError) return jsonResp(403, { error: 'Sem permissão.' });
         userUnidadeIds = (uns || []).map((u: { unidade_id: string }) => u.unidade_id);
       }
     }
@@ -151,9 +145,16 @@ Deno.serve(async (req) => {
     const unidade = validateUnidade(parsed.data.unidade);
     if (!unidade) return jsonResp(400, { error: 'Unidade inválida.' });
 
+    const svc = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    // Same supported unit labels, but require one persisted destination, never a client-selected UUID.
+    const { data: units, error: resolveError } = await svc.from('unidades').select('id, nome').ilike('nome', `%${unidade}%`).limit(2);
+    if (resolveError || units?.length !== 1) return jsonResp(403, { error: 'Unidade não autorizada.' });
+    const canonicalUnit = units[0].id;
+    if (parsed.data.unidade_id && parsed.data.unidade_id !== canonicalUnit) return jsonResp(403, { error: 'Unidade não autorizada.' });
+
     // ---------- Authz: unidade scope (JWT path only) ----------
     if (!isInternalCall && !isAdmin) {
-      if (!parsed.data.unidade_id || !userUnidadeIds.includes(parsed.data.unidade_id)) {
+      if (!parsed.data.unidade_id || !userUnidadeIds.includes(canonicalUnit)) {
         return jsonResp(403, { error: 'Unidade não autorizada.' });
       }
     }
@@ -162,19 +163,26 @@ Deno.serve(async (req) => {
     // Internal call: row comes pre-loaded by submit-formulario-publico from the
     // canonical *_respostas table. JWT call: server uses a fixed test stub so
     // the caller cannot inject any WhatsApp body content.
-    const row = isInternalCall
-      ? (parsed.data as { row: Record<string, unknown> }).row
-      : buildTestStubRow();
     const resposta_id = isInternalCall
       ? (parsed.data as { resposta_id: string }).resposta_id
       : null;
+    let row: Record<string, unknown> = buildTestStubRow();
+    if (isInternalCall && resposta_id) {
+      // Reuse freshness/type checks, and reload the response rather than trusting forwarded content.
+      const canonical = await loadCanonicalRow(svc, tipo_formulario as TipoFormulario, resposta_id);
+      if (!canonical.row) return jsonResp(400, { error: 'Resposta não pôde ser confirmada.' });
+      if (validateUnidade(canonical.row.unidade) !== unidade || (canonical.row.unidade_id && canonical.row.unidade_id !== canonicalUnit)) {
+        return jsonResp(403, { error: 'Unidade não autorizada.' });
+      }
+      row = canonical.row;
+    }
 
     // ---------- Execute ----------
     const result = await executeNotification(
       {
         tipo_formulario: tipo_formulario as TipoFormulario,
         unidade,
-        unidade_id: parsed.data.unidade_id ?? null,
+        unidade_id: canonicalUnit,
         resposta_id,
         requested_by: requestedBy,
         origem: isInternalCall ? 'public_form' : 'internal_test',
