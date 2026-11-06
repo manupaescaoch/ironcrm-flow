@@ -111,8 +111,8 @@ Deno.serve(async (req) => {
     const title = rotina.nome;
     const description = rotina.descricao || null;
     const task_id = rotina.id;
-    const prazo: string | null = null;
-    const hora_prazo: string | null = null;
+    const prazo = null as string | null;
+    const hora_prazo = null as string | null;
 
     const creds = getOperacionalCreds();
     if (!creds) {
