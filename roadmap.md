@@ -1,10 +1,13 @@
 # Roadmap
 
 ## Finalização de segurança — 06/11/2026
-- [ ] Corrigir as sete funções críticas restantes individualmente, preservando consumidores e interrompendo cada incompatibilidade; não reimplantar as oito corrigidas.
-- [ ] Avaliar quatro candidatas à desativação sem presumir ausência de consumidores externos; eliminar autorização fixa de notify-rotinas-diarias apenas com compatibilidade comprovada.
-- [ ] Verificar backup e automações por evidência natural, sem chamadas autorizadas ou alterações de dados/segredos/agendas.
-- [ ] Comparar frontend com base publicada mais pacote aprovado; manter Enviado/FC-2A.1 bloqueados e não publicar.
+- [x] Implantar individualmente send-cronograma-messages, presenca-experimental-telegram e compatibilização de daily-crm-backup; três testes fictícios e seis recusas 401/403; fontes/hashes preservados, oito anteriores não reimplantadas.
+- [ ] Quatro críticas do app: bloqueadas por compatibilidade efetiva de papéis, vínculo do destinatário/unidade e resolução de rotina sem ID; preservar consumidores legítimos antes de implantar.
+- [x] Avaliar quatro candidatas à desativação: nenhuma removida, ausência de consumidores externos não confirmada.
+- [ ] notify-rotinas-diarias: confirmar consumidor externo do literal antes de retirar autorização fixa; candidato sem senha já preparado, versão ativa não alterada.
+- [x] Verificar evidência natural: cronograma pós-deploy concluiu sem atividades; backup de hoje sem arquivos apesar de submissão SQL, sem chamadas autorizadas.
+- [ ] Confirmar próximo backup natural (07/11 02:00 Recife), presença pós-deploy, login comum e demais automações essenciais; sem disparos manuais.
+- [x] Comparar frontend com base publicada mais pacote aprovado: apenas dois gerados diferem; 11/11 artefatos intactos, zero alterações nesta etapa, Enviado/FC-2A.1 fora do pacote, não publicado.
 
 ## Encerramento notify-task-deadlines e preparação Recepção — 05/11/2026
 - [x] Confirmar exclusão da conta técnica: consulta somente leitura em auth.users retornou zero contas para o endereço autorizado; nenhuma conta recriada ou usuário real alterado.
