@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Finalização de segurança — 06/11/2026
+- [x] Próximas três funções: reutilizados mapeamento e três testes isolados de package/ (3 aprovados, rede fictícia). Nenhuma implantada; consumidores externos/credenciais não confirmados bloqueiam notify-resumo-semanal-pergunta, send-formulario-lembretes e retry-anamneses-pendentes. Agenda do retry permanece inativa; 13 anteriores intactas. Registro em proximas-tres-resultado.md.
+- [ ] Liberar as três próximas funções — depende de confirmar consumidores externos e suas credenciais; configuração conhecida do cron inativo do retry é compatível, mas não comprova outros consumidores. Não reativar agenda.
 - [x] Funções 12/13: anamnese e encerramento implantadas individualmente após testes isolados; duas regressões e quatro recusas hospedadas 401, sem chamadas autorizadas/mensagens. Fontes/SHA e pendências em deploy-12/resultado.md e deploy-13/resultado.md; demais funções/banco/segredos/frontend/publicação intactos.
 - [x] Continuação autorizada: nove candidatas avaliadas somente pelos levantamentos; nenhuma adicional elegível para implantação/desativação. Bloqueios por função em docs/fase6-automacoes/finalizacao-09-pendentes.md; teste fictício existente do formulário aprovado, sem chamadas hospedadas ou frontend/dados/segredos/publicação.
 - [x] Implantar individualmente send-cronograma-messages, presenca-experimental-telegram e compatibilização de daily-crm-backup; três testes fictícios e seis recusas 401/403; fontes/hashes preservados, oito anteriores não reimplantadas.
