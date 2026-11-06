@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 import { authorizeCronOrJwt } from '../_shared/cronAuth.ts';
+import { callerAllowed, resolveRecipient, UUID_RE } from '../_shared/taskRecipientAuth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, sendTextIdempotent, logEnvio } from '../_shared/zapi.ts';
 
 const corsHeaders = {
@@ -36,8 +37,10 @@ Deno.serve(async (req) => {
   }
 
   // SECURITY: require cron secret header OR valid Supabase JWT for any non-OPTIONS request.
+  const __auth = await authorizeCronOrJwt(req);
+  const __authMethod = __auth.method;
+  const __authUserId = __auth.userId;
   {
-    const __auth = await authorizeCronOrJwt(req);
     if (!__auth.ok) {
       return new Response(
         JSON.stringify({ error: __auth.error || 'Unauthorized' }),
@@ -47,48 +50,81 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+    const json = (o: unknown, status = 200) =>
+      new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+    const body = await req.json().catch(() => null);
+    const { rotina_id, responsavel_name, responsavel, tipo, creator_name, isNewTask } = body ?? {};
+    const targetName = responsavel_name || responsavel;
+    const notificationType = tipo || (isNewTask ? 'nova_tarefa' : 'tarefa_atualizada');
+
+    if (!rotina_id || !UUID_RE.test(String(rotina_id)) || !targetName) {
+      return json({ error: 'rotina_id e responsavel são obrigatórios' }, 400);
+    }
+
+    const { data: rotina, error: rotErr } = await supabase
+      .from('rotinas')
+      .select('id, nome, descricao, unidade_id, responsavel_principal')
+      .eq('id', rotina_id)
+      .maybeSingle();
+    if (rotErr) return json({ error: 'Erro interno ao processar a solicitação.' }, 500);
+    if (!rotina) return json({ error: 'Rotina não encontrada' }, 404);
+
+    if (__authMethod === 'jwt') {
+      const [{ data: roles }, { data: unis }] = await Promise.all([
+        supabase.from('user_roles').select('role').eq('user_id', __authUserId!),
+        supabase.from('user_unidades').select('unidade_id').eq('user_id', __authUserId!),
+      ]);
+      const allowed = callerAllowed({
+        roles: (roles ?? []).map((r: { role: string }) => r.role),
+        callerUnidades: (unis ?? []).map((u: { unidade_id: string }) => u.unidade_id),
+        unidadeId: rotina.unidade_id,
+        extraGlobalRoles: ['coordenador', 'gerente'],
+      });
+      if (!allowed) return json({ error: 'Forbidden' }, 403);
+    }
+
+    const { data: ativs } = await supabase.from('rotina_atividades').select('responsavel').eq('rotina_id', rotina.id);
+    const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+    if (authError) {
+      console.error('Error fetching auth users:', authError);
+      return json({ error: 'Erro interno ao processar a solicitação.' }, 500);
+    }
+    const { data: linked } = await supabase.from('user_unidades').select('user_id').eq('unidade_id', rotina.unidade_id);
+    const resolved = resolveRecipient({
+      requestedName: targetName,
+      persistedNames: [rotina.responsavel_principal, ...(ativs ?? []).map((x: { responsavel: string | null }) => x.responsavel)],
+      users: authUsers.users.map((u) => ({ id: u.id, name: String(u.user_metadata?.full_name || u.user_metadata?.name || '') })),
+      unitLinkedUserIds: (linked ?? []).map((l: { user_id: string }) => l.user_id),
+    });
+    if (!resolved.ok) {
+      console.log(`send-task-whatsapp bloqueado (${resolved.reason}) rotina ${rotina.id}`);
+      return json({ success: false, reason: resolved.reason });
+    }
+    const targetUser = { id: resolved.userId };
+    const { data: uni } = await supabase.from('unidades').select('nome').eq('id', rotina.unidade_id).maybeSingle();
+    const unidade_nome = uni?.nome;
+    const title = rotina.nome;
+    const description = rotina.descricao || null;
+    const task_id = rotina.id;
+    const prazo: string | null = null;
+    const hora_prazo: string | null = null;
+
     const creds = getOperacionalCreds();
     if (!creds) {
       console.error('WhatsApp operacional não configurado');
-      return new Response(
-        JSON.stringify({ error: 'WhatsApp operacional não configurado' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
+      return json({ error: 'WhatsApp operacional não configurado' }, 500);
     }
-
-    // [WhatsApp health] aborta cedo se o chip estiver offline
     {
       const __st = await checkZapiStatus(creds);
       if (!__st.connected) {
         console.warn(`[send-task-whatsapp] ${creds.provider} offline — abortando`, __st.raw);
-        return new Response(
-          JSON.stringify({ error: 'WhatsApp operacional desconectado', provider: creds.provider, status: __st.raw }),
-          { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        );
+        return json({ error: 'WhatsApp operacional desconectado', provider: creds.provider, status: __st.raw }, 503);
       }
-    }
-    const supabase = createClient(
-
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
-
-    const body = await req.json();
-    const { task_id, task_title, task_description, responsavel_name, responsavel, tipo, creator_name, isNewTask, unidade_nome, prazo, hora_prazo } = body;
-    
-    // Support both old and new parameter names
-    const targetName = responsavel_name || responsavel;
-    const notificationType = tipo || (isNewTask ? 'nova_tarefa' : 'tarefa_atualizada');
-    const description = task_description || null;
-    const title = task_title || body.taskTitle;
-
-    console.log(`Processing WhatsApp for task: ${task_id || 'new'}, responsavel: ${targetName}`);
-
-    if (!targetName) {
-      return new Response(
-        JSON.stringify({ error: 'Missing responsavel name' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
-      );
     }
 
     // Buscar telefone diretamente via query (evita problema de schema cache com RPC)
@@ -103,31 +139,6 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ error: 'Erro interno ao processar a solicitação.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
-    }
-
-    // Buscar todos os usuários para fazer match pelo nome
-    const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers();
-    
-    if (authError) {
-      console.error('Error fetching auth users:', authError);
-      return new Response(
-        JSON.stringify({ error: 'Erro interno ao processar a solicitação.' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
-    }
-
-    // Encontrar usuário pelo nome
-    const targetUser = authUsers.users.find(u => {
-      const userName = u.user_metadata?.full_name || u.user_metadata?.name || '';
-      return userName.toUpperCase() === targetName.toUpperCase().trim();
-    });
-
-    if (!targetUser) {
-      console.log(`User not found: ${targetName}`);
-      return new Response(
-        JSON.stringify({ success: false, reason: 'user_not_found' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
     }
 
@@ -220,7 +231,7 @@ Deno.serve(async (req) => {
     const errorMessage = error instanceof Error ? error.message : 'Internal server error';
     console.error('Error in send-task-whatsapp:', errorMessage);
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: 'Internal server error' }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     );
   }
