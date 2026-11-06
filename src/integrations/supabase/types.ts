@@ -4012,6 +4012,7 @@ export type Database = {
           atendimento_id: string | null
           ativo: boolean
           cadastrado_por: string | null
+          cep: string | null
           confirmacao_24h_enviada_em: string | null
           confirmacao_2h_enviada_em: string | null
           confirmacao_imediata_enviada_em: string | null
@@ -4056,6 +4057,7 @@ export type Database = {
           atendimento_id?: string | null
           ativo?: boolean
           cadastrado_por?: string | null
+          cep?: string | null
           confirmacao_24h_enviada_em?: string | null
           confirmacao_2h_enviada_em?: string | null
           confirmacao_imediata_enviada_em?: string | null
@@ -4100,6 +4102,7 @@ export type Database = {
           atendimento_id?: string | null
           ativo?: boolean
           cadastrado_por?: string | null
+          cep?: string | null
           confirmacao_24h_enviada_em?: string | null
           confirmacao_2h_enviada_em?: string | null
           confirmacao_imediata_enviada_em?: string | null
