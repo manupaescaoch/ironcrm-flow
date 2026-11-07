@@ -1,5 +1,6 @@
 import { adminCorsHeaders } from '../_shared/cors.ts';
 import { backupCronAuthorized } from './auth.ts';
+import { runFullBackup, type BackupIO } from './backupCore.ts';
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -173,6 +174,124 @@ async function sendEmailNotification(
   }
 }
 
+function storageIO(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  supabaseUrl: string,
+  serviceKey: string,
+): BackupIO {
+  const bucket = 'backups_crm_iron';
+  return {
+    async countRows(table) {
+      const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
+      if (error || count === null) throw new Error(`contagem indisponível (${error?.code ?? 'sem total'})`);
+      return count;
+    },
+    async fetchPage(table, orderBy, from, to) {
+      let q = supabase.from(table).select('*');
+      for (const col of orderBy) q = q.order(col, { ascending: true });
+      const { data, error } = await q.range(from, to);
+      if (error) throw new Error(`leitura falhou (${error.code ?? 'erro'})`);
+      return (data ?? []) as Record<string, unknown>[];
+    },
+    async upload(path, body, contentType) {
+      const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType, upsert: true });
+      if (error) throw new Error('gravação no armazenamento falhou');
+    },
+    async download(path) {
+      const { data, error } = await supabase.storage.from(bucket).download(path);
+      if (error || !data) throw new Error('releitura do arquivo falhou');
+      return new Uint8Array(await data.arrayBuffer());
+    },
+    async listTables() {
+      const res = await fetch(`${supabaseUrl}/rest/v1/`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, Accept: 'application/openapi+json' },
+      });
+      if (!res.ok) { await res.body?.cancel(); return null; }
+      const spec = await res.json().catch(() => null);
+      const defs = spec?.definitions;
+      return defs && typeof defs === 'object' ? Object.keys(defs) : null;
+    },
+  };
+}
+
+function sortByCreatedDesc(rows: Record<string, unknown>[]) {
+  return [...rows].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+}
+
+async function performBackup(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  supabaseUrl: string,
+  serviceKey: string,
+  dateStr: string,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const runStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const io = storageIO(supabase, supabaseUrl, serviceKey);
+  const full = await runFullBackup(io, { date: dateStr, runStamp });
+
+  const resumo = {
+    status: full.status,
+    manifesto: full.manifesto,
+    tabelas: full.tabelas.length,
+    tabelas_ok: full.tabelas.filter((t) => t.ok).length,
+    total_registros: full.totalRegistros,
+    verificacao_tabelas_novas: full.verificacaoTabelasNovas,
+  };
+
+  if (full.status !== 'concluido') {
+    // Backup parcial nunca é informado como sucesso nem substitui as planilhas do dia.
+    console.error(JSON.stringify({ backup_status: 'falhou', manifesto: full.manifesto, erros: full.erros.slice(0, 20) }));
+    return { status: 500, body: { success: false, error: 'Backup incompleto: nenhuma planilha do dia foi gravada.', completo: { ...resumo, erros: full.erros.slice(0, 20) } } };
+  }
+
+  // Planilhas legadas (mesmos nomes e colunas), agora com todas as linhas.
+  const leadsColumns = [
+    'id', 'nome', 'email', 'telefone', 'origem', 'status_funil',
+    'plano_escolhido', 'cadastrado_por', 'atendido_por', 'observacoes',
+    'data_aula_experimental', 'ativo', 'user_id', 'created_by', 'created_at', 'updated_at'
+  ];
+  const interacoesColumns = [
+    'id', 'lead_id', 'tipo', 'descricao', 'data_interacao',
+    'data_experimental', 'hora_experimental', 'agendou_experimental',
+    'confirmado', 'compareceu', 'reagendou', 'fechou_matricula',
+    'plano_escolhido', 'valor_plano', 'responsavel_fechamento',
+    'treinador_responsavel', 'treinador_experimental', 'origem_fechamento',
+    'comissao_comercial', 'comissao_recepcao', 'comissao_cadastrador',
+    'atendido_por', 'atendido_por_tipo', 'cadastrado_por', 'quem_agendou',
+    'tipo_atendimento', 'data_fechamento', 'created_by', 'created_at'
+  ];
+  const leadsCSV = arrayToCSV(sortByCreatedDesc(full.leads), leadsColumns);
+  const interacoesCSV = arrayToCSV(sortByCreatedDesc(full.interacoes), interacoesColumns);
+  const leadsFileName = `${dateStr}_FULL_CRM_LEADS.csv`;
+  const interacoesFileName = `${dateStr}_FULL_CRM_INTERACOES.csv`;
+  await io.upload(leadsFileName, leadsCSV, 'text/csv');
+  await io.upload(interacoesFileName, interacoesCSV, 'text/csv');
+  console.log(JSON.stringify({ backup_status: 'concluido', manifesto: full.manifesto, tabelas: resumo.tabelas, registros: resumo.total_registros }));
+
+  const { data: leadsSignedUrl } = await supabase.storage.from('backups_crm_iron').createSignedUrl(leadsFileName, 86400);
+  const { data: interacoesSignedUrl } = await supabase.storage.from('backups_crm_iron').createSignedUrl(interacoesFileName, 86400);
+
+  const result = {
+    success: true,
+    date: dateStr,
+    files: {
+      leads: { name: leadsFileName, rows: full.leads.length, size: leadsCSV.length },
+      interacoes: { name: interacoesFileName, rows: full.interacoes.length, size: interacoesCSV.length },
+    },
+    signedUrls: {
+      leads: leadsSignedUrl?.signedUrl || '',
+      interacoes: interacoesSignedUrl?.signedUrl || '',
+    },
+    completo: resumo,
+    timestamp: new Date().toISOString(),
+  };
+
+  const emailResult = await sendEmailNotification(result);
+  console.log('Email notification result:', emailResult);
+  return { status: 200, body: { ...result, emailNotification: emailResult } };
+}
+
 serve(async (req) => {
   const corsHeaders = adminCorsHeaders(req);
   // Handle CORS preflight
@@ -252,122 +371,22 @@ serve(async (req) => {
     const dateStr = getBrazilDate();
     console.log(`Starting backup for date: ${dateStr}`);
 
-    // Fetch all leads
-    const { data: leads, error: leadsError } = await supabase
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const job = performBackup(supabase, supabaseUrl, supabaseServiceKey, dateStr);
 
-    if (leadsError) {
-      console.error('Failed to fetch leads:', leadsError);
-      throw new Error('Backup step failed: fetch leads');
-    }
-
-    // Fetch all interactions
-    const { data: interacoes, error: interacoesError } = await supabase
-      .from('interacoes')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (interacoesError) {
-      console.error('Failed to fetch interacoes:', interacoesError);
-      throw new Error('Backup step failed: fetch interacoes');
-    }
-
-    console.log(`Fetched ${leads?.length || 0} leads and ${interacoes?.length || 0} interacoes`);
-
-    // Define columns for leads CSV
-    const leadsColumns = [
-      'id', 'nome', 'email', 'telefone', 'origem', 'status_funil', 
-      'plano_escolhido', 'cadastrado_por', 'atendido_por', 'observacoes',
-      'data_aula_experimental', 'ativo', 'user_id', 'created_by', 'created_at', 'updated_at'
-    ];
-
-    // Define columns for interacoes CSV
-    const interacoesColumns = [
-      'id', 'lead_id', 'tipo', 'descricao', 'data_interacao',
-      'data_experimental', 'hora_experimental', 'agendou_experimental',
-      'confirmado', 'compareceu', 'reagendou', 'fechou_matricula',
-      'plano_escolhido', 'valor_plano', 'responsavel_fechamento',
-      'treinador_responsavel', 'treinador_experimental', 'origem_fechamento',
-      'comissao_comercial', 'comissao_recepcao', 'comissao_cadastrador',
-      'atendido_por', 'atendido_por_tipo', 'cadastrado_por', 'quem_agendou',
-      'tipo_atendimento', 'data_fechamento', 'created_by', 'created_at'
-    ];
-
-    // Generate CSVs
-    const leadsCSV = arrayToCSV(leads || [], leadsColumns);
-    const interacoesCSV = arrayToCSV(interacoes || [], interacoesColumns);
-
-    // Upload to storage
-    const leadsFileName = `${dateStr}_FULL_CRM_LEADS.csv`;
-    const interacoesFileName = `${dateStr}_FULL_CRM_INTERACOES.csv`;
-
-    // Upload leads CSV
-    const { error: uploadLeadsError } = await supabase.storage
-      .from('backups_crm_iron')
-      .upload(leadsFileName, leadsCSV, {
-        contentType: 'text/csv',
-        upsert: true
+    // O agendamento encerra a espera em 5s; a cópia completa continua em segundo plano.
+    // deno-lint-ignore no-explicit-any
+    const edgeRuntime = (globalThis as any).EdgeRuntime;
+    if (authMethod === 'cron_secret' && edgeRuntime?.waitUntil) {
+      edgeRuntime.waitUntil(job.catch((e: unknown) => console.error('Backup error:', e)));
+      return new Response(JSON.stringify({ success: false, accepted: true, date: dateStr }), {
+        status: 202,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
-
-    if (uploadLeadsError) {
-      console.error('Failed to upload leads backup:', uploadLeadsError);
-      throw new Error('Backup step failed: upload leads');
     }
 
-    // Upload interacoes CSV
-    const { error: uploadInteracoesError } = await supabase.storage
-      .from('backups_crm_iron')
-      .upload(interacoesFileName, interacoesCSV, {
-        contentType: 'text/csv',
-        upsert: true
-      });
-
-    if (uploadInteracoesError) {
-      console.error('Failed to upload interacoes backup:', uploadInteracoesError);
-      throw new Error('Backup step failed: upload interacoes');
-    }
-
-    console.log('Backup files uploaded successfully');
-
-    // Generate signed URLs for email (24 hours)
-    const { data: leadsSignedUrl } = await supabase.storage
-      .from('backups_crm_iron')
-      .createSignedUrl(leadsFileName, 86400);
-
-    const { data: interacoesSignedUrl } = await supabase.storage
-      .from('backups_crm_iron')
-      .createSignedUrl(interacoesFileName, 86400);
-
-    const result = {
-      success: true,
-      date: dateStr,
-      files: {
-        leads: {
-          name: leadsFileName,
-          rows: leads?.length || 0,
-          size: leadsCSV.length
-        },
-        interacoes: {
-          name: interacoesFileName,
-          rows: interacoes?.length || 0,
-          size: interacoesCSV.length
-        }
-      },
-      signedUrls: {
-        leads: leadsSignedUrl?.signedUrl || '',
-        interacoes: interacoesSignedUrl?.signedUrl || ''
-      },
-      timestamp: new Date().toISOString()
-    };
-
-    // Send email notification
-    const emailResult = await sendEmailNotification(result);
-    console.log('Email notification result:', emailResult);
-
-    return new Response(JSON.stringify({ ...result, emailNotification: emailResult }), {
-      status: 200,
+    const outcome = await job;
+    return new Response(JSON.stringify(outcome.body), {
+      status: outcome.status,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
 
