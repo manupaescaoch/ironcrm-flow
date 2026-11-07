@@ -8,6 +8,13 @@ export interface TableSpec {
   pk: string[];
 }
 
+/** Chaves primárias diferentes de `id`. */
+const PK_OVERRIDES: Record<string, string[]> = {
+  unidade_whatsapp_config: ['unidade_id'],
+  fu_transicao_config: ['unidade_id', 'familia'],
+  fu_transicao_homologacoes: ['unidade_id', 'substituto'],
+};
+
 /** Tabelas do CRM, em ordem de restauração (pais antes dos filhos, pelas chaves estrangeiras). */
 export const CRM_TABLES: TableSpec[] = [
   'agentes_atendimento', 'agentes_atendimento_versoes', 'anamneses_experimental', 'cancelamento_solicitacoes',
@@ -30,15 +37,6 @@ export const CRM_TABLES: TableSpec[] = [
   'experimental_presenca_telegram', 'fu_transicao_eventos', 'ops_anexos', 'ops_comentarios', 'task_comments',
   'task_history', 'task_notifications', 'task_subtasks',
 ].map((name) => ({ name, pk: PK_OVERRIDES[name] ?? ['id'] }));
-
-// Declarado via função para ser içado antes do uso acima.
-// deno-lint-ignore no-var
-var PK_OVERRIDES: Record<string, string[]>;
-PK_OVERRIDES = {
-  unidade_whatsapp_config: ['unidade_id'],
-  fu_transicao_config: ['unidade_id', 'familia'],
-  fu_transicao_homologacoes: ['unidade_id', 'substituto'],
-};
 
 /** Tabelas fora do backup do CRM, com o motivo. */
 export const EXCLUDED_TABLES: Record<string, string> = {
