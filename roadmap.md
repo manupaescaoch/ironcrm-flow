@@ -1,5 +1,12 @@
 # Roadmap
 
+## Preparação final sem publicar — 07/11/2026
+- [x] Conclusão de FU com permissões de funcionário real (teste revertido): concluir grava 1, sem duplicar; outra unidade recusada.
+- [x] notify-resumo-semanal-crm só aceita a credencial de automação (deploy-19); recusas 401 hospedadas.
+- [x] Sequência da publicação conjunta, testes e reversão em docs/fase6-automacoes/publicacao-conjunta-sequencia.md.
+- [ ] Rodadas naturais de 07/11 (resumo 08h, rotina 18h) e backup completo — dependem do horário.
+- [ ] Publicação conjunta + implantação de send-task-whatsapp — depende de autorização e das rodadas acima.
+
 ## Finalização de segurança — 06/11/2026
 - [x] Prioridade atual: proposta mínima da dupla registrada em docs/fase6-automacoes/tarefas-rotinas-proposta.md; OPS já recebe ID, rotina não. Preservar permissões por operação dos cinco perfis; não impor vínculo novo nem escolher primeiro nome. Sem testes, dados, frontend, banco, segredos, envios ou implantação; três candidatos não reavaliados.
 - [ ] Desbloquear dupla: recuperar detalhamento existente dos vínculos ambíguos e comprovar identidade única/permissões; rotina indistinguível exige autorização separada para transmitir ID no consumidor, fora do escopo atual.

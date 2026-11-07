@@ -12,3 +12,9 @@
 - Correção (migração 0050): o bloqueio descarta apenas D+30 não concluído. Geração e reagendamento de D+30 continuam bloqueados.
 - Teste isolado revertido: registro existente atualizado (1, sem duplicar), sem registro anterior grava 1, D+30 pendente continua 0. D+ comercial já gravava normalmente.
 - Pendente: reagendar D+30 continua sem efeito (D+30 desativado).
+
+## Verificação com permissões de funcionário real (07/11, teste revertido)
+- Perfil: funcionário sem administrador, vinculado só à Madalena; mesma gravação da tela "Marcar como realizado", com as regras de acesso do banco aplicadas.
+- Aluno sem registro D+30: 1 registro gravado como concluído. Aluno com registro D+30 cancelado: o mesmo registro passou a concluído (1, sem duplicar). Aluno de outra unidade: recusado (42501).
+- Tudo revertido no fim: total de follow-ups 6.650 antes e depois; nenhum registro dos alunos usados mudou. Gatilhos envolvidos não fazem chamadas externas.
+- Pendente: clique real pela tela publicada.
