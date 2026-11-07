@@ -351,6 +351,13 @@
       "when": 1793969082011,
       "tag": "0049_add_cep_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794044520175,
+      "tag": "0050_fu_d30_permitir_conclusao_manual",
+      "breakpoints": true
     }
   ]
 }
