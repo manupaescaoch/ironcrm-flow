@@ -1,0 +1,1 @@
+- Export every classified table with full pagination, per-table source/export count and stored-file hash checks; fail closed (no success, no legacy CSVs) on any mismatch or unclassified table, because a partial backup must never look restorable.
