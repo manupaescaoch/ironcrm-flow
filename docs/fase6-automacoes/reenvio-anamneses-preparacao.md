@@ -30,3 +30,21 @@ A função de anamnese não recusa uma anamnese já avisada; por isso o controle
 
 ## Aguardando
 Autorização para reenviar.
+
+## Resultado do reenvio (07/11/2026, ~06h52 Recife)
+Autorizado pelo usuário. Uma por vez, com pré e pós-checagem; nenhuma falha, nenhuma interrupção.
+
+| Anamnese | Unidade | Retorno Telegram | ID da mensagem |
+|---|---|---|---|
+| bb32c67e | MADALENA | ok | 4 |
+| cd2a4f2a | MADALENA | ok | 5 |
+| 69ccbf33 | MADALENA | ok | 6 |
+| e4e25a90 | SETÚBAL | ok | 142 |
+| 1b4ec4fc | SETÚBAL | ok | 143 |
+| 9172b88e | SETÚBAL | ok | 144 |
+| a5ef3e00 | SETÚBAL | ok | 145 |
+| 41f97604 | BOA VIAGEM | ok | 144 |
+| ec41f10a | BOA VIAGEM | ok | 145 |
+
+Cada uma: registro de envio gravado e um único envio ok no log do grupo novo. Reenvio automático não usado.
+Os IDs repetidos entre Setúbal e Boa Viagem são normais: a numeração é por grupo.
