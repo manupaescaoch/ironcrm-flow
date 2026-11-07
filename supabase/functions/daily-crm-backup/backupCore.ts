@@ -47,8 +47,12 @@ export const EXCLUDED_TABLES: Record<string, string> = {
   ops_push_subscriptions: 'chaves de notificação dos aparelhos',
   transacoes_bancarias_evo_os: 'módulo financeiro independente',
 };
+/** Visões calculadas a partir das tabelas exportadas (não guardam dados próprios). */
+const DERIVED_VIEWS = new Set(['v_operacional_atendimentos']);
+
 export function exclusionReason(table: string): string | null {
   if (EXCLUDED_TABLES[table]) return EXCLUDED_TABLES[table];
+  if (DERIVED_VIEWS.has(table)) return 'visão derivada';
   if (table.startsWith('folha_')) return 'folha de pagamento (acesso restrito, módulo independente)';
   if (table.startsWith('contas_pagar')) return 'contas a pagar (módulo financeiro independente)';
   return null;
