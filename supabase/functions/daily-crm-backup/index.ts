@@ -175,7 +175,8 @@ async function sendEmailNotification(
 }
 
 function storageIO(
-  supabase: ReturnType<typeof createClient>,
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
   supabaseUrl: string,
   serviceKey: string,
 ): BackupIO {
@@ -219,7 +220,8 @@ function sortByCreatedDesc(rows: Record<string, unknown>[]) {
 }
 
 async function performBackup(
-  supabase: ReturnType<typeof createClient>,
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
   supabaseUrl: string,
   serviceKey: string,
   dateStr: string,
