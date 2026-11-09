@@ -18,6 +18,7 @@ const TABLE_BY_TIPO: Record<TipoFormulario, string> = {
   coordenador_unidade: 'encerramento_coordenador_respostas',
   coordenador_horario: 'encerramento_horario_respostas',
   relatorio_comercial: 'relatorio_diario_comercial_respostas',
+  coordenador_tecnico: 'encerramento_tecnico_respostas',
 };
 
 // Validação por schema da entrada (mesmos códigos de erro do contrato atual).
@@ -27,6 +28,7 @@ const ItemSchema = z.object({
     'coordenador_unidade',
     'coordenador_horario',
     'relatorio_comercial',
+    'coordenador_tecnico',
   ]),
   resposta_id: z.string().uuid(),
 });

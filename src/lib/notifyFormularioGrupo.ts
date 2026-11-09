@@ -1,4 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+import { comNovasTentativas, falhaDefinitiva } from '@/lib/formularioEnvioRetry';
 
 export type TipoFormulario =
   | 'estagiario_lider'
@@ -22,9 +24,10 @@ export async function submitFormularioPublico(args: {
   unidade: string;
   resposta_id: string;
   unidade_id?: string;
-}): Promise<void> {
-  try {
-    await supabase.functions.invoke('submit-formulario-publico', {
+}): Promise<boolean> {
+  // A resposta já está salva; o servidor a registra como pendente e envia uma única vez.
+  const entregue = await comNovasTentativas(async () => {
+    const { error } = await supabase.functions.invoke('submit-formulario-publico', {
       body: {
         tipo_formulario: args.tipo_formulario,
         unidade: args.unidade,
@@ -32,9 +35,18 @@ export async function submitFormularioPublico(args: {
         unidade_id: args.unidade_id,
       },
     });
-  } catch (e) {
-    console.warn('[submitFormularioPublico] falha (ignorada)', e);
+    if (!error) return { ok: true };
+    const status = (error as { context?: { status?: number } }).context?.status;
+    return { ok: false, definitivo: falhaDefinitiva(status) };
+  });
+  if (!entregue) {
+    console.warn('[submitFormularioPublico] aviso ao grupo ficou pendente');
+    toast({
+      title: 'Formulário salvo',
+      description: 'O aviso ao grupo ficou pendente e será conferido pela gestão. Não precisa preencher de novo.',
+    });
   }
+  return entregue;
 }
 
 /**
