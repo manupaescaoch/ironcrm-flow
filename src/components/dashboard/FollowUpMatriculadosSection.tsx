@@ -5,7 +5,7 @@ import { AlertTriangle, Check, Eye, CalendarClock, MessageCircle, Loader2, Refre
 import { WhatsAppLink, normalizePhoneForWhatsApp } from '@/components/WhatsAppLink';
 import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -15,12 +15,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { FollowUpMatriculadoItem, FollowUpMatriculadoTipo } from '@/hooks/useFollowUpsMatriculados';
 import { fuDate, diffFuBusinessDays, fuDay } from '@/lib/fuBusinessDays';
+import { erroEnvioFu, fuChave, responsavelFu } from '@/lib/fuConfirmacao';
 
 interface Props {
   urgentItems: FollowUpMatriculadoItem[];
   onRefresh: () => void;
   fetching?: boolean;
   error?: string | null;
+  onConfirmar: (item: FollowUpMatriculadoItem, responsavel: string) => Promise<unknown>;
+  onReagendar: (item: FollowUpMatriculadoItem, dia: string) => Promise<unknown>;
 }
 
 const TIPO_CONFIG: Record<FollowUpMatriculadoTipo, { label: string; color: string; bgColor: string }> = {
@@ -50,10 +53,12 @@ const ALVO_DIAS: Record<FollowUpMatriculadoTipo, number> = {
   'D+30': 30,
 };
 
-export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching = false, error = null }: Props) {
+export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching = false, error = null, onConfirmar, onReagendar }: Props) {
   const navigate = useNavigate();
   const { unidadeAtual } = useUnidade();
+  const { user, userRole } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [salvando, setSalvando] = useState<Set<string>>(new Set());
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [selected, setSelected] = useState<FollowUpMatriculadoItem | null>(null);
   const [newDate, setNewDate] = useState('');
@@ -82,29 +87,18 @@ export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching =
 
   const handleMarkDone = async (item: FollowUpMatriculadoItem) => {
     if (!unidadeAtual) return;
-    setLoading(true);
+    const chave = fuChave(item.lead_id, item.tipo);
+    if (salvando.has(chave)) return;
+    setSalvando(prev => new Set(prev).add(chave));
     try {
-      const { error } = await supabase
-        .from('follow_ups')
-        .upsert({
-          lead_id: item.lead_id,
-          unidade_id: unidadeAtual.id,
-          tipo: item.tipo,
-          data_referencia: item.data_matricula,
-          data_prevista: new Date().toISOString(),
-          status: 'concluido',
-          concluido_em: new Date().toISOString(),
-          concluido_por: 'dashboard',
-          cancelado_motivo: null,
-        }, { onConflict: 'lead_id,tipo' });
-      if (error) throw error;
-      toast.success('Follow-up marcado como realizado!');
-      onRefresh();
+      // Só mostra como realizado depois que o servidor devolve o FU concluído.
+      await onConfirmar(item, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'recepção'));
+      toast.success(`Enviado: ${item.lead.nome}`);
     } catch (e) {
       console.error(e);
-      toast.error('Erro ao marcar follow-up');
+      toast.error(erroEnvioFu(item.lead.nome));
     } finally {
-      setLoading(false);
+      setSalvando(prev => { const n = new Set(prev); n.delete(chave); return n; });
     }
   };
 
@@ -120,27 +114,14 @@ export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching =
     if (!selected || !newDate || !unidadeAtual) return;
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from('follow_ups')
-        .upsert({
-          lead_id: selected.lead_id,
-          unidade_id: unidadeAtual.id,
-          tipo: selected.tipo,
-          data_referencia: selected.data_matricula,
-          data_prevista: `${newDate}T00:00:00-03:00`,
-          status: 'pendente',
-          concluido_em: null,
-          concluido_por: null,
-          cancelado_motivo: 'reagendado',
-        }, { onConflict: 'lead_id,tipo' });
-      if (error) throw error;
+      await onReagendar(selected, newDate);
       toast.success('Follow-up reagendado!');
       setRescheduleOpen(false);
       setSelected(null);
       onRefresh();
     } catch (e) {
       console.error(e);
-      toast.error('Erro ao reagendar');
+      toast.error(selected.tipo === 'D+30' ? 'O D+30 não pode ser reagendado. Nada foi alterado.' : 'Não consegui reagendar. Nada foi alterado; tente de novo.');
     } finally {
       setLoading(false);
     }
@@ -153,6 +134,7 @@ export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching =
     const message = MESSAGES[item.tipo](primeiroNome);
     const displayFuDate = getFuDate(item);
     const atraso = diffFuBusinessDays(item.data_prevista, fuDay(fuDate(new Date())));
+    const gravando = salvando.has(fuChave(item.lead_id, item.tipo));
 
     return (
       <div
@@ -193,10 +175,10 @@ export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching =
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <Button variant="ghost" size="sm" onClick={() => handleMarkDone(item)} disabled={loading || fetching || !!error} title="Marcar como realizado" aria-label={`Marcar FU de ${item.lead.nome} como realizado`}>
-            <Check className="w-4 h-4 text-green-600" />
+          <Button variant="ghost" size="sm" onClick={() => handleMarkDone(item)} disabled={gravando || !!error} title="Marcar como realizado" aria-label={gravando ? `Salvando FU de ${item.lead.nome}` : `Marcar FU de ${item.lead.nome} como realizado`}>
+            {gravando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 text-green-600" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => openReschedule(item)} disabled={loading || fetching || !!error} title="Reagendar" aria-label={`Reagendar FU de ${item.lead.nome}`}>
+          <Button variant="ghost" size="sm" onClick={() => openReschedule(item)} disabled={loading || gravando || !!error} title="Reagendar" aria-label={`Reagendar FU de ${item.lead.nome}`}>
             <CalendarClock className="w-4 h-4 text-blue-600" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => navigate(`/lead/${item.lead_id}`)} title="Ver aluno">
@@ -236,7 +218,7 @@ export function FollowUpMatriculadosSection({ urgentItems, onRefresh, fetching =
                 <RefreshCw className="w-4 h-4 mr-2" />Tentar novamente
               </Button>
             </div>
-          ) : fetching ? (
+          ) : fetching && sorted.length === 0 ? (
             <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />Carregando FU de matriculados…
             </div>

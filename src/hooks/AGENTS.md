@@ -1,0 +1,1 @@
+- Operação FU "sent" writes live in the list hooks and succeed only on server read-back; lists drop superseded reads and coalesce realtime refreshes, so stale loads cannot resurrect a confirmed FU.

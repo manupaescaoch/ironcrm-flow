@@ -36,6 +36,7 @@ interface UseDashboardDataReturn {
   // Actions
   refetchAll: (startDate: Date, endDate: Date) => Promise<void>;
   refetchEventos: (startDate: Date, endDate: Date) => Promise<void>;
+  confirmarEnvioFollowUp: ReturnType<typeof useDashboardFollowUps>['confirmarEnvio'];
 }
 
 export function useDashboardData(
@@ -112,5 +113,6 @@ export function useDashboardData(
     loading: loading || unidadeLoading,
     refetchAll,
     refetchEventos,
+    confirmarEnvioFollowUp: followUpsHook.confirmarEnvio,
   };
 }
