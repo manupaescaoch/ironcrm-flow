@@ -7,6 +7,7 @@ import {
   validateUnidade,
   type TipoFormulario,
 } from '../_shared/notifyFormularioCore.ts';
+import { escolherUnidadeCanonica } from '../notify-formulario-encerramento/unidadeCanonica.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -77,6 +78,10 @@ Deno.serve(async (req) => {
 
 
 
+  // Nomes salvos têm acento ("EVO SETÚBAL") e os formulários não ("SETUBAL"):
+  // a unidade de destino é resolvida sem acento, exigindo exatamente uma correspondência.
+  const { data: unidadesCadastradas } = await svc.from('unidades').select('id, nome');
+
   const results: unknown[] = [];
   for (const it of items) {
     const table = TABLE_BY_TIPO[it.tipo_formulario];
@@ -94,11 +99,17 @@ Deno.serve(async (req) => {
       results.push({ ...it, ok: false, reason: 'invalid_unidade' });
       continue;
     }
+    const unidadeId = escolherUnidadeCanonica(unidadesCadastradas ?? [], unidade);
+    const unidadeIdLinha = (row as any).unidade_id ?? null;
+    if (!unidadeId || (unidadeIdLinha && unidadeIdLinha !== unidadeId)) {
+      results.push({ ...it, ok: false, reason: 'invalid_unidade' });
+      continue;
+    }
     const res = await executeNotification(
       {
         tipo_formulario: it.tipo_formulario,
         unidade,
-        unidade_id: (row as any).unidade_id ?? null,
+        unidade_id: unidadeId,
         resposta_id: it.resposta_id,
         requested_by: uid,
         origem: 'admin_resend',
