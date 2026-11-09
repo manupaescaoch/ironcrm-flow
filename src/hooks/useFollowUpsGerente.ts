@@ -1,5 +1,6 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { FuConfirmados, createLatestGate, createCoalescedRefresh, exigirGravado, fuChave } from '@/lib/fuConfirmacao';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { fuDate, fuDay, addFuBusinessDays, diffFuBusinessDays, effectiveFuDay } from '@/lib/fuBusinessDays';
 import { transitionExclusions } from '@/lib/fuTransition';
@@ -42,9 +43,13 @@ export function useFollowUpsGerente() {
   const { unidadeAtual } = useUnidade();
   const [items, setItems] = useState<FollowUpGerenteItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const gate = useRef(createLatestGate()).current;
+  const confirmados = useRef(new FuConfirmados()).current;
 
   const fetchItems = useCallback(async () => {
     if (!unidadeAtual) return;
+    const token = gate.begin();
+    const inicio = Date.now();
     setLoading(true);
     try {
       const { data: matriculas, error: errMat } = await supabase
@@ -63,6 +68,7 @@ export function useFollowUpsGerente() {
         console.error('Erro ao buscar matriculados (FU gerente):', errMat);
         return;
       }
+      if (!gate.isLatest(token)) return;
 
       const maisRecentePorLead = new Map<string, { id: string; data_fechamento: string; lead: any }>();
       (matriculas || []).forEach((row: any) => {
@@ -75,7 +81,7 @@ export function useFollowUpsGerente() {
 
       const leadIds = Array.from(maisRecentePorLead.keys());
       if (leadIds.length === 0) {
-        setItems([]);
+        if (gate.isLatest(token)) setItems([]);
         return;
       }
 
@@ -140,11 +146,61 @@ export function useFollowUpsGerente() {
         const cycle=maisRecentePorLead.get(item.lead_id)?.id;
         return cycle ? [{lead_id:item.lead_id,etapa:item.tipo,ciclo_id:cycle}] : [];
       }));
-      setItems(computados.filter(item=>!excluded.has(`${item.lead_id}|${item.tipo}`)));
+      // Resposta de leitura antiga não pode sobrescrever uma mais nova nem desfazer um envio confirmado.
+      if (!gate.isLatest(token)) return;
+      setItems(confirmados.aplicar(computados.filter(item=>!excluded.has(`${item.lead_id}|${item.tipo}`)), i => fuChave(i.lead_id, i.tipo), inicio));
     } finally {
-      setLoading(false);
+      if (gate.isLatest(token)) setLoading(false);
     }
-  }, [unidadeAtual]);
+  }, [unidadeAtual, gate, confirmados]);
+
+  /** Grava o envio e só retira o aluno da lista depois que o servidor devolve o FU concluído. */
+  const confirmarEnvio = useCallback(async (item: FollowUpGerenteItem, responsavel: string) => {
+    if (!unidadeAtual) throw new Error('Unidade não selecionada.');
+    const agora = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('follow_ups')
+      .upsert({
+        lead_id: item.lead_id,
+        unidade_id: unidadeAtual.id,
+        tipo: item.tipo,
+        data_referencia: item.data_matricula,
+        data_prevista: agora,
+        status: 'concluido',
+        concluido_em: agora,
+        concluido_por: responsavel,
+        cancelado_motivo: null,
+      }, { onConflict: 'lead_id,tipo' })
+      .select('id,status,concluido_em,concluido_por');
+    if (error) throw error;
+    const gravado = exigirGravado(data);
+    const chave = fuChave(item.lead_id, item.tipo);
+    confirmados.marcar(chave);
+    setItems(prev => prev.filter(i => fuChave(i.lead_id, i.tipo) !== chave));
+    return gravado;
+  }, [unidadeAtual, confirmados]);
+
+  const reagendar = useCallback(async (item: FollowUpGerenteItem, dia: string) => {
+    if (!unidadeAtual) throw new Error('Unidade não selecionada.');
+    const { data, error } = await supabase
+      .from('follow_ups')
+      .upsert({
+        lead_id: item.lead_id,
+        unidade_id: unidadeAtual.id,
+        tipo: item.tipo,
+        data_referencia: item.data_matricula,
+        data_prevista: `${dia}T00:00:00-03:00`,
+        status: 'pendente',
+        concluido_em: null,
+        concluido_por: null,
+        cancelado_motivo: 'reagendado',
+      }, { onConflict: 'lead_id,tipo' })
+      .select('id,status,concluido_em,concluido_por');
+    if (error) throw error;
+    exigirGravado(data, 'pendente');
+    confirmados.esquecer(fuChave(item.lead_id, item.tipo));
+    setItems(prev => prev.filter(i => fuChave(i.lead_id, i.tipo) !== fuChave(item.lead_id, item.tipo)));
+  }, [unidadeAtual, confirmados]);
 
   useEffect(() => {
     fetchItems();
@@ -152,8 +208,8 @@ export function useFollowUpsGerente() {
 
   useEffect(() => {
     if (!unidadeAtual) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => { clearTimeout(timer); timer = setTimeout(() => fetchItems(), 1500); };
+    const refresh = createCoalescedRefresh(fetchItems, 1500);
+    const schedule = refresh.schedule;
     const channel = supabase
       .channel('follow_ups_gerente_realtime')
       .on('postgres_changes', {
@@ -165,10 +221,10 @@ export function useFollowUpsGerente() {
         filter: `unidade_id=eq.${unidadeAtual.id}`,
       }, schedule)
       .subscribe();
-    return () => { clearTimeout(timer); supabase.removeChannel(channel); };
+    return () => { refresh.cancel(); supabase.removeChannel(channel); };
   }, [unidadeAtual?.id, fetchItems]);
 
   const urgentItems = useMemo(() => items, [items]);
 
-  return { items, urgentItems, loading, refetch: fetchItems };
+  return { items, urgentItems, loading, refetch: fetchItems, confirmarEnvio, reagendar };
 }
