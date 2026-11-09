@@ -104,6 +104,7 @@ export function FollowUpSections({
   const { userRole, user } = useAuth();
   const canManualSend = userRole === 'admin' || userRole === 'comercial';
   const [loading, setLoading] = useState(false);
+  const [salvando, setSalvando] = useState<Set<string>>(new Set());
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [notInterestedModalOpen, setNotInterestedModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<FollowUpAutoItem | null>(null);
