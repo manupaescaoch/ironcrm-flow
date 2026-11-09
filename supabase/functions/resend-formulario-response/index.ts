@@ -7,7 +7,7 @@ import {
   validateUnidade,
   type TipoFormulario,
 } from '../_shared/notifyFormularioCore.ts';
-import { escolherUnidadeCanonica } from '../notify-formulario-encerramento/unidadeCanonica.ts';
+import { escolherUnidadeCanonica } from './unidadeCanonica.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
