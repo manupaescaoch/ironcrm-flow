@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertTriangle, Check, Eye, CalendarClock } from 'lucide-react';
+import { AlertTriangle, Check, Eye, CalendarClock, Loader2 } from 'lucide-react';
 import { WhatsAppLink } from '@/components/WhatsAppLink';
 import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
@@ -17,10 +17,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { FollowUpGerenteItem, FollowUpGerenteTipo } from '@/hooks/useFollowUpsGerente';
 import { fuDate, diffFuBusinessDays, fuDay } from '@/lib/fuBusinessDays';
+import { erroEnvioFu, fuChave, responsavelFu } from '@/lib/fuConfirmacao';
 
 interface Props {
   urgentItems: FollowUpGerenteItem[];
   onRefresh: () => void;
+  onConfirmar: (item: FollowUpGerenteItem, responsavel: string) => Promise<unknown>;
+  onReagendar: (item: FollowUpGerenteItem, dia: string) => Promise<unknown>;
 }
 
 const TIPO_CONFIG: Record<FollowUpGerenteTipo, { label: string; color: string; bgColor: string }> = {
@@ -64,11 +67,12 @@ Tem algum ponto que podemos melhorar no acompanhamento, nos horários, no atendi
 Conte comigo e com toda a equipe. Nosso objetivo não é apenas que você treine, mas que tenha direção, constância e resultado.`;
 }
 
-export function FollowUpGerenteSection({ urgentItems, onRefresh }: Props) {
+export function FollowUpGerenteSection({ urgentItems, onRefresh, onConfirmar, onReagendar }: Props) {
   const navigate = useNavigate();
   const { unidadeAtual } = useUnidade();
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [salvando, setSalvando] = useState<Set<string>>(new Set());
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [selected, setSelected] = useState<FollowUpGerenteItem | null>(null);
   const [newDate, setNewDate] = useState('');
@@ -106,29 +110,18 @@ export function FollowUpGerenteSection({ urgentItems, onRefresh }: Props) {
 
   const handleMarkDone = async (item: FollowUpGerenteItem) => {
     if (!unidadeAtual) return;
-    setLoading(true);
+    const chave = fuChave(item.lead_id, item.tipo);
+    if (salvando.has(chave)) return;
+    setSalvando(prev => new Set(prev).add(chave));
     try {
-      const { error } = await supabase
-        .from('follow_ups')
-        .upsert({
-          lead_id: item.lead_id,
-          unidade_id: unidadeAtual.id,
-          tipo: item.tipo,
-          data_referencia: item.data_matricula,
-          data_prevista: new Date().toISOString(),
-          status: 'concluido',
-          concluido_em: new Date().toISOString(),
-          concluido_por: 'gerente',
-          cancelado_motivo: null,
-        }, { onConflict: 'lead_id,tipo' });
-      if (error) throw error;
-      toast.success('Follow-up do gerente marcado como realizado!');
-      onRefresh();
+      // Só mostra "Enviado" depois que o servidor devolve o FU concluído.
+      await onConfirmar(item, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'gerente'));
+      toast.success(`Enviado: ${item.lead.nome}`);
     } catch (e) {
       console.error(e);
-      toast.error('Erro ao marcar follow-up');
+      toast.error(erroEnvioFu(item.lead.nome));
     } finally {
-      setLoading(false);
+      setSalvando(prev => { const n = new Set(prev); n.delete(chave); return n; });
     }
   };
 
@@ -144,27 +137,14 @@ export function FollowUpGerenteSection({ urgentItems, onRefresh }: Props) {
     if (!selected || !newDate || !unidadeAtual) return;
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from('follow_ups')
-        .upsert({
-          lead_id: selected.lead_id,
-          unidade_id: unidadeAtual.id,
-          tipo: selected.tipo,
-          data_referencia: selected.data_matricula,
-          data_prevista: `${newDate}T00:00:00-03:00`,
-          status: 'pendente',
-          concluido_em: null,
-          concluido_por: null,
-          cancelado_motivo: 'reagendado',
-        }, { onConflict: 'lead_id,tipo' });
-      if (error) throw error;
+      await onReagendar(selected, newDate);
       toast.success('Follow-up reagendado!');
       setRescheduleOpen(false);
       setSelected(null);
       onRefresh();
     } catch (e) {
       console.error(e);
-      toast.error('Erro ao reagendar');
+      toast.error('Não consegui reagendar. Nada foi alterado; tente de novo.');
     } finally {
       setLoading(false);
     }
@@ -177,6 +157,7 @@ export function FollowUpGerenteSection({ urgentItems, onRefresh }: Props) {
     const message = buildMessage(item.tipo, primeiroNome, gerenteNome, unidadeNome);
     const displayFuDate = getFuDate(item);
     const atraso = diffFuBusinessDays(item.data_prevista, fuDay(fuDate(new Date())));
+    const gravando = salvando.has(fuChave(item.lead_id, item.tipo));
 
     return (
       <div
@@ -215,10 +196,10 @@ export function FollowUpGerenteSection({ urgentItems, onRefresh }: Props) {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <Button variant="ghost" size="sm" onClick={() => handleMarkDone(item)} disabled={loading} title="Marcar como enviado">
-            <Check className="w-4 h-4 text-green-600" />
+          <Button variant="ghost" size="sm" onClick={() => handleMarkDone(item)} disabled={gravando} title="Marcar como enviado" aria-label={gravando ? `Salvando envio de ${item.lead.nome}` : `Marcar FU de ${item.lead.nome} como enviado`}>
+            {gravando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 text-green-600" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => openReschedule(item)} disabled={loading} title="Reagendar">
+          <Button variant="ghost" size="sm" onClick={() => openReschedule(item)} disabled={loading || gravando} title="Reagendar">
             <CalendarClock className="w-4 h-4 text-blue-600" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => navigate(`/lead/${item.lead_id}`)} title="Ver aluno">
