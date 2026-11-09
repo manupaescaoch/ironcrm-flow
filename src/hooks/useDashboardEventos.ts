@@ -6,6 +6,7 @@ import { EventoItem } from '@/components/dashboard/EventosHoje';
 import { mapToEventoItem, sortEventosByTime } from '@/utils/dashboardMappers';
 import { format } from 'date-fns';
 import { addDaysToDateOnly, getTodayInBrasilia } from '@/lib/brasilia';
+import { createCoalescedRefresh, createLatestGate } from '@/lib/fuConfirmacao';
 
 interface UseDashboardEventosReturn {
   eventosHoje: EventoItem[];
