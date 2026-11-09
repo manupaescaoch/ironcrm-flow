@@ -10,7 +10,9 @@ import {
 import {
   acharContaComprovante, CandidataComprovante, ContaComprovante, ehComprovante,
   msgComprovanteEscolha, msgComprovanteJaPaga, msgComprovanteProcessado, msgComprovanteSemConta,
-  msgComprovanteSemDados, msgComprovanteSemPermissao, msgComprovanteCancelada,
+  msgComprovanteSemPermissao, msgComprovanteCancelada,
+  contasParaEscolha, rotuloBotaoConta, msgComprovantePerguntarUnidade, msgComprovanteListaUnidade,
+  msgComprovanteUnidadeSemContas, msgComprovanteNenhumaEscolhida,
 } from './contasPagarComprovanteRegras.ts';
 import { autorizar } from './contasPagarBotoes.ts';
 import { conciliarConta, textoConciliado } from './conciliacaoBancaria.ts';
@@ -111,6 +113,7 @@ export async function receberMensagemContasPagar(admin: any, update: any): Promi
 export async function receberCallbackContasPagar(admin: any, cq: any): Promise<boolean> {
   const data: string = cq?.data ?? '';
   if (data.startsWith('cpv:')) return await receberBotaoComprovante(admin, cq);
+  if (data.startsWith('cpq:')) return await receberBotaoUnidadeComprovante(admin, cq);
   if (!data.startsWith('cpu:')) return false;
   const [, docId, idxStr] = data.split(':');
   const chatId = Number(cq.message?.chat?.id);
@@ -382,31 +385,57 @@ function agoraBR(): string {
   return new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }).slice(0, 17);
 }
 
-async function processarComprovante(admin: any, doc: any, dados: any, unidadeId: string, path: string) {
+const CAMPOS_CONTA_COMPROVANTE = 'id, valor, fornecedor, fornecedor_documento, descricao, data_vencimento, status, comprovante_url, conferencia_status, forma_pagamento, aprovado_em, linha_digitavel, codigo_barras';
+
+async function contasDaUnidade(admin: any, unidadeId: string) {
+  const { data, error } = await admin.from('contas_pagar').select(CAMPOS_CONTA_COMPROVANTE)
+    .eq('unidade_id', unidadeId).is('deleted_at', null)
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Sem conta identificada: pergunta a unidade para listar as contas em aberto. Nunca dá baixa sozinha. */
+async function perguntarUnidadeComprovante(admin: any, doc: any, dados: any) {
+  const unidades = await unidadesAtivas(admin);
+  const limpos = { ...dados };
+  delete limpos.__candidatas; delete limpos.__manual; delete limpos.__escolhida;
+  const teclado = {
+    inline_keyboard: [
+      ...unidades.map((u, i) => [{ text: u.nome, callback_data: `cpq:${doc.id}:${i}` }]),
+      [{ text: '❌ Não é de nenhuma conta', callback_data: `cpv:${doc.id}:x` }],
+    ],
+  };
+  await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovantePerguntarUnidade(dados), teclado);
+  await admin.from('contas_pagar_telegram_docs')
+    .update({ status: 'aguardando_unidade_comprovante', dados: limpos, resultado: 'Aguardando unidade para escolher a conta' })
+    .eq('id', doc.id);
+  return { status: 'aguardando_unidade_comprovante' };
+}
+
+async function processarComprovante(
+  admin: any, doc: any, dados: any, unidadeId: string, path: string,
+  quem?: { userId: string; nome: string } | null,
+) {
   const fim = async (status: string, patch: Record<string, unknown> = {}) => {
     await admin.from('contas_pagar_telegram_docs').update({ status, ...patch }).eq('id', doc.id);
     return { status, erro: patch.erro as string | undefined };
   };
   try {
-    if (!dados.valor || !dados.fornecedor) {
-      await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteSemDados());
-      return await fim('sem_dados', { resultado: 'Comprovante sem fornecedor/valor legível' });
-    }
-
-    const { data: contas, error: qErr } = await admin.from('contas_pagar')
-      .select('id, valor, fornecedor, fornecedor_documento, descricao, data_vencimento, status, comprovante_url, conferencia_status, forma_pagamento, aprovado_em, linha_digitavel, codigo_barras')
-      .eq('unidade_id', unidadeId).is('deleted_at', null)
-      .order('created_at', { ascending: false }).limit(500);
-    if (qErr) throw new Error(qErr.message);
+    const contas = await contasDaUnidade(admin, unidadeId);
 
     // Conta já escolhida por botão
     const escolhida = dados.__escolhida;
     if (escolhida) {
-      const c = (contas ?? []).find((x: any) => x.id === escolhida && x.status !== 'cancelada');
-      if (c) return await baixarComprovante(admin, doc, c, dados, path);
+      const c = contas.find((x: any) => x.id === escolhida && x.status !== 'cancelada');
+      if (c) return await baixarComprovante(admin, doc, c, dados, path, quem);
+      await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteSemConta(dados));
+      return await fim('sem_correspondencia', { resultado: 'Conta escolhida não está mais disponível' });
     }
 
-    const r = acharContaComprovante(dados, contas ?? []);
+    if (!dados.valor || !dados.fornecedor) return await perguntarUnidadeComprovante(admin, doc, dados);
+
+    const r = acharContaComprovante(dados, contas);
     if (r.tipo === 'unica') return await baixarComprovante(admin, doc, r.conta, dados, path);
     if (r.tipo === 'cancelada') {
       await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteCancelada(r.conta));
@@ -417,16 +446,18 @@ async function processarComprovante(admin: any, doc: any, dados: any, unidadeId:
       dados.__candidatas = lista.map((x) => x.conta.id);
       await admin.from('contas_pagar_telegram_docs').update({ dados }).eq('id', doc.id);
       const teclado = {
-        inline_keyboard: lista.map((x, i) => [{
-          text: `${String(x.conta.fornecedor || x.conta.descricao || 'conta').slice(0, 24)} — R$ ${Number(x.conta.valor).toFixed(2)}`.slice(0, 60),
-          callback_data: `cpv:${doc.id}:${i}`,
-        }]),
+        inline_keyboard: [
+          ...lista.map((x, i) => [{
+            text: `${String(x.conta.fornecedor || x.conta.descricao || 'conta').slice(0, 24)} — R$ ${Number(x.conta.valor).toFixed(2)}`.slice(0, 60),
+            callback_data: `cpv:${doc.id}:${i}`,
+          }]),
+          [{ text: '❌ Nenhuma dessas', callback_data: `cpv:${doc.id}:x` }],
+        ],
       };
       await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteEscolha(lista, dados), teclado);
       return await fim('aguardando_botao', { resultado: 'Aguardando escolha da conta' });
     }
-    await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteSemConta(dados));
-    return await fim('sem_correspondencia', { resultado: 'Nenhuma conta em aberto correspondente' });
+    return await perguntarUnidadeComprovante(admin, doc, dados);
   } catch (e) {
     const erro = e instanceof Error ? e.message : String(e);
     console.error('comprovante telegram erro', doc.id, erro);
@@ -434,14 +465,18 @@ async function processarComprovante(admin: any, doc: any, dados: any, unidadeId:
   }
 }
 
-async function baixarComprovante(admin: any, doc: any, conta: any, dados: any, path: string) {
+async function baixarComprovante(
+  admin: any, doc: any, conta: any, dados: any, path: string,
+  quem?: { userId: string; nome: string } | null,
+) {
   const fim = async (status: string, patch: Record<string, unknown> = {}) => {
     await admin.from('contas_pagar_telegram_docs').update({ status, ...patch }).eq('id', doc.id);
     return { status };
   };
   const chatId = doc.telegram_chat_id;
   const msgId = doc.telegram_message_id;
-  const user = await autorizar(admin, { id: doc.telegram_user_id });
+  // Quem escolheu pelo botão (já autorizado) dá a baixa; senão vale o remetente do comprovante.
+  const user = quem ?? await autorizar(admin, { id: doc.telegram_user_id });
 
   if (user) {
     const patch: Record<string, unknown> = {
@@ -506,7 +541,20 @@ async function baixarComprovante(admin: any, doc: any, conta: any, dados: any, p
   return await fim('anexado', { conta_id: conta.id, resultado: 'Comprovante anexado sem baixa (remetente sem permissão)' });
 }
 
-/** Botão de escolha do comprovante (callback_data = cpv:<docId>:<índice>). */
+async function alertaSemAcesso(cq: any) {
+  await telegramApi('answerCallbackQuery', {
+    callback_query_id: cq.id, show_alert: true,
+    text: 'Você não está vinculado ao CRM com acesso financeiro. Alguém autorizado deve escolher a conta.',
+  });
+}
+
+async function tirarBotoes(cq: any) {
+  await telegramApi('editMessageReplyMarkup', {
+    chat_id: Number(cq.message?.chat?.id), message_id: cq.message?.message_id, reply_markup: { inline_keyboard: [] },
+  });
+}
+
+/** Botão de escolha do comprovante (callback_data = cpv:<docId>:<índice> ou cpv:<docId>:x = nenhuma). */
 async function receberBotaoComprovante(admin: any, cq: any): Promise<boolean> {
   const [, docId, idxStr] = cq.data.split(':');
   const chatId = Number(cq.message?.chat?.id);
@@ -516,32 +564,99 @@ async function receberBotaoComprovante(admin: any, cq: any): Promise<boolean> {
     return true;
   }
   const { data: doc } = await admin.from('contas_pagar_telegram_docs').select('*').eq('id', docId).maybeSingle();
+  const nenhuma = idxStr === 'x';
+  const statusOk = nenhuma ? ['aguardando_botao', 'aguardando_unidade_comprovante'] : ['aguardando_botao'];
   const candidatas: string[] = doc?.dados?.__candidatas ?? [];
-  const contaId = candidatas[Number(idxStr)];
-  if (!doc || doc.status !== 'aguardando_botao' || !contaId) {
+  const contaId = nenhuma ? null : candidatas[Number(idxStr)];
+  if (!doc || !statusOk.includes(doc.status) || (!nenhuma && !contaId)) {
     await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Este comprovante já foi processado.' });
     return true;
   }
   const user = await autorizar(admin, cq.from);
-  if (!user) {
-    await telegramApi('answerCallbackQuery', {
-      callback_query_id: cq.id, show_alert: true,
-      text: 'Você não está vinculado ao CRM com acesso financeiro. Alguém autorizado deve dar a baixa.',
-    });
-    return true;
-  }
+  if (!user) { await alertaSemAcesso(cq); return true; }
   // Reserva: só um clique continua
   const { data: reservado } = await admin.from('contas_pagar_telegram_docs')
-    .update({ status: 'processando' }).eq('id', docId).eq('status', 'aguardando_botao').select('id').maybeSingle();
+    .update({ status: 'processando' }).eq('id', docId).eq('status', doc.status).select('id').maybeSingle();
   if (!reservado) {
     await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Já processado.' });
     return true;
   }
-  await telegramApi('editMessageReplyMarkup', { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+  await telegramApi('answerCallbackQuery', { callback_query_id: cq.id });
+  await tirarBotoes(cq);
+
+  if (nenhuma) {
+    // Sugestões automáticas recusadas → pergunta a unidade e mostra as contas em aberto
+    if (doc.status === 'aguardando_botao' && !doc.dados?.__manual) {
+      await perguntarUnidadeComprovante(admin, doc, doc.dados ?? {});
+      return true;
+    }
+    const dados = { ...(doc.dados ?? {}) };
+    delete dados.__candidatas; delete dados.__manual;
+    await admin.from('contas_pagar_telegram_docs')
+      .update({ status: 'sem_correspondencia', dados, resultado: `Nenhuma conta escolhida (${user.nome})` }).eq('id', docId);
+    await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteNenhumaEscolhida());
+    return true;
+  }
+
   const dados = { ...doc.dados, __escolhida: contaId };
-  delete dados.__candidatas;
+  delete dados.__candidatas; delete dados.__manual;
   await admin.from('contas_pagar_telegram_docs').update({ dados, conta_id: contaId }).eq('id', docId);
-  await processarComprovante(admin, doc, dados, doc.unidade_id, doc.storage_path);
+  await processarComprovante(admin, doc, dados, doc.unidade_id, doc.storage_path, user);
   return true;
 }
 
+/** Unidade escolhida para o comprovante sem conta (callback_data = cpq:<docId>:<índice>). */
+async function receberBotaoUnidadeComprovante(admin: any, cq: any): Promise<boolean> {
+  const [, docId, idxStr] = cq.data.split(':');
+  const chatId = Number(cq.message?.chat?.id);
+  const grupos = await grupoContasPagarChatIds(admin);
+  if (!grupos.includes(chatId)) {
+    await telegramApi('answerCallbackQuery', { callback_query_id: cq.id });
+    return true;
+  }
+  const unidades = await unidadesAtivas(admin);
+  const unidade = unidades[Number(idxStr)];
+  const { data: doc } = await admin.from('contas_pagar_telegram_docs').select('*').eq('id', docId).maybeSingle();
+  if (!doc || doc.status !== 'aguardando_unidade_comprovante' || !unidade) {
+    await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Este comprovante já foi processado.' });
+    return true;
+  }
+  const user = await autorizar(admin, cq.from);
+  if (!user) { await alertaSemAcesso(cq); return true; }
+  const { data: reservado } = await admin.from('contas_pagar_telegram_docs')
+    .update({ status: 'processando' }).eq('id', docId).eq('status', 'aguardando_unidade_comprovante').select('id').maybeSingle();
+  if (!reservado) {
+    await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Já processado.' });
+    return true;
+  }
+  await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: `Unidade: ${unidade.nome}` });
+  await tirarBotoes(cq);
+  try {
+    const path = await moverParaUnidade(admin, doc, unidade.id);
+    const dados = { ...(doc.dados ?? {}) };
+    const lista = contasParaEscolha(dados, await contasDaUnidade(admin, unidade.id));
+    const base = { unidade_id: unidade.id, unidade_metodo: `manual:${user.nome}`, storage_path: path };
+    if (!lista.length) {
+      await admin.from('contas_pagar_telegram_docs')
+        .update({ ...base, status: 'sem_correspondencia', resultado: 'Unidade sem contas em aberto' }).eq('id', docId);
+      await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteUnidadeSemContas(unidade.nome));
+      return true;
+    }
+    dados.__candidatas = lista.map((x) => x.conta.id);
+    dados.__manual = true;
+    await admin.from('contas_pagar_telegram_docs')
+      .update({ ...base, dados, status: 'aguardando_botao', resultado: 'Aguardando escolha da conta' }).eq('id', docId);
+    const teclado = {
+      inline_keyboard: [
+        ...lista.map((x, i) => [{ text: rotuloBotaoConta(x.conta), callback_data: `cpv:${docId}:${i}` }]),
+        [{ text: '❌ Nenhuma dessas', callback_data: `cpv:${docId}:x` }],
+      ],
+    };
+    await responder(admin, doc.telegram_chat_id, doc.telegram_message_id, msgComprovanteListaUnidade(unidade.nome, lista, dados), teclado);
+  } catch (e) {
+    const erro = e instanceof Error ? e.message : String(e);
+    console.error('comprovante unidade erro', docId, erro);
+    await admin.from('contas_pagar_telegram_docs').update({ status: 'erro', erro: erro.slice(0, 500) }).eq('id', docId);
+  }
+  return true;
+}
