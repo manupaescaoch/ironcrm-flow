@@ -22,6 +22,7 @@ import {
   validateUnidade,
   loadCanonicalRow,
   getServiceClient,
+  registrarRespostaPendente,
 } from '../_shared/notifyFormularioCore.ts';
 
 const corsHeaders = {
@@ -76,7 +77,14 @@ Deno.serve(async (req) => {
       return jsonResp(400, { error: 'Resposta não pôde ser confirmada.' });
     }
 
-    // 3. Forward to notify-formulario-encerramento with the canonical row.
+    // 3. Record the finished response as pending first, so any later failure stays visible for a safe retry.
+    try {
+      await registrarRespostaPendente(svc, tipo_formulario as TipoFormulario, unidade, resposta_id);
+    } catch (e) {
+      console.error('[submit-formulario-publico] pendente não registrado', e instanceof Error ? e.message : e);
+    }
+
+    // 4. Forward to notify-formulario-encerramento with the canonical row.
     const internalSecret = Deno.env.get('INTERNAL_NOTIFY_SECRET');
     if (!internalSecret) {
       console.error('[submit-formulario-publico] INTERNAL_NOTIFY_SECRET missing');

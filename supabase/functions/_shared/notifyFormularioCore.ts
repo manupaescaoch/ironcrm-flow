@@ -6,10 +6,17 @@ import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-
 import {
   resolveGrupoUnidade,
   resolveUnidadeId,
-  sendTelegramGroupText,
+  sendTelegramMessage,
   type TelegramGroupType,
   type TelegramGrupoUnidade,
 } from './telegram.ts';
+import {
+  claimEnvio,
+  registrarPendente,
+  classificarFalha,
+  supabaseEnvioStore,
+  type EnvioStore,
+} from './formularioEnvioClaim.ts';
 
 export const TIPOS_FORMULARIO = [
   'estagiario_lider',
@@ -55,7 +62,7 @@ export interface NotifyContext {
   unidade_id?: string | null;
   resposta_id?: string | null;
   requested_by?: string | null;
-  origem: 'crm_auth' | 'public_form' | 'internal_test';
+  origem: 'crm_auth' | 'public_form' | 'internal_test' | 'admin_resend';
 }
 
 // ---------------------- Sanitization ----------------------
@@ -581,14 +588,77 @@ export interface NotifyResult {
   body: Record<string, unknown>;
 }
 
+type SendFn = (
+  grupo: TelegramGrupoUnidade,
+  text: string,
+  parseMode: 'Markdown' | undefined,
+  messageType: string,
+) => Promise<{ ok: boolean; error?: string; message_id?: number }>;
+
+export interface NotifyDeps {
+  supabase: SupabaseClient | null;
+  store: EnvioStore;
+  rateLimit: (tipo: TipoFormulario, unidade: string) => Promise<{ ok: boolean; reason?: string }>;
+  resolveGrupo: (tipo: TipoFormulario, unidade: string, unidadeId: string | null) => Promise<TelegramGrupoUnidade | null>;
+  send: SendFn;
+}
+
+function defaultDeps(): NotifyDeps {
+  const supabase = getServiceClient();
+  return {
+    supabase,
+    store: supabaseEnvioStore(supabase),
+    rateLimit: (tipo, unidade) => checkRateLimit(supabase, tipo, unidade),
+    resolveGrupo: (tipo, unidade, unidadeId) => resolveGrupo(supabase, tipo, unidade, unidadeId),
+    send: (grupo, text, parseMode, messageType) => sendTelegramMessage({
+      chat_id: grupo.telegram_chat_id,
+      text,
+      ...(parseMode ? { parse_mode: parseMode } : {}),
+      recipient_type: 'grupo',
+      recipient_id: grupo.id,
+      message_type: messageType,
+    }, supabase as any),
+  };
+}
+
+/** Uma chave por resposta (ou por conteúdo/dia nos testes de grupo). */
+export async function chaveIdempotencia(
+  tipo: TipoFormulario,
+  unidade: string,
+  resposta_id: string | null | undefined,
+  row?: Record<string, unknown>,
+): Promise<string> {
+  const baseKey = resposta_id
+    ? `${tipo}|${unidade}|${resposta_id}`
+    : `${tipo}|${unidade}|${new Date().toISOString().slice(0, 10)}|${await sha1Hex(JSON.stringify(row ?? {}))}`;
+  return sha1Hex(baseKey);
+}
+
+/** Registra a resposta finalizada como pendente antes de qualquer etapa que possa falhar. */
+export async function registrarRespostaPendente(
+  supabase: SupabaseClient,
+  tipo: TipoFormulario,
+  unidade: string,
+  resposta_id: string,
+): Promise<void> {
+  const key = await chaveIdempotencia(tipo, unidade, resposta_id);
+  await registrarPendente(supabaseEnvioStore(supabase), key, {
+    tipo_formulario: tipo,
+    unidade,
+    resposta_id,
+    origem: 'public_form',
+  });
+}
+
 export async function executeNotification(
   ctx: NotifyContext,
   row: Record<string, unknown>,
+  deps: NotifyDeps = defaultDeps(),
 ): Promise<NotifyResult> {
-  const supabase = getServiceClient();
+  const supabase = deps.supabase;
 
   // For commercial report, fetch meta_alunos for the header line
-  if (ctx.tipo_formulario === 'relatorio_comercial' && ctx.unidade_id) {
+  if (supabase && ctx.tipo_formulario === 'relatorio_comercial' && ctx.unidade_id) {
     try {
       const metasRes = await supabase
         .from('gestao_metas')
@@ -605,88 +675,81 @@ export async function executeNotification(
     }
   }
 
-  // 1. Rate limit
-  const rl = await checkRateLimit(supabase, ctx.tipo_formulario, ctx.unidade);
-  if (!rl.ok) {
-    await supabase.from('formulario_envios_log').insert({
-      idempotency_key: `rl_${ctx.tipo_formulario}_${ctx.unidade}_${Date.now()}`,
-      tipo_formulario: ctx.tipo_formulario,
-      unidade: ctx.unidade,
-      unidade_id: ctx.unidade_id ?? null,
-      resposta_id: ctx.resposta_id ?? null,
-      requested_by: ctx.requested_by ?? null,
-      origem: ctx.origem,
-      status: 'rate_limited',
-      error_message: rl.reason ?? null,
-    });
-    return { status: 429, body: { error: 'Muitas tentativas. Tente novamente em alguns minutos.' } };
-  }
-
-  // 2. Build idempotency key
-  const baseKey = ctx.resposta_id
-    ? `${ctx.tipo_formulario}|${ctx.unidade}|${ctx.resposta_id}`
-    : `${ctx.tipo_formulario}|${ctx.unidade}|${new Date().toISOString().slice(0, 10)}|${await sha1Hex(JSON.stringify(row))}`;
-  const idempotency_key = await sha1Hex(baseKey);
-
-  // 3. Idempotency check
-  const { data: existing } = await supabase
-    .from('formulario_envios_log')
-    .select('id, status')
-    .eq('idempotency_key', idempotency_key)
-    .maybeSingle();
-  if (existing && existing.status === 'enviado') {
-    return { status: 200, body: { ok: true, sent: false, reason: 'duplicate', idempotent: true } };
-  }
-
-  // 4. Resolve group (Telegram, por unidade)
-  const grupo = await resolveGrupo(supabase, ctx.tipo_formulario, ctx.unidade, ctx.unidade_id ?? null);
-  if (!grupo) {
-    await supabase.from('formulario_envios_log').upsert({
-      idempotency_key,
-      tipo_formulario: ctx.tipo_formulario,
-      unidade: ctx.unidade,
-      unidade_id: ctx.unidade_id ?? null,
-      resposta_id: ctx.resposta_id ?? null,
-      requested_by: ctx.requested_by ?? null,
-      origem: ctx.origem,
-      status: 'sem_grupo',
-    }, { onConflict: 'idempotency_key' });
-    return { status: 200, body: { ok: true, sent: false, reason: 'no_group' } };
-  }
-
-  // 5. Build message (template server-side)
-  const message = buildMessage(ctx.tipo_formulario, ctx.unidade, row);
-  const grupoHash = (await sha1Hex(String(grupo.telegram_chat_id))).slice(0, 12);
-  const payloadHash = (await sha1Hex(message)).slice(0, 16);
-
-  // 6. Envio pelo Telegram, no grupo da unidade
-  const send = await sendTelegramGroupText(
-    supabase,
-    grupo,
-    message,
-    `formulario_${ctx.tipo_formulario}`,
-  );
-
-  // 7. Log
-  const errMsg = send.ok ? null : (send.error || 'telegram_erro');
-  await supabase.from('formulario_envios_log').upsert({
-    idempotency_key,
+  const idempotency_key = await chaveIdempotencia(ctx.tipo_formulario, ctx.unidade, ctx.resposta_id, row);
+  const base = {
     tipo_formulario: ctx.tipo_formulario,
     unidade: ctx.unidade,
     unidade_id: ctx.unidade_id ?? null,
     resposta_id: ctx.resposta_id ?? null,
     requested_by: ctx.requested_by ?? null,
     origem: ctx.origem,
-    status: send.ok ? 'enviado' : 'erro',
+  };
+
+  // 1. Rate limit (antes do claim: uma resposta pendente continua pendente)
+  const rl = await deps.rateLimit(ctx.tipo_formulario, ctx.unidade);
+  if (!rl.ok) {
+    if (ctx.resposta_id) await registrarPendente(deps.store, idempotency_key, base);
+    await deps.store.insertIfAbsent(`rl_${ctx.tipo_formulario}_${ctx.unidade}_${Date.now()}`, {
+      ...base,
+      status: 'rate_limited',
+      error_message: rl.reason ?? null,
+    });
+    return { status: 429, body: { error: 'Muitas tentativas. Tente novamente em alguns minutos.' } };
+  }
+
+  // 2. Reserva atômica: uma única chamada por resposta segue para o Telegram
+  const claim = await claimEnvio(deps.store, idempotency_key, base);
+  if (claim === 'duplicate') {
+    return { status: 200, body: { ok: true, sent: false, reason: 'duplicate', idempotent: true } };
+  }
+  if (claim === 'in_progress') {
+    return { status: 200, body: { ok: true, sent: false, reason: 'in_progress', idempotent: true } };
+  }
+
+  // 3. Resolve group (Telegram, por unidade)
+  const grupo = await deps.resolveGrupo(ctx.tipo_formulario, ctx.unidade, ctx.unidade_id ?? null);
+  if (!grupo) {
+    await deps.store.update(idempotency_key, { status: 'sem_grupo', error_message: 'unidade sem grupo conectado' });
+    return { status: 200, body: { ok: true, sent: false, reason: 'no_group' } };
+  }
+
+  // 4. Build message (template server-side)
+  const message = buildMessage(ctx.tipo_formulario, ctx.unidade, row);
+  const grupoHash = (await sha1Hex(String(grupo.telegram_chat_id))).slice(0, 12);
+  const payloadHash = (await sha1Hex(message)).slice(0, 16);
+  const messageType = `formulario_${ctx.tipo_formulario}`;
+
+  // 5. Envio. Texto simples só quando o Telegram RECUSOU o Markdown; após timeout
+  //    a primeira mensagem pode ter chegado, então nunca há segunda tentativa.
+  let send = await deps.send(grupo, message, 'Markdown', messageType);
+  if (!send.ok && classificarFalha(send.error) === 'rejeitada') {
+    const plain = message.replace(/\*/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    send = await deps.send(grupo, plain, undefined, messageType);
+  }
+
+  // 6. Registro final
+  if (send.ok) {
+    await deps.store.update(idempotency_key, {
+      status: 'enviado',
+      destino_grupo_hash: grupoHash,
+      payload_hash: payloadHash,
+      error_message: null,
+      sent_at: new Date().toISOString(),
+      telegram_message_id: send.message_id ?? null,
+    });
+    return { status: 200, body: { ok: true, sent: true } };
+  }
+
+  const erro = String(send.error || 'telegram_erro').slice(0, 400);
+  const incerta = classificarFalha(send.error) === 'incerta';
+  await deps.store.update(idempotency_key, {
+    // Incerta fica bloqueada em 'enviando' para conferência manual; recusada volta a 'pendente'.
+    status: incerta ? 'enviando' : 'pendente',
     destino_grupo_hash: grupoHash,
     payload_hash: payloadHash,
-    error_message: send.ok ? null : String(errMsg).slice(0, 500),
-    sent_at: send.ok ? new Date().toISOString() : null,
-  }, { onConflict: 'idempotency_key' });
-
-  if (!send.ok) {
-    console.error('[executeNotification] envio falhou (telegram)', { erro: send.error, grupo: grupo.id });
-    return { status: 502, body: { error: 'Falha ao notificar. Tente novamente.' } };
-  }
-  return { status: 200, body: { ok: true, sent: true } };
+    error_message: incerta ? `entrega incerta: ${erro}` : erro,
+    sent_at: null,
+  });
+  console.error('[executeNotification] envio falhou (telegram)', { incerta, grupo: grupo.id });
+  return { status: 502, body: { error: 'Falha ao notificar. Tente novamente.' } };
 }
