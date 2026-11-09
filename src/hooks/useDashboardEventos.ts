@@ -30,11 +30,13 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
   const [experimentaisDetalhados, setExperimentaisDetalhados] = useState<EventoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const lastDateRangeRef = useRef<{ startDate: Date; endDate: Date } | null>(null);
+  const gate = useRef(createLatestGate()).current;
 
   const fetchEventos = useCallback(async (startDate: Date, endDate: Date) => {
     if (!unidadeAtual) return;
     
     lastDateRangeRef.current = { startDate, endDate };
+    const token = gate.begin();
     setLoading(true);
     try {
       const today = getTodayInBrasilia();
@@ -104,6 +106,8 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
       experimentaisData?.forEach(item => processItem(item, 'experimental'));
       avaliacoesData?.forEach(item => processItem(item, 'avaliacao'));
 
+      // Leitura antiga não sobrescreve uma mais nova.
+      if (!gate.isLatest(token)) return;
       setEventosHoje(todayItems.sort(sortEventosByTime));
       setConfirmacoesAmanha(tomorrowItems.sort(sortEventosByTime));
       setPendenciasHoje(pendenciasHojeItems.sort(sortEventosByTime));
@@ -111,9 +115,9 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
       setExperimentaisSemana(weekItems);
       setExperimentaisDetalhados(detailedItems);
     } finally {
-      setLoading(false);
+      if (gate.isLatest(token)) setLoading(false);
     }
-  }, [unidadeAtual]);
+  }, [unidadeAtual, gate]);
 
   // Realtime subscription for interacoes and leads tables
   useEffect(() => {
