@@ -39,3 +39,11 @@
 | Função antiga aceita `rotina_id` extra; nova exige (leitura das fontes) | `send-task-whatsapp` no ar: 401/400 hospedados |
 | Conclusão de FU como funcionário real (teste revertido) | Clique real de funcionário no FU pela tela publicada |
 | | Primeiro aviso real de rotina |
+
+## Execução (09/11/2026, ~05:45 Recife)
+- Pré-checagens: CEP 4/4, destinatários 9/9; fontes `send-task-whatsapp` 59223bba / helper bbe23b13 iguais ao aprovado; varredura de segurança sem críticos (2 avisos já conhecidos dos formulários públicos de encerramento).
+- Passo 2: projeto publicado. Versão anterior no ar: `index-B850xT4E.js`; nova: `index-ClViW_tb.js` (contém CEP no cadastro/edição, máscara 00000-000, coluna CEP na exportação e chamada da rotina com `rotina_id`).
+- Passo 3: `send-task-whatsapp` implantada logo depois (envio a73c91fb…).
+- Passo 4 (sem envio real): sem credencial, chave pública e token inválido → 401. Site publicado abre login, protege /crm e /dashboard, sem erros no navegador.
+- Não verificado: telas com login (não foi possível abrir sessão de teste), 400 com login válido sem `rotina_id`, salvar CEP real, primeiro aviso real de rotina.
+- Reversão: não necessária; nenhuma etapa falhou.
