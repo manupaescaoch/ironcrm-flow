@@ -3103,6 +3103,7 @@ export type Database = {
           resposta_id: string | null
           sent_at: string | null
           status: string
+          telegram_message_id: number | null
           tipo_formulario: string
           unidade: string
           unidade_id: string | null
@@ -3119,6 +3120,7 @@ export type Database = {
           resposta_id?: string | null
           sent_at?: string | null
           status: string
+          telegram_message_id?: number | null
           tipo_formulario: string
           unidade: string
           unidade_id?: string | null
@@ -3135,6 +3137,7 @@ export type Database = {
           resposta_id?: string | null
           sent_at?: string | null
           status?: string
+          telegram_message_id?: number | null
           tipo_formulario?: string
           unidade?: string
           unidade_id?: string | null
