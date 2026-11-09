@@ -57,12 +57,13 @@ export default function Operacao() {
     upcomingAutoFollowUpItems,
     lastSyncTime,
     loading,
-    refetchAll,
     refetchEventos,
+    refetchFollowUps,
+    confirmarEnvioFollowUp,
   } = useDashboardData(startDate, endDate);
 
-  const { urgentItems: urgentMatriculadosFU, loading: matriculadosLoading, error: matriculadosError, refetch: refetchMatriculadosFU } = useFollowUpsMatriculados();
-  const { urgentItems: urgentGerenteFU, refetch: refetchGerenteFU } = useFollowUpsGerente();
+  const { urgentItems: urgentMatriculadosFU, loading: matriculadosLoading, error: matriculadosError, refetch: refetchMatriculadosFU, confirmarEnvio: confirmarMatriculadoFU, reagendar: reagendarMatriculadoFU } = useFollowUpsMatriculados();
+  const { urgentItems: urgentGerenteFU, refetch: refetchGerenteFU, confirmarEnvio: confirmarGerenteFU, reagendar: reagendarGerenteFU } = useFollowUpsGerente();
 
   const { tarefas, resumoPorUnidade, isLoading: tarefasLoading } = useOpsGestao();
 
@@ -247,13 +248,15 @@ export default function Operacao() {
               onRefresh={refetchMatriculadosFU}
               fetching={matriculadosLoading || unidadeLoading}
               error={matriculadosError}
+              onConfirmar={confirmarMatriculadoFU}
+              onReagendar={reagendarMatriculadoFU}
             />
           </div>
         )}
 
         {showFollowUpGerenteSection && (
           <div ref={followUpGerenteSectionRef} className="space-y-4">
-            <FollowUpGerenteSection urgentItems={urgentGerenteFU} onRefresh={refetchGerenteFU} />
+            <FollowUpGerenteSection urgentItems={urgentGerenteFU} onRefresh={refetchGerenteFU} onConfirmar={confirmarGerenteFU} onReagendar={reagendarGerenteFU} />
           </div>
         )}
 
@@ -268,8 +271,14 @@ export default function Operacao() {
               urgentItems={urgentAutoFollowUpItems}
               upcomingItems={upcomingAutoFollowUpItems}
               onRefresh={() => {
-                refetchAll(startDate, endDate);
+                // Só os follow-ups: refazer todos os indicadores desde 2020 a cada clique deixava a tela lenta.
+                refetchFollowUps();
                 setFollowUpRefreshKey((k) => k + 1);
+              }}
+              onConfirmarEnvio={async (item, responsavel) => {
+                const r = await confirmarEnvioFollowUp(item, responsavel);
+                setFollowUpRefreshKey((k) => k + 1);
+                return r;
               }}
               tipoFilter={followUpTipoFilter}
               onClearFilter={() => setFollowUpTipoFilter(null)}

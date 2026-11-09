@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { erroEnvioFu, responsavelFu } from '@/lib/fuConfirmacao';
 import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
@@ -46,6 +47,7 @@ interface FollowUpSectionsProps {
   tipoFilter: string | null;
   onClearFilter: () => void;
   onTipoClick: (tipo: string) => void;
+  onConfirmarEnvio: (item: FollowUpAutoItem, responsavel: string) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
 }
 
 const TIPO_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
@@ -95,10 +97,11 @@ export function FollowUpSections({
   onRefresh, 
   tipoFilter, 
   onClearFilter,
-  onTipoClick
+  onTipoClick,
+  onConfirmarEnvio,
 }: FollowUpSectionsProps) {
   const navigate = useNavigate();
-  const { userRole } = useAuth();
+  const { userRole, user } = useAuth();
   const canManualSend = userRole === 'admin' || userRole === 'comercial';
   const [loading, setLoading] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
@@ -221,33 +224,16 @@ export function FollowUpSections({
     setLoading(true);
     
     try {
-      // Update follow-up status
-      const { error: followUpError } = await supabase
-        .from('follow_ups')
-        .update({ 
-          status: 'concluido',
-          concluido_em: new Date().toISOString(),
-          concluido_por: 'dashboard'
-        })
-        .eq('id', selectedItem.id);
-
-      if (followUpError) throw followUpError;
-
-      // Log interaction
-      await supabase.from('interacoes').insert({
-        lead_id: selectedItem.lead_id,
-        tipo: 'follow_up',
-        descricao: `Follow-up ${selectedItem.tipo.toUpperCase()} realizado via WhatsApp`,
-        data_interacao: new Date().toISOString(),
-      });
-
-      toast.success('Follow-up marcado como realizado!');
+      // Só mostra "Enviado" depois que o servidor devolve o FU concluído; clique repetido não duplica histórico.
+      const r = await onConfirmarEnvio(selectedItem, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'comercial'));
+      if (r.jaConfirmado) toast.success(`Envio de ${selectedItem.lead.nome} já estava registrado.`);
+      else if (!r.historicoSalvo) toast.warning(`Enviado: ${selectedItem.lead.nome}. O registro no histórico do aluno falhou; avise a gestão.`);
+      else toast.success(`Enviado: ${selectedItem.lead.nome}`);
       setConfirmModalOpen(false);
       setSelectedItem(null);
-      onRefresh();
     } catch (error) {
       console.error('Erro ao confirmar follow-up:', error);
-      toast.error('Erro ao atualizar follow-up');
+      toast.error(erroEnvioFu(selectedItem.lead.nome));
     } finally {
       setLoading(false);
     }
