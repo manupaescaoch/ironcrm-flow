@@ -24,7 +24,7 @@ Deno.test('janela: segunda a sexta 08:00–17:59 em Recife', () => {
 });
 
 Deno.test('janela: feriados nacionais, de Pernambuco e do Recife bloqueiam o dia inteiro', () => {
-  for (const d of ['2026-11-20', '2026-12-08', '2026-12-25', '2026-04-03', '2026-06-04', '2026-06-24', '2026-07-16', '2027-02-08', '2027-02-09', '2027-03-06'.replace('2027-03-06', '2026-03-06')]) {
+  for (const d of ['2026-11-20', '2026-12-08', '2026-12-25', '2026-04-03', '2026-06-04', '2026-06-24', '2026-07-16', '2027-02-08', '2027-02-09', '2026-03-06']) {
     eq(janelaEnvioFu(R(`${d}T10:00`)).motivo, 'feriado', d);
     eq(isDiaUtilFu(d), false, d);
   }
