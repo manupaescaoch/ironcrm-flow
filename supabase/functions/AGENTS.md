@@ -1,1 +1,2 @@
 - Task/routine notices pick recipients only from persisted responsibles plus unique unit link, blocking ambiguity.
+- Telegram FU reminders (Recepção, Gerente, Coordenador) check the shared business-window gate at run start and again before the daily claim, so out-of-window runs never consume a claim and pending tasks wait for the next allowed run.

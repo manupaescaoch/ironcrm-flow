@@ -1,10 +1,14 @@
 import { observeManualCandidate } from './contactControl.ts';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
 import { notificacaoFuMatriculados, tecladoFuMatriculados, recifeTecnicoDia } from './fuMatriculadosRules.ts';
-export async function sendEnrollmentWelcomeFu(admin: any, dryRun = false, taskId?: string, now = new Date(), deps = { resolve: resolveGrupoUnidade, send: sendTelegramMessage }) {
-  const day = recifeTecnicoDia(now);
+import { janelaEnvioFu } from './fuJanelaEnvio.ts';
+export async function sendEnrollmentWelcomeFu(admin: any, dryRun = false, taskId?: string, now?: Date, deps = { resolve: resolveGrupoUnidade, send: sendTelegramMessage }) {
+  const relogio = () => now ?? new Date();
+  const day = recifeTecnicoDia(relogio());
   const results: {task: string; status: string}[] = [];
-  if ([0,6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) return {success:true,results,skipped:'fim_de_semana'};
+  // Business window (Recife, Mon–Fri 08–18, no holidays) applies to cron and immediate task_id calls alike.
+  const janela = janelaEnvioFu(relogio());
+  if (!janela.permitido) return {success:true,results,skipped:janela.motivo};
   for (let offset=0; ; offset+=200) {
     let query = admin.from('tasks').select('id,unidade_id,prazo,fu_matriculados_lead_id,fu_matriculados_matricula_id,fu_matriculados_etapa,fu_matriculados_chat_id').not('fu_matriculados_matricula_id','is',null).is('fu_matriculados_confirmado_em',null).neq('status','concluida').lte('prazo',day).order('id').range(offset,offset+199);
     if (taskId) query=query.eq('id',taskId);
@@ -24,6 +28,7 @@ export async function sendEnrollmentWelcomeFu(admin: any, dryRun = false, taskId
         results.push({task:task.id,status:'sem_grupo'}); continue;
       }
       if(dryRun) {results.push({task:task.id,status:'preview'});continue;}
+      const agora=janelaEnvioFu(relogio()); if(!agora.permitido) return {success:true,results,skipped:agora.motivo};
       const {data:claimed,error:ce}=await admin.rpc('fu_matriculados_claim',{p_task:task.id,p_dia:day}); if(ce) throw ce;
       if(!claimed) continue;
       const {data:unit,error:ue}=await admin.from('unidades').select('nome').eq('id',task.unidade_id).single(); if(ue) throw ue;

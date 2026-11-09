@@ -1,4 +1,5 @@
 import { notificacaoFuGerencial } from '../_shared/fuGerencialRules.ts';
+import { janelaEnvioFu } from '../_shared/fuJanelaEnvio.ts';
 
 const assert = (ok: boolean, message: string) => { if (!ok) throw new Error(message); };
 const cases = [
@@ -72,8 +73,10 @@ for (const scenario of cases) {
       assert(!queries.includes('unidades') && !queries.includes('formulario_envios_log'), 'Legacy roster or send claims accessed');
       assert(!sent.some(s => s.text.includes('FOLLOW-UPS DO GERENTE')), 'Legacy digest emitted');
       const individual = sent.filter(s => s.reply_markup);
-      assert(individual.length === (scenario.failure === 'context' || scenario.missingGroup ? 1 : 2), 'Wrong number of individual reminders');
-      assert(individual.some(s => s.chat_id === -2), 'Second enrollment was interrupted');
+      // Real clock: outside the Recife business window reminders must wait (covered in fuJanelaEnvio_test.ts).
+      const inWindow = janelaEnvioFu(new Date()).permitido;
+      assert(individual.length === (!inWindow ? 0 : scenario.failure === 'context' || scenario.missingGroup ? 1 : 2), 'Wrong number of individual reminders');
+      assert(!inWindow || individual.some(s => s.chat_id === -2), 'Second enrollment was interrupted');
       for (const message of individual) {
         const task = message.chat_id === -1 ? tasks[0] : tasks[1];
         const unit = task.unidade_id;
