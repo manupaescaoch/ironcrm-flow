@@ -47,7 +47,7 @@ interface FollowUpSectionsProps {
   tipoFilter: string | null;
   onClearFilter: () => void;
   onTipoClick: (tipo: string) => void;
-  onConfirmarEnvio: (item: FollowUpAutoItem, responsavel: string) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
+  onConfirmarEnvio: (item: FollowUpAutoItem, responsavel: string, opts?: { historico?: boolean }) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
 }
 
 const TIPO_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
@@ -225,7 +225,7 @@ export function FollowUpSections({
     
     try {
       // Só mostra "Enviado" depois que o servidor devolve o FU concluído; clique repetido não duplica histórico.
-      const r = await onConfirmarEnvio(selectedItem, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'comercial'));
+      const r = await onConfirmarEnvio(selectedItem, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'comercial'), { historico: true });
       if (r.jaConfirmado) toast.success(`Envio de ${selectedItem.lead.nome} já estava registrado.`);
       else if (!r.historicoSalvo) toast.warning(`Enviado: ${selectedItem.lead.nome}. O registro no histórico do aluno falhou; avise a gestão.`);
       else toast.success(`Enviado: ${selectedItem.lead.nome}`);
@@ -285,25 +285,17 @@ export function FollowUpSections({
   };
 
   const handleMarkAsCompleted = async (item: FollowUpAutoItem) => {
-    setLoading(true);
+    if (salvando.has(item.id)) return;
+    setSalvando(prev => new Set(prev).add(item.id));
     try {
-      const { error } = await supabase
-        .from('follow_ups')
-        .update({ 
-          status: 'concluido',
-          concluido_em: new Date().toISOString(),
-          concluido_por: 'dashboard'
-        })
-        .eq('id', item.id);
-
-      if (error) throw error;
-      toast.success('Follow-up marcado como realizado!');
-      onRefresh();
+      // Só mostra como realizado depois que o servidor devolve o FU concluído.
+      const r = await onConfirmarEnvio(item, responsavelFu(user?.user_metadata, user?.email, userRole ?? 'comercial'));
+      toast.success(r.jaConfirmado ? `Envio de ${item.lead.nome} já estava registrado.` : `Enviado: ${item.lead.nome}`);
     } catch (error) {
       console.error('Erro ao marcar como realizado:', error);
-      toast.error('Erro ao atualizar follow-up');
+      toast.error(erroEnvioFu(item.lead.nome));
     } finally {
-      setLoading(false);
+      setSalvando(prev => { const n = new Set(prev); n.delete(item.id); return n; });
     }
   };
 
@@ -358,10 +350,11 @@ export function FollowUpSections({
             variant="ghost"
             size="sm"
             onClick={() => handleMarkAsCompleted(item)}
-            disabled={loading}
+            disabled={loading || salvando.has(item.id)}
             title="Marcar como realizado"
+            aria-label={salvando.has(item.id) ? `Salvando FU de ${item.lead.nome}` : `Marcar FU de ${item.lead.nome} como realizado`}
           >
-            <Check className="w-4 h-4 text-green-600" />
+            {salvando.has(item.id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 text-green-600" />}
           </Button>
           
           <Button

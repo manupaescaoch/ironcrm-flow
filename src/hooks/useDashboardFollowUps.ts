@@ -17,7 +17,7 @@ interface UseDashboardFollowUpsReturn {
   fetchFollowUp: () => Promise<void>;
   fetchAutoFollowUps: () => Promise<void>;
   generateFollowUps: () => Promise<void>;
-  confirmarEnvio: (item: FollowUpAutoItem, responsavel: string) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
+  confirmarEnvio: (item: FollowUpAutoItem, responsavel: string, opts?: { historico?: boolean }) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
 }
 
 export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
@@ -382,7 +382,7 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
    * Conclui o FU só se ainda estiver pendente e devolve o registro gravado.
    * Clique repetido ou concluído por outra pessoa não grava de novo nem duplica o histórico.
    */
-  const confirmarEnvio = useCallback(async (item: FollowUpAutoItem, responsavel: string) => {
+  const confirmarEnvio = useCallback(async (item: FollowUpAutoItem, responsavel: string, opts?: { historico?: boolean }) => {
     const agora = new Date().toISOString();
     const { data, error } = await supabase
       .from('follow_ups')
@@ -405,7 +405,7 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
     confirmados.marcar(item.id);
     setAutoFollowUpItems(prev => prev.filter(i => i.id !== item.id));
     let historicoSalvo = true;
-    if (!jaConfirmado) {
+    if (!jaConfirmado && opts?.historico) {
       const { error: erroHistorico } = await supabase.from('interacoes').insert({
         lead_id: item.lead_id,
         tipo: 'follow_up',
