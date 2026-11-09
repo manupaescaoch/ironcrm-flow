@@ -26,6 +26,12 @@ const STATUS_LABEL: Record<string, string> = {
   conferencia_manual: 'Divergência — conferir',
   erro: 'Erro de leitura',
   ignorado: 'Ignorado',
+  aguardando_botao: 'Comprovante aguardando escolha da conta',
+  aguardando_unidade_comprovante: 'Comprovante aguardando unidade',
+  sem_correspondencia: 'Comprovante sem conta',
+  sem_dados: 'Comprovante ilegível',
+  baixado: 'Baixa por comprovante',
+  anexado: 'Comprovante anexado (sem baixa)',
 };
 
 async function chamar(body: Record<string, unknown>) {

@@ -56,3 +56,31 @@ Deno.test('comprovante com mesma linha digitável casa mesmo com nome diferente;
   const b = acharContaComprovante(dados, [{ ...base, status: 'cancelada' }]);
   if (b.tipo !== 'cancelada') throw new Error(b.tipo);
 });
+
+Deno.test('caso Edmundo: conta sem fornecedor não casa sozinha, mas aparece em 1º na lista da unidade', async () => {
+  const { contasParaEscolha, rotuloBotaoConta } = await import('./contasPagarComprovanteRegras.ts');
+  const madalena: ContaComprovante[] = [
+    { id: 'paga', valor: 2700, fornecedor: null, fornecedor_documento: null, descricao: 'ALUGUEL NF AR CONDICIONADO', data_vencimento: '2026-10-10', status: 'paga' },
+    { id: 'dez', valor: 2700, fornecedor: null, fornecedor_documento: null, descricao: 'ALUGUEL NF AR CONDICIONADO', data_vencimento: '2026-12-10', status: 'pendente' },
+    { id: 'nov', valor: 2700, fornecedor: null, fornecedor_documento: null, descricao: 'ALUGUEL NF AR CONDICIONADO', data_vencimento: '2026-11-10', status: 'pendente' },
+    { id: 'luz', valor: 950, fornecedor: 'NEOENERGIA', fornecedor_documento: null, descricao: null, data_vencimento: '2026-11-05', status: 'pendente' },
+    { id: 'canc', valor: 2700, fornecedor: null, fornecedor_documento: null, descricao: 'X', data_vencimento: '2026-11-01', status: 'cancelada' },
+  ];
+  const dados = { comprovante_pagamento: true, fornecedor: '51.808.647 EDMUNDO ORLANDO DA SILVA', cpf_cnpj: '51.808.647/0001-85', valor: 2700 };
+  if (acharContaComprovante(dados, madalena).tipo !== 'nenhuma') throw new Error('não deveria casar sozinha');
+  const lista = contasParaEscolha(dados, madalena);
+  const ids = lista.map((x) => x.conta.id).join(',');
+  if (ids !== 'nov,dez,luz') throw new Error(ids); // só pendentes; valor igual primeiro; vencimento mais antigo antes
+  if (lista[0].divergente || !lista[2].divergente) throw new Error('marcação de valor diferente');
+  if (rotuloBotaoConta(lista[0].conta).length > 64) throw new Error('rótulo grande demais');
+});
+
+Deno.test('lista da unidade respeita o limite e funciona sem valor lido', async () => {
+  const { contasParaEscolha } = await import('./contasPagarComprovanteRegras.ts');
+  const muitas: ContaComprovante[] = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i), valor: 100 + i, fornecedor: 'F', fornecedor_documento: null, descricao: null,
+    data_vencimento: `2026-11-${String(20 - i).padStart(2, '0')}`, status: 'pendente',
+  }));
+  const l = contasParaEscolha({ valor: null }, muitas);
+  if (l.length !== 6 || l[0].conta.id !== '9' || l.some((x) => x.divergente)) throw new Error(l.map((x) => x.conta.id).join(','));
+});
