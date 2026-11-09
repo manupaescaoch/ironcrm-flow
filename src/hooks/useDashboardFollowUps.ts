@@ -5,6 +5,7 @@ import { EventoItem } from '@/components/dashboard/EventosHoje';
 import { FollowUpAutoItem } from '@/components/dashboard/AutoFollowUpCard';
 import { mapToLead, mapToInteracao } from '@/utils/dashboardMappers';
 import { effectiveFuDay, fuDay, fuDate } from '@/lib/fuBusinessDays';
+import { FuConfirmados, FuGravacaoError, createCoalescedRefresh, createLatestGate, exigirGravado } from '@/lib/fuConfirmacao';
 
 interface UseDashboardFollowUpsReturn {
   followUpItems: EventoItem[];
@@ -16,6 +17,7 @@ interface UseDashboardFollowUpsReturn {
   fetchFollowUp: () => Promise<void>;
   fetchAutoFollowUps: () => Promise<void>;
   generateFollowUps: () => Promise<void>;
+  confirmarEnvio: (item: FollowUpAutoItem, responsavel: string) => Promise<{ jaConfirmado: boolean; historicoSalvo: boolean }>;
 }
 
 export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
@@ -26,6 +28,9 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
   const [loading, setLoading] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const hasGeneratedRef = useRef(false);
+  const autoGate = useRef(createLatestGate()).current;
+  const expGate = useRef(createLatestGate()).current;
+  const confirmados = useRef(new FuConfirmados()).current;
 
   // Separate follow-ups into urgent (today/overdue) and upcoming (future)
   const { urgentAutoFollowUpItems, upcomingAutoFollowUpItems } = useMemo(() => {
@@ -49,6 +54,8 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
   // Internal fetch function for realtime updates - ONLY SHOWS LEADS WHO ATTENDED EXPERIMENTAL
   const fetchAutoFollowUpsInternal = useCallback(async () => {
     if (!unidadeAtual) return;
+    const token = autoGate.begin();
+    const inicio = Date.now();
     
     const { data: followUpsData, error } = await supabase
       .from('follow_ups')
@@ -130,12 +137,15 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
       ultima_interacao: ultimaInteracaoMap[item.lead_id] || null,
     }));
 
-    setAutoFollowUpItems(items);
+    // Leitura antiga não sobrescreve a mais nova nem desfaz um envio confirmado.
+    if (!autoGate.isLatest(token)) return;
+    setAutoFollowUpItems(confirmados.aplicar(items, i => i.id, inicio));
     setLastSyncTime(new Date());
-  }, [unidadeAtual]);
+  }, [unidadeAtual, autoGate, confirmados]);
 
   const fetchFollowUp = useCallback(async () => {
     if (!unidadeAtual) return;
+    const token = expGate.begin();
     
     setLoading(true);
     try {
@@ -198,20 +208,25 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
         const filteredItems = items.filter(i => 
           !closedLeadIds.has(i.lead.id) && !convertedLeadIds.has(i.lead.id)
         );
+        if (!expGate.isLatest(token)) return;
         setFollowUpItems(filteredItems);
         setLastSyncTime(new Date());
       } else {
+        if (!expGate.isLatest(token)) return;
         setFollowUpItems(items);
         setLastSyncTime(new Date());
       }
     } finally {
-      setLoading(false);
+      if (expGate.isLatest(token)) setLoading(false);
     }
-  }, [unidadeAtual]);
+  }, [unidadeAtual, expGate]);
 
   // Realtime subscription for follow_ups, leads, and interacoes tables
   useEffect(() => {
     if (!unidadeAtual) return;
+    // Agrupa avisos em tempo real (cada clique de qualquer colega gerava várias leituras completas).
+    const auto = createCoalescedRefresh(fetchAutoFollowUpsInternal, 1500);
+    const exp = createCoalescedRefresh(fetchFollowUp, 1500);
 
     const channel = supabase
       .channel('follow_ups_realtime')
@@ -223,10 +238,7 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
           table: 'follow_ups',
           filter: `unidade_id=eq.${unidadeAtual.id}`,
         },
-        (payload) => {
-          console.log('Follow-up realtime update:', payload.eventType);
-          fetchAutoFollowUpsInternal();
-        }
+        () => auto.schedule()
       )
       .on(
         'postgres_changes',
@@ -236,11 +248,7 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
           table: 'leads',
           filter: `unidade_id=eq.${unidadeAtual.id}`,
         },
-        (payload) => {
-          console.log('Leads realtime update (follow-ups):', payload.eventType);
-          fetchFollowUp();
-          fetchAutoFollowUpsInternal();
-        }
+        () => { exp.schedule(); auto.schedule(); }
       )
       .on(
         'postgres_changes',
@@ -250,14 +258,12 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
           table: 'interacoes',
           filter: `unidade_id=eq.${unidadeAtual.id}`,
         },
-        (payload) => {
-          console.log('Interacoes realtime update (follow-ups):', payload.eventType);
-          fetchFollowUp();
-        }
+        () => exp.schedule()
       )
       .subscribe();
 
     return () => {
+      auto.cancel(); exp.cancel();
       supabase.removeChannel(channel);
     };
   }, [unidadeAtual?.id, fetchAutoFollowUpsInternal, fetchFollowUp]);
@@ -284,6 +290,8 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
   // Fetch only - does NOT call generate-follow-ups - ONLY SHOWS LEADS WHO ATTENDED EXPERIMENTAL
   const fetchAutoFollowUps = useCallback(async () => {
     if (!unidadeAtual) return;
+    const token = autoGate.begin();
+    const inicio = Date.now();
     
     // Fetch ALL pending follow-ups (no date filter)
     const { data: followUpsData, error } = await supabase
@@ -366,8 +374,48 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
       ultima_interacao: ultimaInteracaoMap[item.lead_id] || null,
     }));
 
-    setAutoFollowUpItems(items);
-  }, [unidadeAtual]);
+    if (!autoGate.isLatest(token)) return;
+    setAutoFollowUpItems(confirmados.aplicar(items, i => i.id, inicio));
+  }, [unidadeAtual, autoGate, confirmados]);
+
+  /**
+   * Conclui o FU só se ainda estiver pendente e devolve o registro gravado.
+   * Clique repetido ou concluído por outra pessoa não grava de novo nem duplica o histórico.
+   */
+  const confirmarEnvio = useCallback(async (item: FollowUpAutoItem, responsavel: string) => {
+    const agora = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('follow_ups')
+      .update({ status: 'concluido', concluido_em: agora, concluido_por: responsavel })
+      .eq('id', item.id)
+      .eq('status', 'pendente')
+      .select('id,status,concluido_em,concluido_por');
+    if (error) throw error;
+    let jaConfirmado = false;
+    if (!data || data.length === 0) {
+      const { data: atual, error: erroAtual } = await supabase
+        .from('follow_ups').select('id,status,concluido_em,concluido_por').eq('id', item.id).maybeSingle();
+      if (erroAtual) throw erroAtual;
+      if (atual?.status === 'enviando') throw new FuGravacaoError('O envio automático deste FU está em andamento.');
+      exigirGravado(atual ? [atual] : []);
+      jaConfirmado = true;
+    } else {
+      exigirGravado(data);
+    }
+    confirmados.marcar(item.id);
+    setAutoFollowUpItems(prev => prev.filter(i => i.id !== item.id));
+    let historicoSalvo = true;
+    if (!jaConfirmado) {
+      const { error: erroHistorico } = await supabase.from('interacoes').insert({
+        lead_id: item.lead_id,
+        tipo: 'follow_up',
+        descricao: `Follow-up ${item.tipo.toUpperCase()} realizado via WhatsApp`,
+        data_interacao: agora,
+      });
+      if (erroHistorico) { console.error('Histórico do FU não salvo:', erroHistorico); historicoSalvo = false; }
+    }
+    return { jaConfirmado, historicoSalvo };
+  }, [confirmados]);
 
   return {
     followUpItems,
@@ -379,5 +427,6 @@ export function useDashboardFollowUps(): UseDashboardFollowUpsReturn {
     fetchFollowUp,
     fetchAutoFollowUps,
     generateFollowUps,
+    confirmarEnvio,
   };
 }
