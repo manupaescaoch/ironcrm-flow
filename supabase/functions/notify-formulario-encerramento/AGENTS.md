@@ -1,0 +1,1 @@
+- Resolve the form's unit against persisted unit names accent- and case-insensitively, requiring exactly one match, because stored names carry accents while form labels do not.
