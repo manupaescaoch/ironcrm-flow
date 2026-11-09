@@ -1,5 +1,6 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { FuConfirmados, createLatestGate, createCoalescedRefresh, exigirGravado, fuChave } from '@/lib/fuConfirmacao';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { fuDate, fuDay, addFuBusinessDays, diffFuBusinessDays, effectiveFuDay } from '@/lib/fuBusinessDays';
 import { transitionExclusions } from '@/lib/fuTransition';
@@ -44,11 +45,14 @@ export function useFollowUpsMatriculados() {
   const [items, setItems] = useState<FollowUpMatriculadoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const gate = useRef(createLatestGate()).current;
+  const confirmados = useRef(new FuConfirmados()).current;
 
   const fetchItems = useCallback(async () => {
     if (!unidadeAtual) return;
+    const token = gate.begin();
+    const inicio = Date.now();
     setLoading(true);
-    setError(null);
     try {
       // 1) Buscar matrículas (interacoes.fechou_matricula = true) da unidade
       const { data: matriculas, error: errMat } = await supabase
@@ -84,7 +88,7 @@ export function useFollowUpsMatriculados() {
 
       const leadIds = Array.from(maisRecentePorLead.keys());
       if (leadIds.length === 0) {
-        setItems([]);
+        if (gate.isLatest(token)) { setItems([]); setError(null); }
         return;
       }
 
@@ -156,14 +160,66 @@ export function useFollowUpsMatriculados() {
         const cycle = maisRecentePorLead.get(item.lead_id)?.id;
         return cycle ? [{lead_id:item.lead_id,etapa:item.tipo,ciclo_id:cycle}] : [];
       }));
-      setItems(computados.filter(item=>!excluded.has(`${item.lead_id}|${item.tipo}`)));
+      // Resposta de leitura antiga não pode sobrescrever uma mais nova nem desfazer um envio confirmado.
+      if (!gate.isLatest(token)) return;
+      setItems(confirmados.aplicar(computados.filter(item=>!excluded.has(`${item.lead_id}|${item.tipo}`)), i => fuChave(i.lead_id, i.tipo), inicio));
+      setError(null);
     } catch (e) {
       console.error('Erro ao carregar FU de matriculados:', e);
-      setError('Não foi possível carregar os FU de matriculados.');
+      if (gate.isLatest(token)) setError('Não foi possível carregar os FU de matriculados.');
     } finally {
-      setLoading(false);
+      if (gate.isLatest(token)) setLoading(false);
     }
-  }, [unidadeAtual]);
+  }, [unidadeAtual, gate, confirmados]);
+
+  /** Grava o FU e só retira o aluno da lista depois que o servidor devolve o registro concluído. */
+  const confirmarEnvio = useCallback(async (item: FollowUpMatriculadoItem, responsavel: string) => {
+    if (!unidadeAtual) throw new Error('Unidade não selecionada.');
+    const agora = new Date().toISOString();
+    const { data, error: erro } = await supabase
+      .from('follow_ups')
+      .upsert({
+        lead_id: item.lead_id,
+        unidade_id: unidadeAtual.id,
+        tipo: item.tipo,
+        data_referencia: item.data_matricula,
+        data_prevista: agora,
+        status: 'concluido',
+        concluido_em: agora,
+        concluido_por: responsavel,
+        cancelado_motivo: null,
+      }, { onConflict: 'lead_id,tipo' })
+      .select('id,status,concluido_em,concluido_por');
+    if (erro) throw erro;
+    const gravado = exigirGravado(data);
+    const chave = fuChave(item.lead_id, item.tipo);
+    confirmados.marcar(chave);
+    setItems(prev => prev.filter(i => fuChave(i.lead_id, i.tipo) !== chave));
+    return gravado;
+  }, [unidadeAtual, confirmados]);
+
+  const reagendar = useCallback(async (item: FollowUpMatriculadoItem, dia: string) => {
+    if (!unidadeAtual) throw new Error('Unidade não selecionada.');
+    const { data, error: erro } = await supabase
+      .from('follow_ups')
+      .upsert({
+        lead_id: item.lead_id,
+        unidade_id: unidadeAtual.id,
+        tipo: item.tipo,
+        data_referencia: item.data_matricula,
+        data_prevista: `${dia}T00:00:00-03:00`,
+        status: 'pendente',
+        concluido_em: null,
+        concluido_por: null,
+        cancelado_motivo: 'reagendado',
+      }, { onConflict: 'lead_id,tipo' })
+      .select('id,status,concluido_em,concluido_por');
+    if (erro) throw erro;
+    // D+30 continua sem reagendamento: o servidor descarta e nada volta, então não é sucesso.
+    exigirGravado(data, 'pendente');
+    confirmados.esquecer(fuChave(item.lead_id, item.tipo));
+    setItems(prev => prev.filter(i => fuChave(i.lead_id, i.tipo) !== fuChave(item.lead_id, item.tipo)));
+  }, [unidadeAtual, confirmados]);
 
   useEffect(() => {
     fetchItems();
@@ -173,8 +229,8 @@ export function useFollowUpsMatriculados() {
   useEffect(() => {
     if (!unidadeAtual) return;
     // Debounce bursts of changes (e.g. bulk updates) into a single refetch.
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => { clearTimeout(timer); timer = setTimeout(() => fetchItems(), 1500); };
+    const refresh = createCoalescedRefresh(fetchItems, 1500);
+    const schedule = refresh.schedule;
     const channel = supabase
       .channel('follow_ups_matriculados_realtime')
       .on('postgres_changes', {
@@ -186,7 +242,7 @@ export function useFollowUpsMatriculados() {
         filter: `unidade_id=eq.${unidadeAtual.id}`,
       }, schedule)
       .subscribe();
-    return () => { clearTimeout(timer); supabase.removeChannel(channel); };
+    return () => { refresh.cancel(); supabase.removeChannel(channel); };
   }, [unidadeAtual?.id, fetchItems]);
 
   // Urgent = vencidos ou hoje (mesma lógica usada antes)
@@ -197,5 +253,5 @@ export function useFollowUpsMatriculados() {
     return items;
   }, [items]);
 
-  return { items, urgentItems, loading, error, refetch: fetchItems };
+  return { items, urgentItems, loading, error, refetch: fetchItems, confirmarEnvio, reagendar };
 }
