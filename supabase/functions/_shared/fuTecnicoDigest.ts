@@ -2,11 +2,15 @@ import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
 import { tecladoFuTecnico, notificacaoFuTecnico, recifeTecnicoDia } from './fuTecnicoRules.ts';
+import { janelaEnvioFu } from './fuJanelaEnvio.ts';
 
 /** Technical follow-ups only; never calls WhatsApp, legacy FU or task notification functions. */
-export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now = new Date()) {
-  const today = recifeTecnicoDia(now);
+export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now?: Date) {
+  const relogio = () => now ?? new Date();
+  const today = recifeTecnicoDia(relogio());
   const results: { task: string; status: string }[] = [];
+  const janela = janelaEnvioFu(relogio());
+  if (!janela.permitido) return { success: true, results, skipped: janela.motivo };
   for (let offset = 0; ; offset += 200) {
     const { data, error } = await admin.from('tasks').select('id,unidade_id,prazo,responsavel,fu_tecnico_etapa,fu_tecnico_lead_id,fu_tecnico_matricula_id')
       .in('fu_tecnico_status', ['pendente', 'em_andamento']).is('fu_tecnico_confirmado_em', null).lte('prazo', today).order('id').range(offset, offset + 199);
@@ -31,6 +35,8 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
         results.push({ task: task.id, status: 'sem_grupo' }); continue;
       }
       if (dryRun) { results.push({ task: task.id, status: 'preview' }); continue; }
+      const agora = janelaEnvioFu(relogio());
+      if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
       const { data: claimed, error: claimError } = await admin.rpc('fu_tecnico_claim', { p_task: task.id, p_dia: today });
       if (claimError) throw claimError;
       if (!claimed) { results.push({ task: task.id, status: 'ja_processado' }); continue; }

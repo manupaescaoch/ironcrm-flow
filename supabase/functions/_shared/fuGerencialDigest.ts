@@ -1,13 +1,15 @@
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
-import { isManagerFuWeekday } from './fuGerenteRules.ts';
+import { janelaEnvioFu } from './fuJanelaEnvio.ts';
 import { notificacaoFuGerencial, tecladoFuGerencial, recifeTecnicoDia } from './fuGerencialRules.ts';
 /** Uses existing manager cron. Never sends messages to a student. */
-export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = false, now = new Date()) {
+export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = false, now?: Date) {
+  const relogio = () => now ?? new Date();
   const results: { task: string; status: string }[] = [];
-  if (!isManagerFuWeekday(now)) return { success: true, results, skipped: 'fim_de_semana' };
-  const day = recifeTecnicoDia(now);
+  const janela = janelaEnvioFu(relogio());
+  if (!janela.permitido) return { success: true, results, skipped: janela.motivo };
+  const day = recifeTecnicoDia(relogio());
   for (let offset = 0; ; offset += 200) {
     const { data, error } = await admin.from('tasks').select('id,unidade_id,prazo,responsavel,fu_gerencial_lead_id,fu_gerencial_matricula_id,fu_gerencial_etapa')
       .in('fu_gerencial_status', ['pendente','em_andamento']).is('fu_gerencial_confirmado_em',null).lte('prazo',day).order('id').range(offset,offset+199);
@@ -44,6 +46,8 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
         results.push({task:task.id,status:'sem_grupo'}); continue;
       }
       if (dryRun) { results.push({task:task.id,status:'preview'}); continue; }
+      const agora = janelaEnvioFu(relogio());
+      if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
       const { data: claimed, error: claimError } = await admin.rpc('fu_gerencial_claim',{p_task:task.id,p_dia:day});
       if (claimError) throw claimError;
       if (!claimed) { results.push({task:task.id,status:'ja_processado'}); continue; }
