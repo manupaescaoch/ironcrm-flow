@@ -6,7 +6,6 @@ import { AlertTriangle, Check, Eye, CalendarClock, Loader2 } from 'lucide-react'
 import { WhatsAppLink } from '@/components/WhatsAppLink';
 import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
