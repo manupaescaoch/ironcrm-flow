@@ -47,3 +47,10 @@
 - Passo 4 (sem envio real): sem credencial, chave pública e token inválido → 401. Site publicado abre login, protege /crm e /dashboard, sem erros no navegador.
 - Não verificado: telas com login (não foi possível abrir sessão de teste), 400 com login válido sem `rotina_id`, salvar CEP real, primeiro aviso real de rotina.
 - Reversão: não necessária; nenhuma etapa falhou.
+
+## Publicação da correção de FU (09/11, ~13:40 Recife)
+- Antes: site no ar `index-Bw9rvtLl.js` (já continha CEP, `rotina_id` e nomes de status de comprovantes). Única diferença pendente de tela: correção de confirmação de FU.
+- Publicado: `index-CGac-Ecq.js` (contém mensagem de falha e "já estava registrado"; CEP, `rotina_id` e nomes de comprovantes preservados).
+- Nenhuma função, automação, cron ou mensagem do Telegram alterada nesta publicação; testes de confirmação 7/7.
+- Reversão: restaurar pelo histórico do projeto a versão de `index-Bw9rvtLl.js` e republicar. Sem mudança de banco a desfazer.
+- Site publicado: login protege /operacao e /dashboard, sem erros no navegador. Clique real de funcionário não feito (sem conta de teste; não alterar registros).
