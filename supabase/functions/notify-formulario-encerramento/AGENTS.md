@@ -1,2 +1,3 @@
 - Resolve the form's unit against persisted unit names accent- and case-insensitively, requiring exactly one match, because stored names carry accents while form labels do not.
 - Form notices reserve one `formulario_envios_log` row per response before sending and record the Telegram message ID; uncertain deliveries stay blocked, while rejected ones remain pending for authorized retry, so a report is never sent twice or silently lost.
+- Public form pages create the response ID in the browser and insert without reading the row back, because anonymous visitors have no read access; notice requests are retried only on network/5xx failures since the server sends once per response.

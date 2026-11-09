@@ -147,3 +147,29 @@ Deno.test('sem grupo conectado: nada enviado e nova tentativa permitida', async 
   assertEquals(rows.get(key)!.status, 'enviado');
   assertEquals(com.enviados.length, 1);
 });
+
+Deno.test('os cinco tipos de formulário levam nome, unidade e conteúdo ao grupo, uma vez cada', async () => {
+  const { rows, store } = memStore();
+  const { d, enviados } = deps(store);
+  const casos: Array<[string, Record<string, unknown>]> = [
+    ['estagiario_lider', { nome: 'ESTAGIARIO FICTICIO', turno: 'NOITE', observacao_gestao: 'CONTEUDO TURNO' }],
+    ['coordenador_unidade', { nome: 'GERENTE FICTICIO', turno: 'NOITE', observacoes: 'CONTEUDO GERENTE' }],
+    ['coordenador_horario', { nome: 'COORDENADOR FICTICIO', turno: 'NOITE', data: '2026-11-09' }],
+    ['relatorio_comercial', { nome: 'COMERCIAL FICTICIO', data: '2026-11-09' }],
+    ['coordenador_tecnico', { coordenador_nome: 'TECNICO FICTICIO', data: '2026-11-09', unidade: 'MADALENA' }],
+  ];
+  let i = 0;
+  for (const [tipo, row] of casos) {
+    const id = `00000000-0000-4000-8000-00000000010${i++}`;
+    const c = { ...ctx('MADALENA', id), tipo_formulario: tipo as 'estagiario_lider' };
+    await executeNotification(c, { ...row }, d);
+    await executeNotification(c, { ...row }, d); // repetição não duplica
+    const reg = rows.get(await chaveIdempotencia(tipo as 'estagiario_lider', 'MADALENA', id))!;
+    assertEquals(reg.status, 'enviado');
+    assertEquals(reg.resposta_id, id);
+  }
+  assertEquals(enviados.length, 5);
+  const nomes = ['ESTAGIARIO FICTICIO', 'GERENTE FICTICIO', 'COORDENADOR FICTICIO', 'COMERCIAL FICTICIO', 'TECNICO FICTICIO'];
+  nomes.forEach((n, k) => assert(enviados[k].text.includes(n), `nome ausente: ${n}`));
+  enviados.forEach((e) => assert(/Madalena|MADALENA/.test(e.text), 'unidade ausente'));
+});

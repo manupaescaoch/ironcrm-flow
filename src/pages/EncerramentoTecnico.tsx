@@ -872,12 +872,12 @@ export default function EncerramentoTecnico() {
         await supabase.rpc('encerramento_tecnico_arquivar', { p_resposta_id: substituindo });
       }
 
+      // O formulário é público: quem preenche não pode ler a linha de volta, então o ID nasce aqui.
+      const respostaId = crypto.randomUUID();
       const res = await submitWithRetry(() =>
         supabase
           .from('encerramento_tecnico_respostas')
-          .insert({ ...payload(), substitui_resposta_id: substituindo })
-          .select('id')
-          .single(),
+          .insert({ id: respostaId, ...payload(), substitui_resposta_id: substituindo }),
       );
       if (res.error) throw res.error;
 
@@ -885,7 +885,7 @@ export default function EncerramentoTecnico() {
         tipo_formulario: 'coordenador_tecnico',
         unidade: r.unidade,
         unidade_id: unidadeId ?? undefined,
-        resposta_id: (res.data as { id: string }).id,
+        resposta_id: respostaId,
       });
 
       clearDraft(DRAFT_KEY);
