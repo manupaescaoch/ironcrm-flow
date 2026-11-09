@@ -57,8 +57,8 @@ export default function Operacao() {
     upcomingAutoFollowUpItems,
     lastSyncTime,
     loading,
+    refetchAll,
     refetchEventos,
-    refetchFollowUps,
     confirmarEnvioFollowUp,
   } = useDashboardData(startDate, endDate);
 
@@ -271,11 +271,11 @@ export default function Operacao() {
               urgentItems={urgentAutoFollowUpItems}
               upcomingItems={upcomingAutoFollowUpItems}
               onRefresh={() => {
-                // Só os follow-ups: refazer todos os indicadores desde 2020 a cada clique deixava a tela lenta.
-                refetchFollowUps();
+                refetchAll(startDate, endDate);
                 setFollowUpRefreshKey((k) => k + 1);
               }}
               onConfirmarEnvio={async (item, responsavel) => {
+                // "Enviado" recarrega só os follow-ups; antes refazia todos os indicadores desde 2020 a cada clique.
                 const r = await confirmarEnvioFollowUp(item, responsavel);
                 setFollowUpRefreshKey((k) => k + 1);
                 return r;
