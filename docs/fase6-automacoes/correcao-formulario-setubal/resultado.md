@@ -25,5 +25,5 @@ Encerramentos (8):
 - 07/11 16:23 coordenador_horario d84262fd
 - 08/11 15:46 coordenador_horario 5aeba79b
 - 08/11 22:54 coordenador_horario 9e90d53b
-Relatório diário comercial (6): 06/11 ×3, 07/11 ×2, 08/11 ×1.
+Relatório diário comercial (6): 06/11 13:51 e7e6cbfd, 13:55 2136941a, 22:35 7162c84a; 07/11 11:53 7c2eb5b4, 11:55 53dd4cb0; 08/11 11:59 2db29438.
 Reenvio exige autorização: a janela de 10 min impede reenvio pelo fluxo normal; fazer um a um, como nas anamneses.
