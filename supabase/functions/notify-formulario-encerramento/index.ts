@@ -23,6 +23,7 @@ import {
   executeNotification,
   loadCanonicalRow,
 } from '../_shared/notifyFormularioCore.ts';
+import { escolherUnidadeCanonica } from './unidadeCanonica.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -147,9 +148,10 @@ Deno.serve(async (req) => {
 
     const svc = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
     // Same supported unit labels, but require one persisted destination, never a client-selected UUID.
-    const { data: units, error: resolveError } = await svc.from('unidades').select('id, nome').ilike('nome', `%${unidade}%`).limit(2);
-    if (resolveError || units?.length !== 1) return jsonResp(403, { error: 'Unidade não autorizada.' });
-    const canonicalUnit = units[0].id;
+    // Accent-insensitive: stored names carry accents ("EVO SETÚBAL"), form labels do not ("SETUBAL").
+    const { data: units, error: resolveError } = await svc.from('unidades').select('id, nome');
+    const canonicalUnit = resolveError ? null : escolherUnidadeCanonica(units ?? [], unidade);
+    if (!canonicalUnit) return jsonResp(403, { error: 'Unidade não autorizada.' });
     if (parsed.data.unidade_id && parsed.data.unidade_id !== canonicalUnit) return jsonResp(403, { error: 'Unidade não autorizada.' });
 
     // ---------- Authz: unidade scope (JWT path only) ----------
