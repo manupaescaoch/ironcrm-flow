@@ -6,10 +6,16 @@ import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-
 import {
   resolveGrupoUnidade,
   resolveUnidadeId,
-  sendTelegramGroupText,
+  sendTelegramMessage,
   type TelegramGroupType,
   type TelegramGrupoUnidade,
 } from './telegram.ts';
+import {
+  claimEnvio,
+  classificarFalha,
+  supabaseEnvioStore,
+  type EnvioStore,
+} from './formularioEnvioClaim.ts';
 
 export const TIPOS_FORMULARIO = [
   'estagiario_lider',
@@ -55,7 +61,7 @@ export interface NotifyContext {
   unidade_id?: string | null;
   resposta_id?: string | null;
   requested_by?: string | null;
-  origem: 'crm_auth' | 'public_form' | 'internal_test';
+  origem: 'crm_auth' | 'public_form' | 'internal_test' | 'admin_resend';
 }
 
 // ---------------------- Sanitization ----------------------
