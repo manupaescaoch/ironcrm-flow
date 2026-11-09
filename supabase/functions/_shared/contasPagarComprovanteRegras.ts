@@ -121,6 +121,67 @@ export function msgComprovanteEscolha(candidatas: CandidataComprovante[], dados:
   ].join('\n');
 }
 
+/**
+ * Contas EM ABERTO (pendentes) de uma unidade para a pessoa escolher manualmente.
+ * Ordem: valor igual ao do comprovante primeiro, depois valor mais próximo, depois vencimento mais antigo.
+ */
+export function contasParaEscolha(dados: any, contas: ContaComprovante[], limite = 6): CandidataComprovante[] {
+  const valor = typeof dados?.valor === 'number' ? dados.valor : null;
+  const dif = (c: ContaComprovante) => (valor == null ? 0 : Math.abs(Number(c.valor) - valor));
+  return contas
+    .filter((c) => c.status === 'pendente')
+    .sort((a, b) => {
+      const ea = valor != null && dif(a) <= 0.01 ? 0 : 1;
+      const eb = valor != null && dif(b) <= 0.01 ? 0 : 1;
+      if (ea !== eb) return ea - eb;
+      if (dif(a) !== dif(b)) return dif(a) - dif(b);
+      return String(a.data_vencimento ?? '9999').localeCompare(String(b.data_vencimento ?? '9999'));
+    })
+    .slice(0, limite)
+    .map((conta) => ({ conta, divergente: valor != null && dif(conta) > 0.01 }));
+}
+
+/** Texto curto do botão de uma conta (limite do Telegram: 64 caracteres). */
+export function rotuloBotaoConta(c: ContaComprovante): string {
+  return `${String(c.fornecedor || c.descricao || 'conta').slice(0, 22)} — ${brl(Number(c.valor))} — ${dataBr(c.data_vencimento).slice(0, 5)}`.slice(0, 60);
+}
+
+export function msgComprovantePerguntarUnidade(dados: any): string {
+  const temDados = dados?.valor != null || dados?.fornecedor;
+  return [
+    temDados
+      ? `🧾 Recebi o comprovante de ${String(dados?.fornecedor ?? '—').toUpperCase()} (${brl(dados?.valor ?? null)}, pago em ${dataBr(dados?.data_emissao ?? null)}).`
+      : '🧾 Recebi o comprovante, mas não consegui ler o fornecedor e o valor.',
+    '',
+    'Não achei sozinha a conta dele, então ainda não mexi em nada.',
+    'De qual unidade é essa conta? Te mostro as contas em aberto pra você escolher.',
+  ].join('\n');
+}
+
+export function msgComprovanteListaUnidade(unidadeNome: string, lista: CandidataComprovante[], dados: any): string {
+  const linhas = lista.map((x, i) =>
+    `${i + 1}. ${nomeConta(x.conta)} — ${brl(x.conta.valor)} — vence ${dataBr(x.conta.data_vencimento)}` +
+    (x.divergente ? ' (valor diferente)' : ''));
+  return [
+    `📋 Contas em aberto da ${unidadeNome}` + (dados?.valor != null ? ` (comprovante de ${brl(dados.valor)}):` : ':'),
+    '',
+    ...linhas,
+    '',
+    'Qual delas foi paga com esse comprovante? Eu anexo e dou baixa.',
+  ].join('\n');
+}
+
+export function msgComprovanteUnidadeSemContas(unidadeNome: string): string {
+  return [
+    `🧾 A ${unidadeNome} não tem nenhuma conta em aberto no CRM, então não mexi em nada.`,
+    'Se a conta ainda não foi lançada, manda a nota ou o boleto que eu lanço primeiro.',
+  ].join('\n');
+}
+
+export function msgComprovanteNenhumaEscolhida(): string {
+  return '👍 Beleza, não mexi em nada. Se a conta ainda não está no CRM, manda a nota ou o boleto que eu lanço primeiro.';
+}
+
 export function msgComprovanteSemConta(dados: any): string {
   return [
     `🧾 Recebi o comprovante de ${String(dados?.fornecedor ?? '—').toUpperCase()} (${brl(dados?.valor ?? null)}, pago em ${dataBr(dados?.data_emissao ?? null)}).`,
