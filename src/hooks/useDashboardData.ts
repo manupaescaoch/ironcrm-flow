@@ -36,8 +36,6 @@ interface UseDashboardDataReturn {
   // Actions
   refetchAll: (startDate: Date, endDate: Date) => Promise<void>;
   refetchEventos: (startDate: Date, endDate: Date) => Promise<void>;
-  /** Recarrega só os follow-ups, sem refazer os indicadores do período inteiro. */
-  refetchFollowUps: () => Promise<void>;
   confirmarEnvioFollowUp: ReturnType<typeof useDashboardFollowUps>['confirmarEnvio'];
 }
 
@@ -91,10 +89,6 @@ export function useDashboardData(
     await eventosHook.fetchEventos(start, end);
   }, [eventosHook.fetchEventos]);
 
-  const refetchFollowUps = useCallback(async () => {
-    await Promise.all([followUpsHook.fetchFollowUp(), followUpsHook.fetchAutoFollowUps()]);
-  }, [followUpsHook.fetchFollowUp, followUpsHook.fetchAutoFollowUps]);
-
   // Dashboard loading is read-only; generation belongs to authorized server processes.
   useEffect(() => {
     refetchAll(startDate, endDate);
@@ -119,7 +113,6 @@ export function useDashboardData(
     loading: loading || unidadeLoading,
     refetchAll,
     refetchEventos,
-    refetchFollowUps,
     confirmarEnvioFollowUp: followUpsHook.confirmarEnvio,
   };
 }
