@@ -118,12 +118,13 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
   useEffect(() => {
     if (!unidadeAtual) return;
 
-    const handleRealtimeUpdate = () => {
+    // Agrupa avisos: cada FU confirmado grava uma interação e antes disparava uma leitura completa por aviso.
+    const refresh = createCoalescedRefresh(async () => {
       if (lastDateRangeRef.current) {
-        console.log('Realtime update triggered - refetching eventos');
-        fetchEventos(lastDateRangeRef.current.startDate, lastDateRangeRef.current.endDate);
+        await fetchEventos(lastDateRangeRef.current.startDate, lastDateRangeRef.current.endDate);
       }
-    };
+    }, 1500);
+    const handleRealtimeUpdate = refresh.schedule;
 
     const interacoesChannel = supabase
       .channel('interacoes_realtime')
@@ -135,14 +136,12 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
           table: 'interacoes',
           filter: `unidade_id=eq.${unidadeAtual.id}`,
         },
-        (payload) => {
-          console.log('Interação realtime update:', payload.eventType);
-          handleRealtimeUpdate();
-        }
+        () => handleRealtimeUpdate()
       )
       .subscribe();
 
     return () => {
+      refresh.cancel();
       supabase.removeChannel(interacoesChannel);
     };
   }, [unidadeAtual?.id, fetchEventos]);
