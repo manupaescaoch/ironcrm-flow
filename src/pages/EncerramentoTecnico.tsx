@@ -868,9 +868,8 @@ export default function EncerramentoTecnico() {
         }
       }
 
-      if (substituindo) {
-        await supabase.rpc('encerramento_tecnico_arquivar', { p_resposta_id: substituindo });
-      }
+      // O arquivamento do envio substituído é feito pelo servidor na própria gravação,
+      // somente se for da mesma unidade, coordenador e data.
 
       // O formulário é público: quem preenche não pode ler a linha de volta, então o ID nasce aqui.
       const respostaId = crypto.randomUUID();
