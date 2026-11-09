@@ -617,7 +617,7 @@ function defaultDeps(): NotifyDeps {
       recipient_type: 'grupo',
       recipient_id: grupo.id,
       message_type: messageType,
-    }, supabase),
+    }, supabase as any),
   };
 }
 
