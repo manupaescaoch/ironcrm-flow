@@ -49,11 +49,9 @@ function getBrasiliaDateOnly(date: Date = new Date()) {
 const HOURS_AFTER_CLASS = 3;
 
 // Mensagem definida para o FU pós-experimental (mesma base do D+1, ajustada para o mesmo dia)
-const buildMensagemLead = (nome: string) => `Oi, ${nome}! Tudo bem?
+const buildMensagemLead = (nome: string) => `Oi, ${nome}! Foi muito bom receber você na EVO!
 
-Queria saber como foi sua experiência na EVO! 💙
-
-O que achou do treino e do acompanhamento da nossa equipe?`;
+Como se sentiu durante a aula? O que achou do treino e do acompanhamento da nossa equipe?`;
 
 
 // Eliminando redundância com _shared/zapi.ts

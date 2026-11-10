@@ -52,7 +52,7 @@ export async function handleReagendamento(req: Request) {
         if (old?.length) return { ok: false, skipped: true, status: 0 };
         const name = lead.nome.trim().split(/\s+/)[0];
         const unitName = unit.nome.replace(/^(EVO|IRON)(\s+CLUB)?\s*/i, '').trim();
-        const message = `Oi, ${name}! Tudo bem?\n\nVi que você não conseguiu comparecer à sua aula experimental na EVO ${unitName}.\n\nGostaria de reagendar para outro dia?\n\nPosso verificar os horários disponíveis para você.`;
+        const message = `Oi, ${name}! Tudo bem?\n\nVi que você não conseguiu comparecer à experimental na EVO ${unitName}. Aconteceu algum imprevisto?\n\nSe quiser, posso verificar outra data para você conhecer nosso acompanhamento. Qual dia funciona melhor?`;
         return await controlledSend(admin, { lead_id: lead.id, unidade_id:lead.unidade_id,ciclo_id:interaction.id,chave:key,fluxo:'reagendamento',objetivo:'reagendamento_experimental',tipo_fu:'REAG',setor:'comercial',canal:'whatsapp',prioridade:1,nao_urgente:false,excecao:'reagendamento_experimental_elegivel',responsavel:responsible }, () => sendTextIdempotent(admin, creds, phone, message, { chave:key,funcao:FUNC }));
       },
       finish: async (reservation, state, status) => {

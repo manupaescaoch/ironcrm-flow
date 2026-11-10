@@ -6,9 +6,9 @@ export type EtapaFuMatriculados = 'BV' | 'M+3' | 'M+32';
 export function mensagemFuMatriculados(etapa: EtapaFuMatriculados, nome: string, unidade: string) {
   const primeiro = proper(nome.trim().split(/\s+/)[0]);
   const local = proper(unidade.replace(/^EVO\s+/i, ''));
-  if (etapa === 'M+3') return `Oi, ${primeiro}! Tudo bem?\n\nPassando pra saber como estão sendo seus primeiros dias na EVO. 💙\n\nEstá conseguindo organizar seus horários e utilizar tudo direitinho?\n\nSe precisar de alguma ajuda, pode contar com a gente!`;
-  if (etapa === 'M+32') return `Oi, ${primeiro}! Tudo bem?\n\nVocê já completou seu primeiro mês com a gente!\n\nQueria saber como está sua rotina de treinos e se precisamos ajudar com alguma coisa.\n\nEstamos por aqui! 💙`;
-  return `Oi, ${primeiro}! Seja bem-vindo à EVO ${local}!\n\nSua matrícula está confirmada. Estamos felizes em ter você com a gente!\n\nQualquer dúvida, nossa equipe está à disposição.`;
+  if (etapa === 'M+3') return `Oi, ${primeiro}! Como estão sendo seus primeiros dias na EVO?\n\nEstá conseguindo organizar seus horários e se adaptar à rotina de treinos?\n\nSe precisar de ajuda, pode contar com a gente!`;
+  if (etapa === 'M+32') return `Oi, ${primeiro}! Tudo bem?\n\nVocê está chegando ao primeiro mês na EVO, e este é um ótimo momento para acompanhar sua evolução com a avaliação física mensal.\n\nSe quiser, posso ajudar a agendar sua avaliação por aqui.`;
+  return `Oi, ${primeiro}! Seja bem-vindo à EVO ${local}!\n\nSua matrícula está confirmada. Ficamos felizes em ter você com a gente.\n\nNossa equipe estará à disposição para ajudar na sua adaptação aos treinos e à rotina de agendamentos.`;
 }
 export const tituloFuMatriculados = (etapa: string) => etapa === 'M+3' || etapa === 'M+32' ? `FU | RECEPÇÃO | ${etapa}` : 'FU | MATRICULADOS';
 export function notificacaoFuMatriculados(nome: string, unidade: string, telefone: string | null, etapa: EtapaFuMatriculados = 'BV') {

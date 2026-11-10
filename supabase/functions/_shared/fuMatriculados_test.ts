@@ -42,6 +42,6 @@ Deno.test('Missing Commercial group never falls back or sends',async()=>{
  const m3=notificacaoFuMatriculados('ANA SILVA','EVO SETÚBAL','81996392285','M+3');
  const m32=notificacaoFuMatriculados('ANA SILVA','EVO SETÚBAL','81996392285','M+32');
  assert(m3.mensagem.includes('primeiros dias na EVO')&&m3.text.includes('FU | RECEPÇÃO | M+3'));
- assert(m32.mensagem.includes('primeiro mês com a gente')&&m32.text.includes('FU | RECEPÇÃO | M+32'));
+ assert(m32.mensagem.includes('avaliação física mensal')&&m32.text.includes('FU | RECEPÇÃO | M+32'));
  assert(notificacaoFuMatriculados('ANA','EVO SETÚBAL',null).text.includes('FU | MATRICULADOS'));
 });
