@@ -9,4 +9,4 @@ test('WhatsApp opening uses CRM phone and encoded editable message', () => expec
 test('invalid phone has no link', () => expect(linkGerencial('123','Oi')).toBe(null));
 test('completion requires manager and perception', () => expect(registroGerencialValido('concluido',registroGerencialVazio)).toBe(false));
 test('presential completion is independent from WhatsApp confirmation', () => expect(registroGerencialValido('concluido',{...registroGerencialVazio,data:'2026-11-02',gerente:'MANU',percepcao:'ATENDIMENTO PRESENCIAL'})).toBe(true));test('M+15 uses approved initial-experience text', () => { const m = mensagemGerencial('ANA SILVA', 'EVO SETÚBAL', 'JOÃO', 'M+15'); expect(m).toContain('primeiras semanas'); expect(m).toContain('Aqui é João, gerente da EVO Setúbal'); });
-test('M+30 uses approved first-month text by default', () => expect(mensagemGerencial('ANA', 'EVO SETÚBAL')).toContain('estão atendendo às suas expectativas'));
+test('M+30 uses approved first-month text by default', () => expect(mensagemGerencial('ANA', 'EVO SETÚBAL')).toContain('estão correspondendo às suas expectativas'));
