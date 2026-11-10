@@ -853,39 +853,60 @@ export default function EncerramentoTecnico() {
     try {
       const unidadeId = getUnidadeIdByValue(r.unidade) ?? null;
 
-      // Já existe encerramento do mesmo coordenador nesta unidade e data?
-      if (!confirmarSubstituicao && unidadeId) {
-        const { data: existenteId } = await supabase.rpc('encerramento_tecnico_existente', {
-          p_unidade_id: unidadeId,
-          p_coordenador: r.coordenador.trim(),
-          p_data: r.data,
-        });
-        if (existenteId) {
-          setSubstituindo(existenteId as string);
+      // Gravação somente pelo servidor, com token assinado e validade curta.
+      const chamar = async (body: Record<string, unknown>) => {
+        const { data, error } = await supabase.functions.invoke('encerramento-tecnico-publico', { body });
+        if (error) {
+          let msg = 'Tente novamente em instantes.';
+          let codigo: string | undefined;
+          try {
+            const j = await (error as { context?: Response }).context?.json();
+            if (j?.error) msg = j.error;
+            codigo = j?.codigo;
+          } catch { /* ignore */ }
+          const e = new Error(msg) as Error & { codigo?: string };
+          e.codigo = codigo;
+          throw e;
+        }
+        return data as Record<string, unknown>;
+      };
+      const obterToken = async () => {
+        if (tokenRef.current) return tokenRef.current;
+        const d = await chamar({ acao: 'token' });
+        tokenRef.current = String(d.token);
+        return tokenRef.current;
+      };
+      const comToken = async (body: Record<string, unknown>) => {
+        try {
+          return await chamar({ ...body, token: await obterToken() });
+        } catch (e) {
+          if ((e as { codigo?: string }).codigo !== 'token_expirado') throw e;
+          tokenRef.current = null;
+          return await chamar({ ...body, token: await obterToken() });
+        }
+      };
+
+      if (!confirmarSubstituicao) {
+        const d = await comToken({ acao: 'existente', unidade: r.unidade, coordenador: r.coordenador.trim(), data: r.data });
+        if (d.existe) {
+          setSubstituindo('existente');
           setConfirmarSubstituicao(true);
           setSaving(false);
           return;
         }
       }
 
-      // O arquivamento do envio substituído é feito pelo servidor na própria gravação,
-      // somente se for da mesma unidade, coordenador e data.
+      const { unidade_id: _ignorado, ...resposta } = payload();
+      const res = await comToken({ acao: 'enviar', resposta, confirmar_substituicao: confirmarSubstituicao });
 
-      // O formulário é público: quem preenche não pode ler a linha de volta, então o ID nasce aqui.
-      const respostaId = crypto.randomUUID();
-      const res = await submitWithRetry(() =>
-        supabase
-          .from('encerramento_tecnico_respostas')
-          .insert({ id: respostaId, ...payload(), substitui_resposta_id: substituindo }),
-      );
-      if (res.error) throw res.error;
-
-      await submitFormularioPublico({
-        tipo_formulario: 'coordenador_tecnico',
-        unidade: r.unidade,
-        unidade_id: unidadeId ?? undefined,
-        resposta_id: respostaId,
-      });
+      if (!res.avisado) {
+        await submitFormularioPublico({
+          tipo_formulario: 'coordenador_tecnico',
+          unidade: r.unidade,
+          unidade_id: unidadeId ?? undefined,
+          resposta_id: String(res.resposta_id),
+        });
+      }
 
       clearDraft(DRAFT_KEY);
       setStage('done');
