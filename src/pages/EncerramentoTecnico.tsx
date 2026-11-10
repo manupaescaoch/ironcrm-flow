@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowRight, Loader2, RefreshCw, CheckCircle2, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { StepShell } from '@/components/anamnese/StepShell';
 import { OptionCard } from '@/components/anamnese/OptionCard';
 import { submitFormularioPublico } from '@/lib/notifyFormularioGrupo';
-import { useFormDraft, submitWithRetry, clearDraft } from '@/lib/formDraft';
+import { useFormDraft, clearDraft } from '@/lib/formDraft';
 import { UNIDADES_FORMULARIO, type UnidadeFormularioValue, getUnidadeIdByValue, getUnidadeLabelByValue } from '@/lib/formularioUnidades';
 
 const DRAFT_KEY = 'encerramento-tecnico';
@@ -241,6 +241,7 @@ export default function EncerramentoTecnico() {
   const [r, setR] = useState<Respostas>(initial);
   const [saving, setSaving] = useState(false);
   const [substituindo, setSubstituindo] = useState<string | null>(null);
+  const tokenRef = useRef<string | null>(null);
   const [confirmarSubstituicao, setConfirmarSubstituicao] = useState(false);
 
   useFormDraft<Respostas>({
