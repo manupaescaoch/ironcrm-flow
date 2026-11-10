@@ -40,13 +40,9 @@ interface EventosHojeProps {
 }
 
 
-const FOLLOW_UP_MESSAGE = `Oi, {{nome}}! Tudo bem?
+const FOLLOW_UP_MESSAGE = `Oi, {{nome}}! Foi muito bom receber você na EVO!
 
-Queria saber como você se sentiu na EVO! Gostou do treino e do espaço?
-
-A gente se dedica muito a criar um ambiente acolhedor e exclusivo, com acompanhamento de perto pra você treinar com tranquilidade e ter resultados de verdade.
-
-Se você curtiu e quiser fazer parte do time, fico feliz em te ajudar com os próximos passos 😊`;
+Como se sentiu durante a aula? O que achou do treino e do acompanhamento da nossa equipe?`;
 
 export function EventosHoje({ items, onRefresh, onReagendar }: EventosHojeProps) {
   const { toast } = useToast();
@@ -237,7 +233,7 @@ Em caso de dúvidas ou necessidade de reagendamento, entre em contato conosco.
 
 Aguardamos você! 💪`;
     } else {
-      message = `Olá ${primeiroNome}! Sua aula experimental na EVO CLUB está confirmada para hoje (${dataFormatada}) às ${hora}. Estamos te esperando! 💪`;
+      message = `Oi, ${primeiroNome}! Hoje é dia de conhecer a EVO. Sua experimental está marcada para ${hora}.\n\nPara facilitar sua chegada, preencha a ficha antes do treino: https://ironclub-app.com/anamnese\n\nEsperamos você! Se surgir algum imprevisto, avise por aqui.`;
     }
     
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;

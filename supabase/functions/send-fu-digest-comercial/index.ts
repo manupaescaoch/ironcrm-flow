@@ -35,10 +35,10 @@ function getBrasiliaParts() {
 }
 
 const TEMPLATES: Record<string, (nome: string) => string> = {
-  'D+1': (n) => `Oi, ${n}! Tudo bem? Como você está se sentindo depois da sua aula experimental? Ficou alguma dúvida sobre os planos ou sobre como funciona o acompanhamento na EVO?`,
-  'D+7': (n) => `Oi, ${n}! Tudo bem? Passando pra saber se você ainda tem interesse em começar a treinar na EVO. Se quiser, posso verificar os horários disponíveis e te ajudar com a matrícula por aqui.`,
-  'D+15': (n) => `Oi, ${n}! Tudo bem? Vou encerrar nosso acompanhamento por enquanto, mas deixo o contato aberto caso queira retomar. Se tiver alguma dúvida ou quiser começar a treinar na EVO, é só me chamar! 💙`,
-  'D+30': (n) => `Oi, ${n}! Passando pra deixar o contato aberto. Se em algum momento quiser treinar com mais acompanhamento, a EVO está aqui. 🤝`,
+  'D+1': (n) => `Oi, ${n}! Como você está se sentindo depois da experimental? Ficou alguma dúvida sobre os planos ou sobre como funciona o acompanhamento na EVO? Posso ajudar você a escolher a melhor opção para sua rotina.`,
+  'D+7': (n) => `Oi, ${n}! Tudo bem? Queria saber se você ainda tem interesse em começar a treinar na EVO. Se quiser, posso verificar os horários disponíveis e ajudar com sua matrícula.`,
+  'D+15': (n) => `Oi, ${n}! Tudo bem? Vou encerrar nosso acompanhamento por enquanto, mas deixo o convite aberto para quando quiser começar a treinar na EVO. Se ficar alguma dúvida, pode me chamar por aqui.`,
+  'D+30': (n) => `Oi, ${n}! Tudo bem? Passando para deixar nosso contato aberto. Se quiser retomar a ideia de treinar com acompanhamento próximo, teremos prazer em receber você na EVO. É só me chamar por aqui.`,
 };
 
 function daysOverdue(dataPrevista: string): number {

@@ -43,26 +43,24 @@ function getBrasiliaParts() {
 }
 
 const TEMPLATES: Record<string, (nome: string) => string> = {
-  'D+1': (nome) => `Oi, ${nome}! Tudo bem?
+  'D+1': (nome) => `Oi, ${nome}! Como você está se sentindo depois da experimental?
 
-Como você está se sentindo depois da sua aula experimental?
-
-Ficou alguma dúvida sobre os planos ou sobre como funciona o acompanhamento na EVO?`,
+Ficou alguma dúvida sobre os planos ou sobre como funciona o acompanhamento na EVO? Posso ajudar você a escolher a melhor opção para sua rotina.`,
   'D+7': (nome) => `Oi, ${nome}! Tudo bem?
 
-Passando pra saber se você ainda tem interesse em começar a treinar na EVO.
+Queria saber se você ainda tem interesse em começar a treinar na EVO.
 
-Se quiser, posso verificar os horários disponíveis e te ajudar com a matrícula por aqui.`,
+Se quiser, posso verificar os horários disponíveis e ajudar com sua matrícula.`,
   'D+15': (nome) => `Oi, ${nome}! Tudo bem?
 
-Vou encerrar nosso acompanhamento por enquanto, mas deixo o contato aberto caso queira retomar.
+Vou encerrar nosso acompanhamento por enquanto, mas deixo o convite aberto para quando quiser começar a treinar na EVO.
 
-Se tiver alguma dúvida ou quiser começar a treinar na EVO, é só me chamar! 💙`,
-  'D+30': (nome) => `Oi, ${nome}!
+Se ficar alguma dúvida, pode me chamar por aqui.`,
+  'D+30': (nome) => `Oi, ${nome}! Tudo bem?
 
-Passando pra deixar o contato aberto. Se em algum momento quiser treinar com mais acompanhamento e uma experiência diferente, a EVO está aqui.
+Passando para deixar nosso contato aberto. Se quiser retomar a ideia de treinar com acompanhamento próximo, teremos prazer em receber você na EVO.
 
-Qualquer coisa é só chamar. 🤝`,
+É só me chamar por aqui.`,
   'M+7': (nome) => `Olá, ${nome}! Tudo bem? 💙
 
 Já faz alguns dias que você começou sua experiência com a gente na EVO, e queremos saber como está sendo para você até aqui.
@@ -72,13 +70,11 @@ Você conseguiu se adaptar bem aos agendamentos, à rotina de treino e ao acompa
 Lembrando que, sempre que precisar, a recepção está à disposição por aqui para ajudar com dúvidas, avaliação física ou qualquer orientação sobre sua experiência na EVO.
 
 Estamos felizes em ter você com a gente.`,
-  'M+30': (nome) => `Olá, ${nome}! Tudo bem? 💙
+  'M+30': (nome) => `Oi, ${nome}! Tudo bem?
 
-Hoje você completa seu primeiro mês na EVO, e queremos saber como está sendo sua experiência com a nossa estrutura, os agendamentos, o acompanhamento dos treinadores e os benefícios inclusos no seu plano.
+Você está chegando ao primeiro mês na EVO, e este é um ótimo momento para acompanhar sua evolução com a avaliação física mensal.
 
-Esse também é um ótimo momento para fazer sua avaliação física mensal e ajustar o treino, caso necessário, de acordo com sua evolução e seus objetivos.
-
-Se quiser, já posso te ajudar a agendar sua avaliação por aqui.`,
+Se quiser, posso ajudar a agendar sua avaliação por aqui.`,
 };
 
 const FUNC = 'send-follow-ups-automaticos';

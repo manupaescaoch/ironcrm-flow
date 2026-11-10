@@ -61,35 +61,19 @@ function formatarDataBR(d: Date): string {
 }
 
 function template24h(nome: string, data: string, hora: string, unidade: string): string {
-  return `Oi, ${nome}! Tudo certo, sua experimental está confirmada! 🔵
+  return `Oi, ${nome}! Sua aula experimental na EVO ${unidade} está marcada para ${data}, às ${hora}.
 
-📅 ${data}
+Nossa equipe estará preparada para receber você e apresentar o acompanhamento da EVO na prática.
 
-⏰ ${hora}
-
-📍 Unidade EVO ${unidade}
-
-Chega 15 minutinhos antes, tá? Assim a gente te apresenta como funciona a EVO e já preenche sua ficha antes de começar.
-
-Qualquer imprevisto é só me chamar aqui. A gente se vê em breve! 💪
-
-Equipe EVO`;
+Recomendamos chegar 15 minutos antes. Está tudo certo para você comparecer? Se precisar ajustar o horário, pode responder por aqui.`;
 }
 
 function template2h(nome: string, hora: string, unidade: string): string {
-  return `Oi, ${nome}! Daqui a pouco é hora do treino. 💪
+  return `Oi, ${nome}! Hoje é dia de conhecer a EVO ${unidade}. Sua experimental está marcada para ${hora}.
 
-Queremos te conhecer melhor! Preenche essa ficha rapidinho antes de vir assim a gente garante a melhor experiência pra você aqui na EVO. 😊
+Para facilitar sua chegada, preencha a ficha antes do treino: ${ANAMNESE_URL}
 
-👉 ${ANAMNESE_URL}
-
-Te esperamos às ${hora}.
-
-📍 Unidade EVO ${unidade}
-
-Qualquer imprevisto é só me chamar aqui. 🔵
-
-Equipe EVO`;
+Esperamos você! Se surgir algum imprevisto, avise por aqui.`;
 }
 
 function normalizePhone(raw: string): string {

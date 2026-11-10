@@ -148,7 +148,7 @@ export function ConfirmacoesAmanha({ items, onRefresh, onReagendar }: Confirmaco
     const tipoTexto = isAvaliacao ? 'avaliação física' : 'aula experimental';
     const message = isAvaliacao
       ? `Olá, ${item.lead.nome}!\n\nSua ${tipoTexto} está confirmada para:\n📅 ${dataFormatada}\n🕙 ${hora}\n\nEquipe EVO CLUB`
-      : `Oi, ${item.lead.nome}! Sua aula experimental está confirmada:\n\n📅 ${dataFormatada}\n🕙 ${hora}\n\nChegar com 10min de antecedência.\n\nEquipe EVO`;
+      : `Oi, ${item.lead.nome}! Sua aula experimental na EVO está marcada para ${dataFormatada}, às ${hora}.\n\nNossa equipe estará preparada para receber você e apresentar o acompanhamento da EVO na prática.\n\nRecomendamos chegar 15 minutos antes. Está tudo certo para você comparecer? Se precisar ajustar o horário, pode responder por aqui.`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
