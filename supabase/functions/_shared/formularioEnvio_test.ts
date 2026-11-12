@@ -1,7 +1,7 @@
 // Envio único dos formulários de encerramento ao Telegram.
 // Banco e Telegram fictícios em memória: nenhuma mensagem real, nenhum dado de produção.
 import { assert, assertEquals } from 'jsr:@std/assert@1';
-import { executeNotification, chaveIdempotencia, type NotifyDeps } from './notifyFormularioCore.ts';
+import { executeNotification, chaveIdempotencia, unidadesPausadas, type NotifyDeps } from './notifyFormularioCore.ts';
 import { registrarPendente, type EnvioStore } from './formularioEnvioClaim.ts';
 
 function memStore() {
@@ -172,4 +172,30 @@ Deno.test('os cinco tipos de formulário levam nome, unidade e conteúdo ao grup
   const nomes = ['ESTAGIARIO FICTICIO', 'GERENTE FICTICIO', 'COORDENADOR FICTICIO', 'COMERCIAL FICTICIO', 'TECNICO FICTICIO'];
   nomes.forEach((n, k) => assert(enviados[k].text.includes(n), `nome ausente: ${n}`));
   enviados.forEach((e) => assert(/Madalena|MADALENA/.test(e.text), 'unidade ausente'));
+});
+
+Deno.test('unidade com envio pausado não manda resposta ao grupo e registra o motivo', async () => {
+  const { rows, store } = memStore();
+  const { d, enviados } = deps(store);
+  d.envioPausado = async (u) => unidadesPausadas('MADALENA').has(u);
+  const r = await executeNotification(ctx('MADALENA', '00000000-0000-4000-8000-0000000000c1'), { ...ROW }, d);
+  assertEquals(r.body.reason, 'paused');
+  assertEquals(enviados.length, 0);
+  const row = rows.get(await chaveIdempotencia('estagiario_lider', 'MADALENA', '00000000-0000-4000-8000-0000000000c1'))!;
+  assertEquals(row.status, 'sem_grupo');
+  assertEquals(row.error_message, 'envio ao grupo pausado para a unidade');
+});
+
+Deno.test('pausa da Madalena não afeta Boa Viagem e Setúbal', async () => {
+  const { store } = memStore();
+  const { d, enviados } = deps(store);
+  d.envioPausado = async (u) => unidadesPausadas('MADALENA').has(u);
+  await executeNotification(ctx('BOA VIAGEM', '00000000-0000-4000-8000-0000000000c2'), { ...ROW, unidade: 'BOA VIAGEM' }, d);
+  await executeNotification(ctx('SETUBAL', '00000000-0000-4000-8000-0000000000c3'), { ...ROW, unidade: 'SETUBAL' }, d);
+  assertEquals(enviados.map((e) => e.chat), [-1001, -1003]);
+});
+
+Deno.test('lista de pausa aceita acentos e ignora valores inválidos', () => {
+  assertEquals([...unidadesPausadas(' madalena , SETÚBAL, XYZ')].sort(), ['MADALENA', 'SETUBAL']);
+  assertEquals(unidadesPausadas(null).size, 0);
 });
