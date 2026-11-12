@@ -1,1 +1,2 @@
 - Operação FU "sent" writes live in the list hooks and succeed only on server read-back; lists drop superseded reads and coalesce realtime refreshes, so stale loads cannot resurrect a confirmed FU.
+- Contas a Pagar creation uses the unit chosen in the Nova Conta modal (limited to the user's permitted units) via payload unidade_id, falling back to the top-bar unit; edits never move a bill between units, and server RLS still decides access.
