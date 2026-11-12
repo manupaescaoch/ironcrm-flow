@@ -13,6 +13,7 @@ const PK_OVERRIDES: Record<string, string[]> = {
   unidade_whatsapp_config: ['unidade_id'],
   fu_transicao_config: ['unidade_id', 'familia'],
   fu_transicao_homologacoes: ['unidade_id', 'substituto'],
+  user_paginas_permitidas: ['user_id'],
 };
 
 /** Tabelas do CRM, em ordem de restauração (pais antes dos filhos, pelas chaves estrangeiras). */
@@ -23,7 +24,7 @@ export const CRM_TABLES: TableSpec[] = [
   'fu_transicao_config_historico', 'integracoes', 'investimentos_marketing', 'operacional_pendencias',
   'resumo_semanal_pendentes', 'reuniao_comentarios', 'reunioes', 'reunioes_encaminhamentos',
   'rotina_webhook_auditoria', 'telegram_detected_chats', 'telegram_message_logs', 'telegram_users',
-  'unidade_whatsapp_config', 'unidades', 'user_profiles', 'user_roles', 'user_unidades', 'whatsapp_envios_log',
+  'unidade_whatsapp_config', 'unidades', 'user_profiles', 'user_roles', 'user_unidades', 'user_paginas_permitidas', 'whatsapp_envios_log',
   'whatsapp_idempotencia', 'agente_atendimentos', 'agente_mensagens', 'cancelamento_observacoes',
   'cronograma_funcionarios', 'encerramento_tecnico_historico', 'escala', 'forecast_cenarios', 'forecast_metas',
   'forecast_premissas', 'forecast_realizado', 'forecast_semanal', 'formularios', 'fornecedores',

@@ -90,7 +90,7 @@ Deno.test('inserção durante a exportação gera nova tentativa e só conclui c
 Deno.test('lista do CRM sem repetição, com leads antes de interações e sem módulos restritos', () => {
   const names = CRM_TABLES.map((t) => t.name);
   assertEquals(new Set(names).size, names.length);
-  assertEquals(names.length, 86);
+  assertEquals(names.length, 87);
   assert(names.indexOf('unidades') < names.indexOf('leads'));
   assert(names.indexOf('leads') < names.indexOf('interacoes'));
   assert(names.indexOf('interacoes') < names.indexOf('tasks'));

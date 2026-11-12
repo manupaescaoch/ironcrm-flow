@@ -6277,6 +6277,30 @@ export type Database = {
         }
         Relationships: []
       }
+      user_paginas_permitidas: {
+        Row: {
+          atualizado_por: string | null
+          observacao: string | null
+          paginas: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          atualizado_por?: string | null
+          observacao?: string | null
+          paginas: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          atualizado_por?: string | null
+          observacao?: string | null
+          paginas?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_profiles: {
         Row: {
           created_at: string

@@ -1,0 +1,1 @@
+- Optional per-user page restrictions live in server-managed `user_paginas_permitidas` (no row = normal role access); route guards and the sidebar both read it, so restricted users never see or open other pages.
