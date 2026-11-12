@@ -455,6 +455,7 @@ export function NovaContaModal({
                   errors={errors}
                   unidadeNome={destinoNome}
                   permitirRecorrencia={!isEdicao}
+                  ocultarUnidade={!isEdicao}
                 />
                 <div className="mt-4">
                   <DocumentosFiscaisInput docs={docs} setDocs={setDocsLimpo} error={docsErro} disabled={saving} />
