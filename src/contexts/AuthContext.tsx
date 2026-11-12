@@ -1,3 +1,4 @@
+import type React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,7 +28,10 @@ interface AuthContextType {
   paginasPermitidas: string[] | null;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// Mantém o mesmo contexto entre recargas do editor, para a tela não quebrar ao salvar arquivos.
+const AuthContext: React.Context<AuthContextType | undefined> =
+  import.meta.hot?.data.AuthContext ?? createContext<AuthContextType | undefined>(undefined);
+if (import.meta.hot) import.meta.hot.data.AuthContext = AuthContext;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

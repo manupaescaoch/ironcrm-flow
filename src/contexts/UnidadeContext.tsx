@@ -1,3 +1,4 @@
+import type React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -18,7 +19,10 @@ interface UnidadeContextType {
   hasMultipleUnidades: boolean;
 }
 
-const UnidadeContext = createContext<UnidadeContextType | undefined>(undefined);
+// Mantém o mesmo contexto entre recargas do editor, para a tela não quebrar ao salvar arquivos.
+const UnidadeContext: React.Context<UnidadeContextType | undefined> =
+  import.meta.hot?.data.UnidadeContext ?? createContext<UnidadeContextType | undefined>(undefined);
+if (import.meta.hot) import.meta.hot.data.UnidadeContext = UnidadeContext;
 
 // Local storage key for persisting selected unit
 const STORAGE_KEY = 'iron-crm-unidade-atual';
