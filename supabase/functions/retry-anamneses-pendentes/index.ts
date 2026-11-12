@@ -2,6 +2,7 @@
 // Mesma lógica usada para FUs: cron periódico busca pendentes recentes e dispara.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOnly } from '../_shared/cronAuth.ts';
+import { MOTIVO_PAUSA_GRUPO } from '../_shared/pausaGrupoUnidade.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,6 +36,8 @@ Deno.serve(async (req) => {
     .is('notificado_em', null)
     .gte('created_at', desde)
     .lt('notificacao_tentativas', MAX_TENTATIVAS)
+    // Anamneses de unidade com envio ao grupo pausado não entram na fila de reenvio.
+    .or(`notificacao_ultimo_erro.is.null,notificacao_ultimo_erro.neq."${MOTIVO_PAUSA_GRUPO}"`)
     .order('created_at', { ascending: true })
     .limit(20);
 
