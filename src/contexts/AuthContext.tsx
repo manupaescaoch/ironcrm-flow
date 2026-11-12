@@ -23,6 +23,8 @@ interface AuthContextType {
   canAccessAdminUsers: boolean;
   canEditLead: (leadCreatedBy: string | null) => boolean;
   canEditEscala: boolean;
+  /** Páginas liberadas para o usuário; null = sem restrição. */
+  paginasPermitidas: string[] | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,6 +35,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [paginasPermitidas, setPaginasPermitidas] = useState<string[] | null>(null);
+
+  const fetchPaginasPermitidas = async (userId: string): Promise<string[] | null> => {
+    const { data, error } = await supabase
+      .from('user_paginas_permitidas')
+      .select('paginas')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) {
+      console.error('Error fetching paginas permitidas:', error);
+      return null;
+    }
+    return data?.paginas ?? null;
+  };
+
+  const carregarAcesso = (userId: string) =>
+    Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([role, paginas]) => {
+      setUserRole(role);
+      setPaginasPermitidas(paginas);
+      setLoading(false);
+    });
 
   const fetchMustChangePassword = async (userId: string) => {
     try {
@@ -86,14 +109,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         if (session?.user) {
           setTimeout(() => {
-            fetchUserRole(session.user.id).then(role => {
-              setUserRole(role);
-              setLoading(false);
-            });
+            carregarAcesso(session.user.id);
             fetchMustChangePassword(session.user.id);
           }, 0);
         } else {
           setUserRole(null);
+          setPaginasPermitidas(null);
           setMustChangePassword(false);
           setLoading(false);
         }
@@ -105,10 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        fetchUserRole(session.user.id).then(role => {
-          setUserRole(role);
-          setLoading(false);
-        });
+        carregarAcesso(session.user.id);
         fetchMustChangePassword(session.user.id);
       } else {
         setLoading(false);
@@ -177,7 +195,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canAccessRelatorio,
       canAccessAdminUsers,
       canEditLead,
-      canEditEscala
+      canEditEscala,
+      paginasPermitidas
     }}>
       {children}
     </AuthContext.Provider>

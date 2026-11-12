@@ -70,8 +70,17 @@ import NpsDashboard from "./pages/NpsDashboard";
 import NpsCrm from "./pages/NpsCrm";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
+import { paginaInicial, paginaPermitida } from "@/lib/paginasPermitidas";
 
 const queryClient = new QueryClient();
+
+/** Leva o usuário com páginas restritas para a primeira página liberada. */
+function usePaginaBloqueada(): string | null {
+  const { paginasPermitidas } = useAuth();
+  const location = useLocation();
+  if (paginaPermitida(location.pathname, paginasPermitidas)) return null;
+  return paginaInicial(paginasPermitidas);
+}
 
 function useLoginRedirect() {
   const location = useLocation();
@@ -82,6 +91,7 @@ function useLoginRedirect() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, mustChangePassword } = useAuth();
+  const bloqueadaPara = usePaginaBloqueada();
   const loginTo = useLoginRedirect();
   const location = useLocation();
 
@@ -101,12 +111,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/trocar-senha" replace />;
   }
 
+  if (bloqueadaPara) {
+    return <Navigate to={bloqueadaPara} replace />;
+  }
+
   return <>{children}</>;
 }
 
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, isAdmin, userRole } = useAuth();
+  const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) {
     return (
@@ -125,6 +140,10 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/dashboard" replace />;
   }
 
+  if (bloqueadaPara) {
+    return <Navigate to={bloqueadaPara} replace />;
+  }
+
   return <>{children}</>;
 }
 
@@ -136,6 +155,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, userRole } = useAuth();
+  const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) {
     return (
@@ -160,11 +180,16 @@ function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (bloqueadaPara) {
+    return <Navigate to={bloqueadaPara} replace />;
+  }
+
   return <>{children}</>;
 }
 
 function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, userRole } = useAuth();
+  const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) {
     return (
@@ -187,6 +212,10 @@ function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (bloqueadaPara) {
+    return <Navigate to={bloqueadaPara} replace />;
   }
 
   return <>{children}</>;
