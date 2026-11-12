@@ -13,6 +13,7 @@ const PK_OVERRIDES: Record<string, string[]> = {
   unidade_whatsapp_config: ['unidade_id'],
   fu_transicao_config: ['unidade_id', 'familia'],
   fu_transicao_homologacoes: ['unidade_id', 'substituto'],
+  user_paginas_permitidas: ['user_id'],
 };
 
 /** Tabelas do CRM, em ordem de restauração (pais antes dos filhos, pelas chaves estrangeiras). */
