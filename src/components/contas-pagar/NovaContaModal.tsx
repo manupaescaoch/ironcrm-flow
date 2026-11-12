@@ -59,6 +59,7 @@ interface Props {
     numero_fatura?: string | null;
     fornecedor?: string | null;
     ignorarImportPrefix?: string | null;
+    unidade_id?: string | null;
   }) => Promise<ContaPagar[]>;
   onInserirImportada?: (payload: ContaFormPayload) => Promise<ContaPagar>;
   onVerConta: (conta: ContaPagar) => void;

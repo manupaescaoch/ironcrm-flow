@@ -94,6 +94,7 @@ interface Props {
     numero_fatura?: string | null;
     fornecedor?: string | null;
     ignorarImportPrefix?: string | null;
+    unidade_id?: string | null;
   }) => Promise<ContaPagar[]>;
   onConcluido: (conta: ContaPagar, qtdParcelas: number) => void;
   onVerConta: (conta: ContaPagar) => void;
