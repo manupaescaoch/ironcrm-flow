@@ -612,7 +612,7 @@ export function unidadesPausadas(valor: string | null | undefined): Set<string> 
   return new Set(
     String(valor ?? '')
       .split(',')
-      .map((u) => validateUnidade(u.trim()))
+      .map((u) => validateUnidade(u.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()))
       .filter((u): u is string => !!u),
   );
 }
