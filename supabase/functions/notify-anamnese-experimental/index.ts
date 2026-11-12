@@ -3,6 +3,7 @@ import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 import { z } from 'https://esm.sh/zod@3.23.8';
 import { logEnvio } from '../_shared/zapi.ts';
 import { resolveGrupoUnidade, sendTelegramGroupText } from '../_shared/telegram.ts';
+import { grupoUnidadePausado, MOTIVO_PAUSA_GRUPO } from '../_shared/pausaGrupoUnidade.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -140,6 +141,24 @@ ${fmt(a.observacoes)}
 
 ———
 _Anamnese preenchida pela recepção no momento da chegada do lead._`;
+
+    // Pausa administrativa por unidade: a anamnese fica salva no CRM, mas não vai ao grupo.
+    if (await grupoUnidadePausado(supabase, unidade?.nome)) {
+      await supabase.from('anamneses_experimental').update({
+        notificacao_ultimo_erro: MOTIVO_PAUSA_GRUPO,
+      }).eq('id', anamnese_id);
+      await logEnvio(supabase, {
+        funcao: FUNC,
+        tipo_destino: 'grupo',
+        unidade_id: a.unidade_id,
+        sucesso: false,
+        motivo_skip: MOTIVO_PAUSA_GRUPO,
+        canal: 'telegram',
+      });
+      return new Response(JSON.stringify({ ok: true, sent: false, reason: 'paused' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Grupo da unidade no Telegram (anamnese; fallback comercial/coordenadores/gerência)
     const grupo = await resolveGrupoUnidade(supabase, a.unidade_id, ['anamnese', 'comercial', 'coordenadores', 'gerencia']);

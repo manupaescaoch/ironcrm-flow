@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logEnvio } from '../_shared/zapi.ts';
 import { sendTelegramMessage } from '../_shared/telegram.ts';
+import { grupoUnidadePausado, MOTIVO_PAUSA_GRUPO } from '../_shared/pausaGrupoUnidade.ts';
 import { CRON_CORS_HEADERS } from '../_shared/cronAuth.ts';
 import { authorizeCronOrRole } from './auth.ts';
 
@@ -271,8 +272,11 @@ Deno.serve(async (req) => {
     log.interna_status = 'skip';
     log.interna_erro = 'consolidado-no-grupo';
 
+    // Pausa administrativa por unidade: a resposta fica salva no CRM, mas não vai ao grupo.
+    const pausado = await grupoUnidadePausado(supabase as any, resp.unidade_nome);
+
     // Grupo da unidade no TELEGRAM (coordenadores; fallback gerência)
-    const { data: gruposUnidade } = await supabase
+    const { data: gruposUnidade } = pausado ? { data: [] as any[] } : await supabase
       .from('telegram_groups')
       .select('id, group_type, telegram_chat_id, telegram_title')
       .eq('status', 'conectado')
@@ -319,6 +323,15 @@ Deno.serve(async (req) => {
         tipo_destino: 'grupo',
         sucesso: r.ok,
         erro_msg: r.ok ? null : (r.error ?? 'erro desconhecido'),
+        canal: 'telegram',
+      });
+    } else if (pausado) {
+      log.payload = { canal: 'telegram', grupo_status: 'skip', grupo_erro: MOTIVO_PAUSA_GRUPO };
+      await logEnvio(supabase, {
+        funcao: 'notify-nps-resposta',
+        tipo_destino: 'grupo',
+        sucesso: false,
+        motivo_skip: MOTIVO_PAUSA_GRUPO,
         canal: 'telegram',
       });
     } else {
