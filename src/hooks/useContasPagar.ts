@@ -366,8 +366,10 @@ export function useContasPagar(from: string, to: string) {
       numero_fatura?: string | null;
       fornecedor?: string | null;
       ignorarImportPrefix?: string | null;
+      unidade_id?: string | null;
     }): Promise<ContaPagar[]> => {
-      if (!unidadeId) return [];
+      const unidade = payload.unidade_id || unidadeId;
+      if (!unidade) return [];
       const encontrados = new Map<string, ContaPagar>();
 
       const normDesc = (v?: string | null) =>
@@ -382,7 +384,7 @@ export function useContasPagar(from: string, to: string) {
       const { data: mesmoVenc } = await supabase
         .from('contas_pagar')
         .select('*')
-        .eq('unidade_id', unidadeId)
+        .eq('unidade_id', unidade)
         .is('deleted_at', null)
         .eq('data_vencimento', payload.data_vencimento);
 
@@ -398,7 +400,7 @@ export function useContasPagar(from: string, to: string) {
         const { data: mesmoForn } = await supabase
           .from('contas_pagar')
           .select('*')
-          .eq('unidade_id', unidadeId)
+          .eq('unidade_id', unidade)
           .is('deleted_at', null)
           .ilike('fornecedor', (payload.fornecedor || '').trim());
         const numDoc = (payload.numero_fatura || '').replace(/\W/g, '');
