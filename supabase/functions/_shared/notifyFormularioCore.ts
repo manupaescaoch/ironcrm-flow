@@ -601,6 +601,29 @@ export interface NotifyDeps {
   rateLimit: (tipo: TipoFormulario, unidade: string) => Promise<{ ok: boolean; reason?: string }>;
   resolveGrupo: (tipo: TipoFormulario, unidade: string, unidadeId: string | null) => Promise<TelegramGrupoUnidade | null>;
   send: SendFn;
+  /** true = respostas desta unidade não vão ao grupo (pausa administrativa). */
+  envioPausado?: (unidade: string) => Promise<boolean>;
+}
+
+/** Chave em app_config: lista de unidades (rótulo canônico, separado por vírgula) com envio ao grupo pausado. */
+export const CHAVE_PAUSA_GRUPO = 'formularios_grupo_pausado_unidades';
+
+export function unidadesPausadas(valor: string | null | undefined): Set<string> {
+  return new Set(
+    String(valor ?? '')
+      .split(',')
+      .map((u) => validateUnidade(u.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()))
+      .filter((u): u is string => !!u),
+  );
+}
+
+async function lerPausa(supabase: SupabaseClient, unidade: string): Promise<boolean> {
+  const { data, error } = await supabase.from('app_config').select('valor').eq('chave', CHAVE_PAUSA_GRUPO).maybeSingle();
+  if (error) {
+    console.error('[executeNotification] falha ao ler pausa de grupo', error.message);
+    return false;
+  }
+  return unidadesPausadas(data?.valor as string | null).has(unidade);
 }
 
 function defaultDeps(): NotifyDeps {
@@ -610,6 +633,7 @@ function defaultDeps(): NotifyDeps {
     store: supabaseEnvioStore(supabase),
     rateLimit: (tipo, unidade) => checkRateLimit(supabase, tipo, unidade),
     resolveGrupo: (tipo, unidade, unidadeId) => resolveGrupo(supabase, tipo, unidade, unidadeId),
+    envioPausado: (unidade) => lerPausa(supabase, unidade),
     send: (grupo, text, parseMode, messageType) => sendTelegramMessage({
       chat_id: grupo.telegram_chat_id,
       text,
@@ -706,7 +730,13 @@ export async function executeNotification(
     return { status: 200, body: { ok: true, sent: false, reason: 'in_progress', idempotent: true } };
   }
 
-  // 3. Resolve group (Telegram, por unidade)
+  // 3. Pausa administrativa por unidade: a resposta fica salva, sem aviso ao grupo.
+  if (deps.envioPausado && (await deps.envioPausado(ctx.unidade))) {
+    await deps.store.update(idempotency_key, { status: 'sem_grupo', error_message: 'envio ao grupo pausado para a unidade' });
+    return { status: 200, body: { ok: true, sent: false, reason: 'paused' } };
+  }
+
+  // 3b. Resolve group (Telegram, por unidade)
   const grupo = await deps.resolveGrupo(ctx.tipo_formulario, ctx.unidade, ctx.unidade_id ?? null);
   if (!grupo) {
     await deps.store.update(idempotency_key, { status: 'sem_grupo', error_message: 'unidade sem grupo conectado' });
