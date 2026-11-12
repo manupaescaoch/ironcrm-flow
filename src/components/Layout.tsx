@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getUnidadeSigla } from '@/lib/unidadeSigla';
+import { paginaPermitida } from '@/lib/paginasPermitidas';
 
 import logo from '@/assets/evo-logo.png.asset.json';
 import {
@@ -90,7 +91,7 @@ const gerencialItems = [
 
 
 export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ children }, ref) {
-  const { signOut, user, userRole } = useAuth();
+  const { signOut, user, userRole, paginasPermitidas } = useAuth();
   const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading } = useUnidade();
   const location = useLocation();
   const navigate = useNavigate();
@@ -104,21 +105,22 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
   };
 
   // Filter nav items based on user role and master admin status
-  const canSee = (item: { masterOnly?: boolean; roles: string[] }) => {
+  const canSee = (item: { href: string; masterOnly?: boolean; roles: string[] }) => {
     // Role comes from user_roles (server-validated); never fail open nor gate by e-mail.
     if (!userRole) return false;
+    if (!paginaPermitida(item.href, paginasPermitidas)) return false;
     return item.roles.includes(userRole);
   };
 
-  const navItems = useMemo(() => allNavItems.filter(canSee), [userRole, user?.email]);
-  const gerencialVisible = useMemo(() => gerencialItems.filter(canSee), [userRole, user?.email]);
+  const navItems = useMemo(() => allNavItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);
+  const gerencialVisible = useMemo(() => gerencialItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);
   const { veFolha } = useVeFolha();
   const financeiroVisible = useMemo(
     () => [
       { href: '/contas-pagar', label: 'Contas a Pagar', icon: Wallet, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
       ...(veFolha ? [{ href: '/folha', label: 'Folha de Pagamentos', icon: Users, roles: ['admin', 'gerente'], masterOnly: false, isNew: true }, { href: '/ajuda-custo', label: 'Ajuda de Custo', icon: HandCoins, roles: ['admin', 'gerente'], masterOnly: false, isNew: true }] : []),
     ].filter(canSee),
-    [userRole, user?.email, veFolha]
+    [userRole, user?.email, veFolha, paginasPermitidas]
   );
   const isFinanceiroRoute = ['/contas-pagar', '/folha', '/ajuda-custo', '/financeiro'].some(
     (h) => location.pathname === h || location.pathname.startsWith(h + '/')
