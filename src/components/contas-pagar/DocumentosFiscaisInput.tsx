@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Eye, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useArrastarArquivos } from '@/hooks/useArrastarArquivos';
 import { getContaArquivoUrl } from './uploadHelpers';
 
 export const MSG_DOCUMENTO_OBRIGATORIO = 'Anexe a nota fiscal ou o cupom fiscal para cadastrar esta conta.';
@@ -47,7 +48,7 @@ export function DocumentosFiscaisInput({ docs, setDocs, error, disabled }: Props
     [],
   );
 
-  const adicionar = (files: FileList | null) => {
+  const adicionar = (files: FileList | File[] | null) => {
     if (!files) return;
     const novos: DocumentoFiscalItem[] = [];
     for (const f of Array.from(files)) {
@@ -70,6 +71,8 @@ export function DocumentosFiscaisInput({ docs, setDocs, error, disabled }: Props
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  const { arrastando, handlers } = useArrastarArquivos((files) => adicionar(files), disabled);
+
   const visualizar = async (d: DocumentoFiscalItem) => {
     const url = d.previewUrl ?? (d.path ? await getContaArquivoUrl(d.path) : null);
     if (url) window.open(url, '_blank', 'noopener');
@@ -85,9 +88,11 @@ export function DocumentosFiscaisInput({ docs, setDocs, error, disabled }: Props
     <div className="space-y-2">
       <Label className={cn(error && 'text-destructive')}>Nota fiscal / cupom fiscal *</Label>
       <div
+        {...handlers}
         className={cn(
-          'rounded-md border border-dashed p-3 space-y-2',
+          'rounded-md border border-dashed p-3 space-y-2 transition-colors',
           error ? 'border-destructive bg-destructive/5' : 'border-border',
+          arrastando && 'border-primary bg-primary/5',
         )}
       >
         {docs.map((d) => (
@@ -122,7 +127,7 @@ export function DocumentosFiscaisInput({ docs, setDocs, error, disabled }: Props
           <Paperclip className="w-4 h-4 mr-1" />
           {docs.length ? 'Anexar outro documento' : 'Anexar nota ou cupom fiscal'}
         </Button>
-        <p className="text-xs text-muted-foreground">PDF, JPG ou PNG, até 10 MB cada. Pode anexar mais de um.</p>
+        <p className="text-xs text-muted-foreground">{arrastando ? 'Solte o arquivo aqui para anexar.' : 'Clique ou arraste o arquivo aqui. PDF, JPG ou PNG, até 10 MB cada. Pode anexar mais de um.'}</p>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>

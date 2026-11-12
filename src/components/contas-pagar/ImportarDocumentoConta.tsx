@@ -15,6 +15,7 @@ import { DocumentoFiscalItem, DocumentosFiscaisInput, MSG_DOCUMENTO_OBRIGATORIO 
 import { DuplicidadeDialog } from './DuplicidadeDialog';
 import { descreverErroConta } from './erros';
 import { uploadContaArquivo } from './uploadHelpers';
+import { useArrastarArquivos } from '@/hooks/useArrastarArquivos';
 
 interface Extraido {
   fornecedor: string | null;
@@ -123,6 +124,13 @@ export function ImportarDocumentoConta({
   const [docsErro, setDocsErro] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const [duplicados, setDuplicados] = useState<ContaPagar[]>([]);
+
+  const { arrastando, handlers: arrastar } = useArrastarArquivos((files) => {
+    if (files.length > 1) {
+      toast({ title: 'Lendo só o primeiro arquivo', description: 'Os outros podem ser anexados depois, no campo da nota fiscal.' });
+    }
+    escolherArquivo(files[0]);
+  }, lendo || saving);
 
   const set = (k: keyof Campos, v: string) => setCampos((c) => ({ ...c, [k]: v }));
 
@@ -239,6 +247,7 @@ export function ImportarDocumentoConta({
       fornecedor_documento: campos.cpf_cnpj.trim() || null,
       data_emissao: campos.data_emissao || null,
       import_key: `${importId.current}-${i + 1}`,
+      unidade_id: unidadeId,
     };
   };
 
@@ -256,7 +265,7 @@ export function ImportarDocumentoConta({
       return;
     }
     if (!unidadeId) {
-      toast({ title: 'Nenhuma unidade selecionada', description: 'Escolha a unidade no topo do sistema.', variant: 'destructive' });
+      toast({ title: 'Nenhuma unidade selecionada', description: 'Escolha a unidade no alto desta janela.', variant: 'destructive' });
       return;
     }
 
@@ -271,6 +280,7 @@ export function ImportarDocumentoConta({
             numero_fatura: campos.numero_documento || null,
             fornecedor: campos.fornecedor || null,
             ignorarImportPrefix: importId.current,
+            unidade_id: unidadeId,
           });
           if (encontrados.length) {
             setDuplicados(encontrados);
@@ -337,14 +347,18 @@ export function ImportarDocumentoConta({
         {!lido && !lendo ? (
           <button
             type="button"
+            {...arrastar}
             onClick={() => inputRef.current?.click()}
             className={cn(
               'w-full rounded-lg border-2 border-dashed p-8 text-center hover:bg-muted/50 transition-colors',
               docsErro ? 'border-destructive' : 'border-border',
+              arrastando && 'border-primary bg-primary/5',
             )}
           >
-            <FileUp className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-            <p className="font-medium">Enviar nota fiscal, cupom fiscal ou boleto</p>
+            <FileUp className={cn('w-8 h-8 mx-auto mb-2', arrastando ? 'text-primary' : 'text-muted-foreground')} />
+            <p className="font-medium">
+              {arrastando ? 'Solte o arquivo aqui' : 'Arraste ou clique para enviar nota fiscal, cupom fiscal ou boleto'}
+            </p>
             <p className="text-xs text-muted-foreground mt-1">PDF, JPG ou PNG, até 10 MB. Os dados são lidos automaticamente.</p>
           </button>
         ) : (
