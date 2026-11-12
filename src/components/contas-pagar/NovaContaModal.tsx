@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { parseContaTexto } from '@/lib/parseContaTexto';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import {
   ContaFormFields,
@@ -27,6 +28,9 @@ import {
 } from './DocumentosFiscaisInput';
 import { uploadContaArquivo } from './uploadHelpers';
 import { ImportarDocumentoConta } from './ImportarDocumentoConta';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UnidadeOpcao, unidadeContaPermitida, unidadeInicialConta } from '@/lib/contasPagarUnidade';
 
 export function documentosDaConta(conta: Pick<ContaPagar, 'documentos_fiscais' | 'documento_url'>): string[] {
   if (conta.documentos_fiscais && conta.documentos_fiscais.length) return conta.documentos_fiscais;
@@ -39,6 +43,8 @@ interface Props {
   unidadeId: string | null;
   unidadeNome: string;
   unidadesNomes?: string[];
+  /** Unidades em que a pessoa pode cadastrar contas. */
+  unidadesPermitidas?: UnidadeOpcao[];
   canManage: boolean;
   contaEdicao?: ContaPagar | null;
   onCriar: (payload: ContaFormPayload) => Promise<ContaPagar>;
@@ -92,6 +98,7 @@ export function NovaContaModal({
   unidadeId,
   unidadeNome,
   unidadesNomes = [],
+  unidadesPermitidas = [],
   canManage,
   contaEdicao,
   onCriar,
@@ -114,6 +121,14 @@ export function NovaContaModal({
   const [docs, setDocs] = useState<DocumentoFiscalItem[]>([]);
   const [docsErro, setDocsErro] = useState<string | undefined>();
   const [importSessao, setImportSessao] = useState(0);
+  const [unidadeSel, setUnidadeSel] = useState<string | null>(unidadeId);
+
+  // Na edição a conta fica na unidade dela; no cadastro vale a unidade escolhida na janela.
+  const destinoId = isEdicao ? unidadeId : unidadeSel;
+  const destinoNome = isEdicao
+    ? unidadeNome
+    : unidadesPermitidas.find((u) => u.id === unidadeSel)?.nome ?? '';
+  const outraUnidade = !isEdicao && !!unidadeSel && unidadeSel !== unidadeId;
 
   const setDocsLimpo = (d: DocumentoFiscalItem[]) => {
     setDocs(d);
@@ -132,6 +147,8 @@ export function NovaContaModal({
     setAvisoUnidade(null);
     setDocs(contaEdicao ? docsFromPaths(documentosDaConta(contaEdicao)) : []);
     setDocsErro(undefined);
+    setUnidadeSel(unidadeInicialConta(unidadeId, unidadesPermitidas));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, contaEdicao]);
 
   const analisarTexto = async () => {
@@ -160,9 +177,9 @@ export function NovaContaModal({
     const mencionada = parsed.unidadeMencionada;
     const divergente =
       mencionada &&
-      unidadeNome &&
+      destinoNome &&
       mencionada.toUpperCase().replace(/^(EVO|IRON)\s+/, '').trim() !==
-        unidadeNome.toUpperCase().replace(/^(EVO|IRON)\s+/, '').trim();
+        destinoNome.toUpperCase().replace(/^(EVO|IRON)\s+/, '').trim();
     setAvisoUnidade(divergente ? mencionada : null);
 
     const qtdFaltando = Object.keys(faltando).length;
@@ -185,7 +202,7 @@ export function NovaContaModal({
         : 'Confirme a unidade',
       description: qtdFaltando
         ? `Não conseguimos ler no texto — ${descreverPendencias(faltando)}. Preencha os campos em vermelho e clique em Cadastrar.`
-        : `O texto menciona "${mencionada}", diferente da unidade selecionada (${unidadeNome}). Confirme a unidade correta antes de cadastrar.`,
+        : `O texto menciona "${mencionada}", diferente da unidade selecionada (${destinoNome}). Confirme a unidade correta antes de cadastrar.`,
       variant: qtdFaltando ? 'destructive' : undefined,
     });
   };
@@ -209,11 +226,10 @@ export function NovaContaModal({
       return;
     }
 
-    if (!unidadeId) {
+    if (!destinoId || (!isEdicao && !unidadeContaPermitida(destinoId, unidadesPermitidas))) {
       toast({
         title: 'Corrija antes de salvar',
-        description:
-          'Motivo: nenhuma unidade está selecionada. Escolha a unidade no topo do sistema e tente novamente.',
+        description: 'Motivo: escolha a unidade da conta no alto desta janela e tente novamente.',
         variant: 'destructive',
       });
       return;
@@ -229,7 +245,7 @@ export function NovaContaModal({
           paths.push(d.path);
           enviados.push(d);
         } else if (d.file) {
-          const path = await uploadContaArquivo(d.file, unidadeId, 'documentos');
+          const path = await uploadContaArquivo(d.file, destinoId, 'documentos');
           paths.push(path);
           enviados.push({ ...d, path, file: undefined });
         }
@@ -238,6 +254,7 @@ export function NovaContaModal({
       const payload: ContaFormPayload = {
         ...contaFormToPayload(formAtual, paths[0] ?? null),
         documentos_fiscais: paths,
+        ...(isEdicao ? {} : { unidade_id: destinoId }),
       };
 
       if (isEdicao && contaEdicao) {
@@ -255,6 +272,7 @@ export function NovaContaModal({
           codigo_pix: payload.codigo_pix,
           linha_digitavel: payload.linha_digitavel,
           numero_fatura: payload.numero_fatura,
+          unidade_id: destinoId,
         });
         if (encontrados.length > 0) {
           setDuplicados(encontrados);
@@ -310,7 +328,7 @@ export function NovaContaModal({
           {criada ? (
             <SucessoConta
               conta={criada}
-              unidadeNome={unidadeNome}
+              unidadeNome={destinoNome}
               onVerConta={() => {
                 onOpenChange(false);
                 onVerConta(criada);
@@ -330,6 +348,34 @@ export function NovaContaModal({
           ) : (
             <>
               {!isEdicao && (
+                <div className="space-y-1">
+                  <Label>Unidade da conta *</Label>
+                  <Select
+                    value={unidadeSel ?? undefined}
+                    onValueChange={(v) => setUnidadeSel(v)}
+                    disabled={saving || unidadesPermitidas.length <= 1}
+                  >
+                    <SelectTrigger className={cn(!unidadeSel && 'border-destructive')}>
+                      <SelectValue placeholder="Escolha a unidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {unidadesPermitidas.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {outraUnidade && (
+                    <p className="text-xs text-muted-foreground">
+                      A conta será cadastrada em <strong>{destinoNome}</strong>. Para vê-la na lista depois, troque a
+                      unidade no topo do sistema.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {!isEdicao && (
                 <Tabs value={aba} onValueChange={(v) => setAba(v as 'manual' | 'texto' | 'documento')}>
                   <TabsList className="grid w-full grid-cols-3 h-auto">
                     <TabsTrigger value="manual" className="whitespace-normal">Preencher manualmente</TabsTrigger>
@@ -342,8 +388,8 @@ export function NovaContaModal({
               {aba === 'documento' && !isEdicao ? (
                 <ImportarDocumentoConta
                   key={`${open}-${importSessao}`}
-                  unidadeId={unidadeId}
-                  unidadeNome={unidadeNome}
+                  unidadeId={destinoId}
+                  unidadeNome={destinoNome}
                   canManage={canManage}
                   onCriar={onCriar}
                   onInserirImportada={onInserirImportada ?? onCriar}
@@ -398,7 +444,7 @@ export function NovaContaModal({
                     <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                     <span>
                       O texto menciona a unidade <strong>{avisoUnidade}</strong>, mas a conta será cadastrada em{' '}
-                      <strong>{unidadeNome}</strong>.
+                      <strong>{destinoNome}</strong>.
                     </span>
                   </div>
                 )}
@@ -406,7 +452,7 @@ export function NovaContaModal({
                   form={form}
                   setForm={setForm}
                   errors={errors}
-                  unidadeNome={unidadeNome}
+                  unidadeNome={destinoNome}
                   permitirRecorrencia={!isEdicao}
                 />
                 <div className="mt-4">
