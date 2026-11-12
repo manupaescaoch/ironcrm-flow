@@ -40,6 +40,8 @@ export interface ContaFormPayload {
   data_emissao?: string | null;
   /** Chave única da importação: nova tentativa não duplica a conta. */
   import_key?: string | null;
+  /** Unidade escolhida no cadastro; sem ela vale a unidade do topo do sistema. */
+  unidade_id?: string | null;
 }
 
 export interface BaixaPayload {
@@ -121,11 +123,11 @@ export function useContasPagar(from: string, to: string) {
     queryClient.invalidateQueries({ queryKey: ['contas-pagar'] });
   }, [queryClient]);
 
-  const buscarPorImportKey = async (key: string): Promise<ContaPagar | null> => {
+  const buscarPorImportKey = async (key: string, unidade: string): Promise<ContaPagar | null> => {
     const { data } = await supabase
       .from('contas_pagar')
       .select('*')
-      .eq('unidade_id', unidadeId as string)
+      .eq('unidade_id', unidade)
       .eq('import_key', key)
       .maybeSingle();
     return (data as unknown as ContaPagar) ?? null;
@@ -133,17 +135,18 @@ export function useContasPagar(from: string, to: string) {
 
   /** Insere uma conta importada de documento sem aviso imediato; idempotente pela import_key. */
   const inserirContaImportada = async (payload: ContaFormPayload): Promise<ContaPagar> => {
-    if (!unidadeId) throw new Error('Nenhuma unidade selecionada');
+    const unidade = payload.unidade_id || unidadeId;
+    if (!unidade) throw new Error('Nenhuma unidade selecionada');
     if (!user?.id) throw new Error('Usuário não autenticado');
     if (payload.import_key) {
-      const existente = await buscarPorImportKey(payload.import_key);
+      const existente = await buscarPorImportKey(payload.import_key, unidade);
       if (existente) return existente;
     }
     const { data, error } = await supabase
       .from('contas_pagar')
       .insert({
         ...payload,
-        unidade_id: unidadeId,
+        unidade_id: unidade,
         status: 'pendente',
         created_by: user.id,
         created_by_nome: userNome,
@@ -152,7 +155,7 @@ export function useContasPagar(from: string, to: string) {
       .single();
     if (error) {
       if ((error as { code?: string }).code === '23505' && payload.import_key) {
-        const existente = await buscarPorImportKey(payload.import_key);
+        const existente = await buscarPorImportKey(payload.import_key, unidade);
         if (existente) return existente;
       }
       throw error;
@@ -163,13 +166,14 @@ export function useContasPagar(from: string, to: string) {
 
   const criarConta = useMutation({
     mutationFn: async (payload: ContaFormPayload) => {
-      if (!unidadeId) throw new Error('Nenhuma unidade selecionada');
+      const unidade = payload.unidade_id || unidadeId;
+      if (!unidade) throw new Error('Nenhuma unidade selecionada');
       if (!user?.id) throw new Error('Usuário não autenticado');
       const { data: inserted, error } = await supabase
         .from('contas_pagar')
         .insert({
           ...payload,
-          unidade_id: unidadeId,
+          unidade_id: unidade,
           status: 'pendente',
           created_by: user.id,
           created_by_nome: userNome,
@@ -179,7 +183,7 @@ export function useContasPagar(from: string, to: string) {
       if (error) {
         // Nova tentativa de uma importação já salva: devolve a conta existente, sem duplicar nem reenviar aviso.
         if ((error as { code?: string }).code === '23505' && payload.import_key) {
-          const existente = await buscarPorImportKey(payload.import_key);
+          const existente = await buscarPorImportKey(payload.import_key, unidade);
           if (existente) return existente;
         }
         throw error;
@@ -238,7 +242,8 @@ export function useContasPagar(from: string, to: string) {
   /** Insere as parcelas futuras de uma conta recorrente (sem envio de WhatsApp imediato). */
   const criarParcelasRecorrentes = useCallback(
     async (payload: ContaFormPayload, datas: string[]): Promise<number> => {
-      if (!unidadeId) throw new Error('Nenhuma unidade selecionada');
+      const unidade = payload.unidade_id || unidadeId;
+      if (!unidade) throw new Error('Nenhuma unidade selecionada');
       if (!user?.id) throw new Error('Usuário não autenticado');
       if (!datas.length) return 0;
       // Cada parcela exige o próprio documento fiscal: não repete o anexo da primeira.
@@ -247,7 +252,7 @@ export function useContasPagar(from: string, to: string) {
         documento_url: null,
         documentos_fiscais: [],
         data_vencimento,
-        unidade_id: unidadeId,
+        unidade_id: unidade,
         status: 'pendente',
         created_by: user.id,
         created_by_nome: userNome,
@@ -361,8 +366,10 @@ export function useContasPagar(from: string, to: string) {
       numero_fatura?: string | null;
       fornecedor?: string | null;
       ignorarImportPrefix?: string | null;
+      unidade_id?: string | null;
     }): Promise<ContaPagar[]> => {
-      if (!unidadeId) return [];
+      const unidade = payload.unidade_id || unidadeId;
+      if (!unidade) return [];
       const encontrados = new Map<string, ContaPagar>();
 
       const normDesc = (v?: string | null) =>
@@ -377,7 +384,7 @@ export function useContasPagar(from: string, to: string) {
       const { data: mesmoVenc } = await supabase
         .from('contas_pagar')
         .select('*')
-        .eq('unidade_id', unidadeId)
+        .eq('unidade_id', unidade)
         .is('deleted_at', null)
         .eq('data_vencimento', payload.data_vencimento);
 
@@ -393,7 +400,7 @@ export function useContasPagar(from: string, to: string) {
         const { data: mesmoForn } = await supabase
           .from('contas_pagar')
           .select('*')
-          .eq('unidade_id', unidadeId)
+          .eq('unidade_id', unidade)
           .is('deleted_at', null)
           .ilike('fornecedor', (payload.fornecedor || '').trim());
         const numDoc = (payload.numero_fatura || '').replace(/\W/g, '');

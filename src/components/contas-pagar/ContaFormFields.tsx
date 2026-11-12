@@ -163,6 +163,8 @@ interface Props {
   errors: Record<string, string>;
   unidadeNome: string;
   permitirRecorrencia?: boolean;
+  /** Esconde a unidade quando ela já é escolhida no alto da janela. */
+  ocultarUnidade?: boolean;
 }
 
 function FieldError({ msg }: { msg?: string }) {
@@ -170,7 +172,7 @@ function FieldError({ msg }: { msg?: string }) {
   return <p className="text-xs text-destructive mt-1">{msg}</p>;
 }
 
-export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRecorrencia = false }: Props) {
+export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRecorrencia = false, ocultarUnidade = false }: Props) {
   const set = (key: keyof ContaFormState) => (value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const errClass = (key: string) => (errors[key] ? 'border-destructive focus-visible:ring-destructive' : '');
@@ -210,10 +212,12 @@ export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRe
             />
             <FieldError msg={errors.valor} />
           </div>
-          <div className="sm:col-span-2">
-            <Label>Unidade</Label>
-            <Input value={unidadeNome} disabled readOnly className="mt-1 bg-muted" />
-          </div>
+          {!ocultarUnidade && (
+            <div className="sm:col-span-2">
+              <Label>Unidade</Label>
+              <Input value={unidadeNome} disabled readOnly className="mt-1 bg-muted" />
+            </div>
+          )}
         </div>
       </section>
 

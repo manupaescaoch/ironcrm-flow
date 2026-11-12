@@ -54,7 +54,7 @@ function semanaRange(refISO: string): { from: string; to: string } {
 export default function ContasPagar() {
   const { isAdmin } = useAuth();
   const { toast } = useToast();
-  const { unidades } = useUnidade();
+  const { unidades, unidadesPermitidas } = useUnidade();
   const hoje = getTodayInBrasilia();
   const [ay, am] = hoje.split('-');
 
@@ -286,6 +286,7 @@ export default function ContasPagar() {
         unidadeId={unidadeId}
         unidadeNome={unidadeNome}
         unidadesNomes={unidades.map((u) => u.nome)}
+        unidadesPermitidas={unidadesPermitidas}
         canManage={canManage}
         contaEdicao={contaEdicao}
         onCriar={(payload) => criarConta.mutateAsync(payload)}
