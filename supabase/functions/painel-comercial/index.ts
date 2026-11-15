@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+// Autenticação: header x-evo-token = secret EVO_PAINEL_COMERCIAL_TOKEN (exclusivo do Comercial; fallback EVO_PAINEL_TOKEN só se ausente).
 import { safeEqual } from '../_shared/telegram.ts'
 
 const UNIDADES: Record<string, string> = {
