@@ -68,3 +68,6 @@ verify_jwt = false
 
 [functions.funil-comercial-resumo]
 verify_jwt = false
+
+[functions.evo-os-formularios]
+verify_jwt = false
