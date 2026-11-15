@@ -1,8 +1,13 @@
 // Leitura dos formulários de Cancelamento e NPS pelo EVO OS (somente leitura).
 // Autenticação: header x-evo-token = secret EVO_OS_FORMULARIOS_TOKEN (exclusivo; sem fallback).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { safeEqual } from '../_shared/telegram.ts'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-evo-token',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
 
 export const UNIDADES: Record<string, string> = {
   madalena: 'b4df0ba8-7fa8-4f28-8924-d5ce6a9b50c6',

@@ -1,1 +1,0 @@
-- EVO OS reads Cancelamento and NPS data only through this read-only endpoint, authenticated by its own exclusive `x-evo-token` secret with no fallback to other panel tokens, so revoking or rotating one integration never affects the others.
