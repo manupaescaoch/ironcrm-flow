@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { safeEqual } from '../_shared/telegram.ts'
 
 const UNIDADES: Record<string, string> = {
   madalena: 'b4df0ba8-7fa8-4f28-8924-d5ce6a9b50c6',
@@ -69,9 +70,12 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
 
-  const secret = Deno.env.get('EVO_PAINEL_TOKEN')
+  // Token exclusivo do Comercial; enquanto não estiver configurado, usa o token
+  // compartilhado para não derrubar o painel. Depois de configurado, o token do
+  // financeiro (EVO_PAINEL_TOKEN) deixa de abrir este endpoint.
+  const secret = Deno.env.get('EVO_PAINEL_COMERCIAL_TOKEN') || Deno.env.get('EVO_PAINEL_TOKEN')
   const token = req.headers.get('x-evo-token')
-  if (!secret || !token || token !== secret) return json({ error: 'unauthorized' }, 401)
+  if (!secret || !token || !safeEqual(token, secret)) return json({ error: 'unauthorized' }, 401)
 
   try {
     const body = await req.json().catch(() => ({}))
