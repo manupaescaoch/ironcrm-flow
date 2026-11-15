@@ -2,6 +2,7 @@
 // Autenticação: header x-evo-token = secret EVO_FORMS_PAINEL_TOKEN (exclusivo; sem fallback).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { safeEqual } from '../_shared/telegram.ts'
+import { montarPainel } from './resumo.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,12 +36,14 @@ const COLS_NPS = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-export type Pedido = { tipo: Tipo; unidades: string[]; unidade: string; inicio: string; fim: string }
+export type Pedido = { tipo: Tipo; modo: 'registros' | 'painel'; unidades: string[]; unidade: string; inicio: string; fim: string }
 
 // Valida o corpo do pedido; datas em YYYY-MM-DD no horário de Recife.
 export function validarPedido(body: any): { ok: true; pedido: Pedido } | { ok: false; erro: string } {
   const tipo = (body?.tipo ?? 'todos') as Tipo
   if (!TIPOS.includes(tipo)) return { ok: false, erro: 'tipo inválido (cancelamento, nps ou todos)' }
+  const modo = body?.modo ?? 'registros'
+  if (modo !== 'registros' && modo !== 'painel') return { ok: false, erro: 'modo inválido (registros ou painel)' }
   const unidade = String(body?.unidade ?? 'todas')
   if (unidade !== 'todas' && !UNIDADES[unidade]) return { ok: false, erro: 'unidade inválida (madalena, boa_viagem, setubal ou todas)' }
   const re = /^\d{4}-\d{2}-\d{2}$/
@@ -52,7 +55,7 @@ export function validarPedido(body: any): { ok: true; pedido: Pedido } | { ok: f
   if (Number.isNaN(a) || Number.isNaN(b) || b < a) return { ok: false, erro: 'período inválido' }
   if ((b - a) / 86_400_000 + 1 > MAX_DIAS) return { ok: false, erro: `período máximo de ${MAX_DIAS} dias` }
   const unidades = unidade === 'todas' ? Object.values(UNIDADES) : [UNIDADES[unidade]]
-  return { ok: true, pedido: { tipo, unidades, unidade, inicio, fim } }
+  return { ok: true, pedido: { tipo, modo, unidades, unidade, inicio, fim } }
 }
 
 export function autorizado(header: string | null, secret: string | undefined): boolean {
@@ -81,7 +84,7 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
   const body = await req.json().catch(() => ({}))
   const v = validarPedido(body)
   if (!v.ok) return json({ error: v.erro }, 400)
-  const { tipo, unidades, unidade, inicio, fim } = v.pedido
+  const { tipo, modo, unidades, unidade, inicio, fim } = v.pedido
 
   try {
     const supabase = deps.client ? deps.client() : createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -97,10 +100,20 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
       tipo === 'cancelamento' ? null : ler('nps_respostas', COLS_NPS),
     ])
 
+    const canc = cancelamentos?.map(comUnidade) ?? null
+    const resp = nps?.map(comUnidade) ?? null
+    if (modo === 'painel') {
+      return json({
+        modo, tipo, unidade, periodo_inicio: inicio, periodo_fim: fim, fuso: 'America/Recife',
+        ...montarPainel(canc, resp),
+        atualizado_em: new Date().toISOString(),
+      })
+    }
+
     return json({
-      tipo, unidade, periodo_inicio: inicio, periodo_fim: fim, fuso: 'America/Recife',
-      ...(cancelamentos ? { cancelamentos: cancelamentos.map(comUnidade), total_cancelamentos: cancelamentos.length } : {}),
-      ...(nps ? { nps: nps.map(comUnidade), total_nps: nps.length } : {}),
+      modo, tipo, unidade, periodo_inicio: inicio, periodo_fim: fim, fuso: 'America/Recife',
+      ...(cancelamentos ? { cancelamentos: canc, total_cancelamentos: cancelamentos.length } : {}),
+      ...(nps ? { nps: resp, total_nps: nps.length } : {}),
       atualizado_em: new Date().toISOString(),
     })
   } catch (e) {
