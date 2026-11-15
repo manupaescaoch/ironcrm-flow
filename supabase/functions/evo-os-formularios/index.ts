@@ -1,5 +1,5 @@
 // Leitura dos formulários de Cancelamento e NPS pelo EVO OS (somente leitura).
-// Autenticação: header x-evo-token = secret EVO_OS_FORMULARIOS_TOKEN (exclusivo; sem fallback).
+// Autenticação: header x-evo-token = secret EVO_FORMS_PAINEL_TOKEN (exclusivo; sem fallback).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { safeEqual } from '../_shared/telegram.ts'
 
@@ -110,5 +110,5 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
 }
 
 if (import.meta.main) {
-  Deno.serve((req) => handle(req, { secret: Deno.env.get('EVO_OS_FORMULARIOS_TOKEN') }))
+  Deno.serve((req) => handle(req, { secret: Deno.env.get('EVO_FORMS_PAINEL_TOKEN') }))
 }
