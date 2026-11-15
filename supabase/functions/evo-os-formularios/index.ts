@@ -1,0 +1,114 @@
+// Leitura dos formulários de Cancelamento e NPS pelo EVO OS (somente leitura).
+// Autenticação: header x-evo-token = secret EVO_OS_FORMULARIOS_TOKEN (exclusivo; sem fallback).
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { safeEqual } from '../_shared/telegram.ts'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-evo-token',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+export const UNIDADES: Record<string, string> = {
+  madalena: 'b4df0ba8-7fa8-4f28-8924-d5ce6a9b50c6',
+  boa_viagem: 'f3d048da-31d7-48df-b1f1-7e2a809c9a9a',
+  setubal: '00000000-0000-0000-0000-000000000000',
+}
+const NOME_UNIDADE: Record<string, string> = Object.fromEntries(Object.entries(UNIDADES).map(([k, v]) => [v, k]))
+
+const PAGE = 1000
+const MAX_DIAS = 366
+const TIPOS = ['cancelamento', 'nps', 'todos'] as const
+type Tipo = typeof TIPOS[number]
+
+const COLS_CANCELAMENTO = [
+  'id', 'created_at', 'updated_at', 'unidade_id', 'nome', 'ddi', 'telefone', 'plano', 'motivos', 'detalhamento',
+  'problemas', 'acompanhamento', 'evolucao', 'nota', 'pontos_positivos', 'evitaria_saida', 'solucoes_retencao',
+  'vai_treinar_outro_local', 'proxima_escolha', 'fator_escolha', 'aceita_contato_antes', 'aceita_contato_futuro', 'status',
+].join(', ')
+const COLS_NPS = [
+  'id', 'created_at', 'unidade_id', 'nome', 'whatsapp', 'nota_nps', 'categoria', 'estrelas_estrutura', 'estrelas_equipe',
+  'estrelas_treino', 'pontos_positivos', 'pontos_melhoria', 'tempo_aluno', 'comentario', 'lead_id', 'status',
+  'acao_corretiva', 'prazo',
+].join(', ')
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+
+export type Pedido = { tipo: Tipo; unidades: string[]; unidade: string; inicio: string; fim: string }
+
+// Valida o corpo do pedido; datas em YYYY-MM-DD no horário de Recife.
+export function validarPedido(body: any): { ok: true; pedido: Pedido } | { ok: false; erro: string } {
+  const tipo = (body?.tipo ?? 'todos') as Tipo
+  if (!TIPOS.includes(tipo)) return { ok: false, erro: 'tipo inválido (cancelamento, nps ou todos)' }
+  const unidade = String(body?.unidade ?? 'todas')
+  if (unidade !== 'todas' && !UNIDADES[unidade]) return { ok: false, erro: 'unidade inválida (madalena, boa_viagem, setubal ou todas)' }
+  const re = /^\d{4}-\d{2}-\d{2}$/
+  const inicio = String(body?.periodo_inicio ?? '')
+  const fim = String(body?.periodo_fim ?? '')
+  if (!re.test(inicio) || !re.test(fim)) return { ok: false, erro: 'periodo_inicio e periodo_fim são obrigatórios (YYYY-MM-DD)' }
+  const a = Date.parse(`${inicio}T00:00:00-03:00`)
+  const b = Date.parse(`${fim}T00:00:00-03:00`)
+  if (Number.isNaN(a) || Number.isNaN(b) || b < a) return { ok: false, erro: 'período inválido' }
+  if ((b - a) / 86_400_000 + 1 > MAX_DIAS) return { ok: false, erro: `período máximo de ${MAX_DIAS} dias` }
+  const unidades = unidade === 'todas' ? Object.values(UNIDADES) : [UNIDADES[unidade]]
+  return { ok: true, pedido: { tipo, unidades, unidade, inicio, fim } }
+}
+
+export function autorizado(header: string | null, secret: string | undefined): boolean {
+  return !!secret && safeEqual(header, secret)
+}
+
+async function fetchAll(build: () => any): Promise<any[]> {
+  const out: any[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build().range(from, from + PAGE - 1)
+    if (error) throw error
+    const rows = data || []
+    out.push(...rows)
+    if (rows.length < PAGE) break
+  }
+  return out
+}
+
+const comUnidade = (r: any) => ({ ...r, unidade: NOME_UNIDADE[r.unidade_id] ?? null })
+
+export async function handle(req: Request, deps: { secret?: string; client?: () => any } = {}): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
+  if (!autorizado(req.headers.get('x-evo-token'), deps.secret)) return json({ error: 'unauthorized' }, 401)
+
+  const body = await req.json().catch(() => ({}))
+  const v = validarPedido(body)
+  if (!v.ok) return json({ error: v.erro }, 400)
+  const { tipo, unidades, unidade, inicio, fim } = v.pedido
+
+  try {
+    const supabase = deps.client ? deps.client() : createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const startTs = new Date(`${inicio}T00:00:00-03:00`).toISOString()
+    const endTs = new Date(Date.parse(`${fim}T00:00:00-03:00`) + 86_400_000 - 1).toISOString()
+    const ler = (tabela: string, cols: string) => fetchAll(() =>
+      supabase.from(tabela).select(cols).in('unidade_id', unidades)
+        .gte('created_at', startTs).lte('created_at', endTs)
+        .order('created_at', { ascending: true }).order('id', { ascending: true }))
+
+    const [cancelamentos, nps] = await Promise.all([
+      tipo === 'nps' ? null : ler('cancelamento_solicitacoes', COLS_CANCELAMENTO),
+      tipo === 'cancelamento' ? null : ler('nps_respostas', COLS_NPS),
+    ])
+
+    return json({
+      tipo, unidade, periodo_inicio: inicio, periodo_fim: fim, fuso: 'America/Recife',
+      ...(cancelamentos ? { cancelamentos: cancelamentos.map(comUnidade), total_cancelamentos: cancelamentos.length } : {}),
+      ...(nps ? { nps: nps.map(comUnidade), total_nps: nps.length } : {}),
+      atualizado_em: new Date().toISOString(),
+    })
+  } catch (e) {
+    console.error('evo-os-formularios', e)
+    return json({ error: 'erro interno' }, 500)
+  }
+}
+
+if (import.meta.main) {
+  Deno.serve((req) => handle(req, { secret: Deno.env.get('EVO_OS_FORMULARIOS_TOKEN') }))
+}
