@@ -228,3 +228,4 @@
 - [x] Diagnóstico técnico (IDs das unidades, UUID de Setúbal, consolidado do painel-comercial, qualidade dos dados) e plano.
 - [ ] Implementar endpoint somente leitura de indicadores e cruzamento — aguarda aprovação do plano.
 - [ ] Validar por unidade com dados reais — depois da implementação; sem publicar.
+- [ ] Aplicar ajustes da aprovação (cruzamento com todos os candidatos, histórico individual, 3 classes de matrícula, qualidade com null+motivo, recortes Recife/20h, chave EVO_CHAT_CRM_TOKEN, limites) e validar com SQL independente por unidade.
