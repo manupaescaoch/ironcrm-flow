@@ -223,3 +223,8 @@
 - [x] Página, menu, cálculo, preparar, fechar próprio, lotes por parcela (preview + pacote pendente)
 - [ ] Aplicar banco/função e publicar — aguardando aprovação de Emanuel
 - [x] Fase 3 — indicadores (dev concluída; publicação pendente da homologação final)
+
+## Fase 1 EVO Intelligence — integração CRM → EVO Chat
+- [x] Diagnóstico técnico (IDs das unidades, UUID de Setúbal, consolidado do painel-comercial, qualidade dos dados) e plano.
+- [ ] Implementar endpoint somente leitura de indicadores e cruzamento — aguarda aprovação do plano.
+- [ ] Validar por unidade com dados reais — depois da implementação; sem publicar.
