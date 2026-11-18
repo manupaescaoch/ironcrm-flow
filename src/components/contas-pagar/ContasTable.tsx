@@ -20,6 +20,7 @@ import { CalendarClock, Check, Copy, Eye, Loader2, MoreVertical, Pencil, Trash2 
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { addDaysToDateOnly } from '@/lib/brasilia';
+import { dadosPagamento, textoParaCopiar } from '@/lib/contasPagarCopiar';
 import {
   ContaPagar,
   ContaStatusView,
@@ -65,14 +66,14 @@ export function ContasTable({
   const { toast } = useToast();
 
   const copiarPagamento = async (conta: ContaPagar) => {
-    const value = conta.codigo_pix || conta.linha_digitavel || conta.chave_pix || conta.codigo_barras;
-    if (!value) {
+    const dado = dadosPagamento(conta).find((d) => d.tipo !== 'link_pagamento') ?? dadosPagamento(conta)[0];
+    if (!dado) {
       toast({ title: 'Esta conta não possui dados de pagamento.', variant: 'destructive' });
       return;
     }
     try {
-      await navigator.clipboard.writeText(value);
-      toast({ title: 'Dados de pagamento copiados.' });
+      await navigator.clipboard.writeText(textoParaCopiar(dado.tipo, dado.valor));
+      toast({ title: `${dado.label} copiado.` });
     } catch {
       toast({ title: 'Não foi possível copiar', variant: 'destructive' });
     }

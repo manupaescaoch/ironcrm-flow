@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Copy, Download, ExternalLink, AlertTriangle, FileText, CheckCircle2, Pencil, RotateCcw, Ban, Trash2, Send, RefreshCw } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, AlertTriangle, FileText, CheckCircle2, Pencil, RotateCcw, Ban, Trash2, Send, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useContaEnvios, useContaHistorico } from '@/hooks/useContasPagar';
@@ -12,6 +12,7 @@ import { getContaArquivoUrl, getContaArquivoDownloadUrl } from './uploadHelpers'
 import { nomeDoPath } from './DocumentosFiscaisInput';
 import { documentosDaConta } from './NovaContaModal';
 import { ConferenciaConta } from './ConferenciaConta';
+import { dadosPagamento, textoParaCopiar, type DadoPagamento } from '@/lib/contasPagarCopiar';
 import {
   ContaPagar,
   ContaStatusView,
@@ -82,11 +83,14 @@ export function ContaDetalhesDrawer({
   const { data: envios } = useContaEnvios(open ? conta?.id ?? null : null);
   const [abrindo, setAbrindo] = useState(false);
 
-  const copiar = async (value: string | null, label: string) => {
-    if (!value) return;
+  const [copiado, setCopiado] = useState<string | null>(null);
+
+  const copiar = async (d: DadoPagamento) => {
     try {
-      await navigator.clipboard.writeText(value);
-      toast({ title: `${label} copiado.` });
+      await navigator.clipboard.writeText(textoParaCopiar(d.tipo, d.valor));
+      setCopiado(d.tipo);
+      setTimeout(() => setCopiado((atual) => (atual === d.tipo ? null : atual)), 2000);
+      toast({ title: `${d.label} copiado.` });
     } catch {
       toast({ title: 'Não foi possível copiar', variant: 'destructive' });
     }
@@ -109,6 +113,7 @@ export function ContaDetalhesDrawer({
 
   if (!conta) return null;
   const docsFiscais = documentosDaConta(conta);
+  const pagamentos = dadosPagamento(conta);
 
   const linhaArquivo = (path: string) => (
     <div key={path} className="flex items-center gap-2 text-sm">
@@ -153,53 +158,46 @@ export function ContaDetalhesDrawer({
 
             <div className="space-y-2">
               <h4 className="text-sm font-semibold">Dados de pagamento</h4>
-              {conta.chave_pix && (
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="truncate">{conta.chave_pix}</span>
-                  <Button size="sm" variant="outline" onClick={() => copiar(conta.chave_pix, 'Chave Pix')}>
-                    <Copy className="w-3.5 h-3.5 mr-1" /> Chave Pix
-                  </Button>
-                </div>
+              {pagamentos.length ? (
+                pagamentos.map((d) => (
+                  <div key={d.tipo} className="rounded-md border bg-muted/30 p-2 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">{d.label}</span>
+                      <div className="flex gap-1">
+                        {d.tipo === 'link_pagamento' && (
+                          <Button size="sm" variant="ghost" asChild>
+                            <a href={d.valor} target="_blank" rel="noreferrer">
+                              <ExternalLink className="w-3.5 h-3.5 mr-1" /> Abrir
+                            </a>
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant={copiado === d.tipo ? 'secondary' : 'default'}
+                          onClick={() => copiar(d)}
+                          aria-label={`Copiar ${d.label}`}
+                        >
+                          {copiado === d.tipo ? (
+                            <><Check className="w-3.5 h-3.5 mr-1" /> Copiado</>
+                          ) : (
+                            <><Copy className="w-3.5 h-3.5 mr-1" /> Copiar</>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copiar(d)}
+                      title="Clique para copiar"
+                      className="w-full text-left font-mono text-xs break-all rounded px-1 py-0.5 hover:bg-muted cursor-copy"
+                    >
+                      {d.valor}
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">Nenhum dado de pagamento informado.</p>
               )}
-              {conta.codigo_pix && (
-                <div className="space-y-1">
-                  <p className="font-mono text-[11px] break-all text-muted-foreground">{conta.codigo_pix}</p>
-                  <Button size="sm" variant="outline" onClick={() => copiar(conta.codigo_pix, 'Código Pix')}>
-                    <Copy className="w-3.5 h-3.5 mr-1" /> Copiar código Pix
-                  </Button>
-                </div>
-              )}
-              {conta.linha_digitavel && (
-                <div className="space-y-1">
-                  <p className="font-mono text-[11px] break-all text-muted-foreground">{conta.linha_digitavel}</p>
-                  <Button size="sm" variant="outline" onClick={() => copiar(conta.linha_digitavel, 'Linha digitável')}>
-                    <Copy className="w-3.5 h-3.5 mr-1" /> Copiar linha digitável
-                  </Button>
-                </div>
-              )}
-              {conta.codigo_barras && <Linha label="Código de barras" value={conta.codigo_barras} />}
-              {conta.link_pagamento && (
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <a
-                    href={conta.link_pagamento}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate underline text-primary"
-                  >
-                    {conta.link_pagamento}
-                  </a>
-                  <Button size="sm" variant="outline" onClick={() => copiar(conta.link_pagamento, 'Link')}>
-                    <Copy className="w-3.5 h-3.5 mr-1" /> Link
-                  </Button>
-                </div>
-              )}
-              {!conta.chave_pix &&
-                !conta.codigo_pix &&
-                !conta.linha_digitavel &&
-                !conta.codigo_barras &&
-                !conta.link_pagamento && (
-                  <p className="text-sm text-muted-foreground">Nenhum dado de pagamento informado.</p>
-                )}
             </div>
 
             <Separator />
