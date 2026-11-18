@@ -226,6 +226,7 @@
 
 ## Fase 1 EVO Intelligence — integração CRM → EVO Chat
 - [x] Diagnóstico técnico (IDs das unidades, UUID de Setúbal, consolidado do painel-comercial, qualidade dos dados) e plano.
-- [ ] Implementar endpoint somente leitura de indicadores e cruzamento — aguarda aprovação do plano.
-- [ ] Validar por unidade com dados reais — depois da implementação; sem publicar.
-- [ ] Aplicar ajustes da aprovação (cruzamento com todos os candidatos, histórico individual, 3 classes de matrícula, qualidade com null+motivo, recortes Recife/20h, chave EVO_CHAT_CRM_TOKEN, limites) e validar com SQL independente por unidade.
+- [x] Implementar endpoint somente leitura de indicadores e cruzamento (aprovado; implantado só evochat-crm-indicadores).
+- [x] Validar por unidade com dados reais (0 divergências vs SQL independente, out/nov, 3 unidades); sem publicar.
+- [x] Aplicar ajustes da aprovação (cruzamento com todos os candidatos, histórico individual, 3 classes de matrícula, qualidade com null+motivo, recortes Recife/20h, chave EVO_CHAT_CRM_TOKEN, limites) e validar com SQL independente por unidade.
+- [ ] Chamada real com EVO_CHAT_CRM_TOKEN — depende de configurar a mesma chave no EVO Chat.
