@@ -246,6 +246,8 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
 
 
 
+  // Chamadas como função (não como <Componente />): um tipo novo a cada render desmontava
+  // o menu inteiro e relia os avisos sempre que a página mudava qualquer filtro.
   const SidebarContent = () => (
     <>
       <div className="px-4 py-4 border-b border-sidebar-border/60">
@@ -327,13 +329,13 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       <nav className="flex-1 px-2 py-2 space-y-0.5 overflow-y-auto">
         {navItems.map((item) => (
           <div key={item.href}>
-            {gerencialVisible.length > 0 && gerencialAnchor === item.href && <GerencialGroup />}
+            {gerencialVisible.length > 0 && gerencialAnchor === item.href && GerencialGroup()}
             {(item as any).isGroup
-              ? financeiroVisible.length > 0 && <FinanceiroGroup />
+              ? financeiroVisible.length > 0 && FinanceiroGroup()
               : renderNavItem(item)}
           </div>
         ))}
-        {gerencialVisible.length > 0 && !gerencialAnchor && <GerencialGroup />}
+        {gerencialVisible.length > 0 && !gerencialAnchor && GerencialGroup()}
       </nav>
 
 
@@ -387,7 +389,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0 bg-sidebar border-sidebar-border">
               <div className="flex flex-col h-full">
-                <SidebarContent />
+                {SidebarContent()}
               </div>
             </SheetContent>
           </Sheet>
@@ -412,7 +414,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       {/* Desktop Sidebar */}
       {!isMobile && (
         <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col sticky top-0 h-screen">
-          <SidebarContent />
+          {SidebarContent()}
         </aside>
       )}
 

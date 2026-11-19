@@ -16,7 +16,18 @@ interface UseDashboardEventosReturn {
   experimentaisSemana: EventoItem[];
   experimentaisDetalhados: EventoItem[];
   loading: boolean;
-  fetchEventos: (startDate: Date, endDate: Date) => Promise<void>;
+  fetchEventos: (startDate: Date, endDate: Date) => Promise<RetratoEventos | undefined>;
+  /** Mostra um retrato já calculado por esta mesma função (cache local). */
+  restaurar: (r: RetratoEventos) => void;
+}
+
+export interface RetratoEventos {
+  eventosHoje: EventoItem[];
+  confirmacoesAmanha: EventoItem[];
+  pendenciasHoje: EventoItem[];
+  pendenciasAmanha: EventoItem[];
+  experimentaisSemana: EventoItem[];
+  experimentaisDetalhados: EventoItem[];
 }
 
 export function useDashboardEventos(): UseDashboardEventosReturn {
@@ -108,16 +119,36 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
 
       // Leitura antiga não sobrescreve uma mais nova.
       if (!gate.isLatest(token)) return;
-      setEventosHoje(todayItems.sort(sortEventosByTime));
-      setConfirmacoesAmanha(tomorrowItems.sort(sortEventosByTime));
-      setPendenciasHoje(pendenciasHojeItems.sort(sortEventosByTime));
-      setPendenciasAmanha(pendenciasAmanhaItems.sort(sortEventosByTime));
-      setExperimentaisSemana(weekItems);
-      setExperimentaisDetalhados(detailedItems);
+      const retrato: RetratoEventos = {
+        eventosHoje: todayItems.sort(sortEventosByTime),
+        confirmacoesAmanha: tomorrowItems.sort(sortEventosByTime),
+        pendenciasHoje: pendenciasHojeItems.sort(sortEventosByTime),
+        pendenciasAmanha: pendenciasAmanhaItems.sort(sortEventosByTime),
+        experimentaisSemana: weekItems,
+        experimentaisDetalhados: detailedItems,
+      };
+      setEventosHoje(retrato.eventosHoje);
+      setConfirmacoesAmanha(retrato.confirmacoesAmanha);
+      setPendenciasHoje(retrato.pendenciasHoje);
+      setPendenciasAmanha(retrato.pendenciasAmanha);
+      setExperimentaisSemana(retrato.experimentaisSemana);
+      setExperimentaisDetalhados(retrato.experimentaisDetalhados);
+      return retrato;
     } finally {
       if (gate.isLatest(token)) setLoading(false);
     }
   }, [unidadeAtual, gate]);
+
+  const restaurar = useCallback((r: RetratoEventos) => {
+    // Uma leitura antiga em andamento não deve sobrescrever o retrato restaurado.
+    gate.begin();
+    setEventosHoje(r.eventosHoje);
+    setConfirmacoesAmanha(r.confirmacoesAmanha);
+    setPendenciasHoje(r.pendenciasHoje);
+    setPendenciasAmanha(r.pendenciasAmanha);
+    setExperimentaisSemana(r.experimentaisSemana);
+    setExperimentaisDetalhados(r.experimentaisDetalhados);
+  }, [gate]);
 
   // Realtime subscription for interacoes and leads tables
   useEffect(() => {
@@ -160,5 +191,6 @@ export function useDashboardEventos(): UseDashboardEventosReturn {
     experimentaisDetalhados,
     loading,
     fetchEventos,
+    restaurar,
   };
 }

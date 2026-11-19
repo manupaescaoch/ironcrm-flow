@@ -16,12 +16,16 @@ import { MetaVsRealizadoCard } from '@/components/dashboard/MetaVsRealizadoCard'
 import { ExperimentaisDetailSection } from '@/components/dashboard/ExperimentaisDetailSection';
 import { MatriculasDetailSection } from '@/components/dashboard/MatriculasDetailSection';
 import { SyncIndicator } from '@/components/dashboard/SyncIndicator';
+import { StatusAtualizacao } from '@/components/dashboard/StatusAtualizacao';
+import { useCacheLocal } from '@/hooks/useCacheLocal';
+import { invalidarCacheLocal } from '@/lib/cacheConsultas';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { startOfDay, subDays, endOfDay } from 'date-fns';
 
 export default function Dashboard() {
   const { user, isAdmin } = useAuth();
   const { unidadeAtual, loading: unidadeLoading } = useUnidade();
+  const cacheLigado = useCacheLocal('dashboard');
 
   // Date filter state
   const [periodType, setPeriodType] = useState<'all' | 'last7days' | 'currentMonth' | 'lastMonth' | 'custom'>('all');
@@ -53,7 +57,9 @@ export default function Dashboard() {
     loading,
     refetchAll,
     refetchEventos,
-  } = useDashboardData(startDate, endDate);
+    estadoAtualizacao,
+    atualizarAgora,
+  } = useDashboardData(startDate, endDate, { cacheModulo: 'dashboard', cacheLigado: cacheLigado });
 
   const handleReagendar = useCallback((item: EventoItem) => {
     setSelectedItem(item);
@@ -87,12 +93,13 @@ export default function Dashboard() {
       if (error) throw error;
 
       toast.success('Experimental removida com sucesso!');
+      if (unidadeAtual) invalidarCacheLocal('dashboard', unidadeAtual.id);
       refetchAll(startDate, endDate);
     } catch (error) {
       console.error('Erro ao remover experimental:', error);
       toast.error('Erro ao remover experimental');
     }
-  }, [refetchAll, startDate, endDate]);
+  }, [refetchAll, startDate, endDate, unidadeAtual]);
 
   const handleDeleteMatricula = useCallback(async (interacaoId: string) => {
     try {
@@ -104,12 +111,13 @@ export default function Dashboard() {
       if (error) throw error;
 
       toast.success('Matrícula removida com sucesso!');
+      if (unidadeAtual) invalidarCacheLocal('dashboard', unidadeAtual.id);
       refetchAll(startDate, endDate);
     } catch (error) {
       console.error('Erro ao remover matrícula:', error);
       toast.error('Erro ao remover matrícula');
     }
-  }, [refetchAll, startDate, endDate]);
+  }, [refetchAll, startDate, endDate, unidadeAtual]);
 
   return (
     <Layout>
@@ -137,7 +145,11 @@ export default function Dashboard() {
             onEndDateChange={setEndDate}
             onPeriodTypeChange={setPeriodType}
           />
-          <SyncIndicator lastSyncTime={lastSyncTime ?? undefined} className="ml-4 shrink-0" />
+          {estadoAtualizacao ? (
+            <StatusAtualizacao estado={estadoAtualizacao} onAtualizar={atualizarAgora} className="ml-4 shrink-0" />
+          ) : (
+            <SyncIndicator lastSyncTime={lastSyncTime ?? undefined} className="ml-4 shrink-0" />
+          )}
         </div>
 
         <p className="text-sm text-muted-foreground mb-4">
@@ -159,6 +171,7 @@ export default function Dashboard() {
             onAlunosAtivosChange={() => setAlunosAtivosRefreshKey(k => k + 1)}
             showMatriculasSection={showMatriculasSection}
             onMatriculasClick={handleMatriculasCardClick}
+            semDados={estadoAtualizacao?.fase === 'carregando' || (estadoAtualizacao?.fase === 'falhou' && !estadoAtualizacao.dadosDe)}
           />
         </div>
 

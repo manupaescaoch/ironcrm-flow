@@ -37,3 +37,22 @@ describe('Complete frontend totals', () => {
     expect(new Set(result.data?.map(r => r.id)).size).toBe(1000);
   });
 });
+describe('Parallel pages after the total is known', () => {
+  test('pages after the first run at most 4 at a time and keep id order', async () => {
+    let ativas = 0, pico = 0;
+    const source = Array.from({ length: 4321 }, (_, id) => ({ id }));
+    const result = await fetchAllRows(async (from, to) => {
+      ativas++; pico = Math.max(pico, ativas);
+      await new Promise(r => setTimeout(r, 5));
+      ativas--;
+      return { data: source.slice(from, to + 1), error: null, count: source.length };
+    });
+    expect(pico).toBeLessThanOrEqual(4);
+    expect(result.data?.map(r => r.id)).toEqual(source.map(r => r.id));
+  });
+  test('a short middle page is never accepted as complete', async () => {
+    const result = await fetchAllRows(async (from) => ({ data: Array.from({ length: from === 500 ? 10 : 500 }, (_, id) => ({ id: from + id })), error: null, count: 1500 }));
+    expect(result.data).toBeNull();
+    expect(result.error).toBeTruthy();
+  });
+});

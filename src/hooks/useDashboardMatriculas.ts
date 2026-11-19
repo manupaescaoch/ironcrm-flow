@@ -9,7 +9,9 @@ import { format } from 'date-fns';
 interface UseDashboardMatriculasReturn {
   matriculasDetalhadas: MatriculaItem[];
   loading: boolean;
-  fetchMatriculas: (startDate: Date, endDate: Date) => Promise<void>;
+  fetchMatriculas: (startDate: Date, endDate: Date) => Promise<MatriculaItem[] | undefined>;
+  /** Mostra um retrato já calculado por esta mesma função (cache local). */
+  restaurar: (itens: MatriculaItem[]) => void;
 }
 
 export function useDashboardMatriculas(): UseDashboardMatriculasReturn {
@@ -44,7 +46,7 @@ export function useDashboardMatriculas(): UseDashboardMatriculasReturn {
 
       if (!matriculasData || matriculasData.length === 0) {
         setMatriculasDetalhadas([]);
-        return;
+        return [];
       }
 
       const matriculaItems: MatriculaItem[] = [];
@@ -108,14 +110,18 @@ export function useDashboardMatriculas(): UseDashboardMatriculasReturn {
       });
 
       setMatriculasDetalhadas(matriculaItems);
+      return matriculaItems;
     } finally {
       setLoading(false);
     }
   }, [unidadeAtual]);
 
+  const restaurar = useCallback((itens: MatriculaItem[]) => setMatriculasDetalhadas(itens), []);
+
   return {
     matriculasDetalhadas,
     loading,
     fetchMatriculas,
+    restaurar,
   };
 }

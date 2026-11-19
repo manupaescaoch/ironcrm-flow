@@ -112,7 +112,9 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user, isAdmin, userRole]);
+    // Depende só do id: renovar o login não deve reler as unidades.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isAdmin, userRole]);
 
   useEffect(() => {
     // Só executa após auth terminar E userRole estar definido

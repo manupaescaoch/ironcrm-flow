@@ -14,6 +14,8 @@ interface DashboardKPIGridProps {
   onAlunosAtivosChange?: () => void;
   showMatriculasSection: boolean;
   onMatriculasClick: () => void;
+  /** Ainda sem nenhum número lido: mostra "—" em vez de 0 (só usado com o cache local ligado). */
+  semDados?: boolean;
 }
 
 export const DashboardKPIGrid = memo(function DashboardKPIGrid({
@@ -24,7 +26,9 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
   onAlunosAtivosChange,
   showMatriculasSection,
   onMatriculasClick,
+  semDados = false,
 }: DashboardKPIGridProps) {
+  const v = (valor: string | number) => (semDados ? '—' : valor);
 
   const taxaConversao = stats.total > 0
     ? Math.round((periodStats.matriculasPeriodo / stats.total) * 100)
@@ -57,7 +61,7 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
         <KPICard
           variant="dashboard"
           title="Total de Leads"
-          value={stats.total}
+          value={v(stats.total)}
           icon={Users}
           iconColor="text-blue-500"
           valueColor="text-foreground"
@@ -67,7 +71,7 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
         <KPICard
           variant="dashboard"
           title="Experimentais Agendadas"
-          value={periodStats.experimentaisPeriodo}
+          value={v(periodStats.experimentaisPeriodo)}
           icon={CalendarCheck}
           iconColor="text-sky-500"
           valueColor="text-sky-600"
@@ -77,7 +81,7 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
         <KPICard
           variant="dashboard"
           title="Compareceram"
-          value={periodStats.comparecimentosPeriodo}
+          value={v(periodStats.comparecimentosPeriodo)}
           icon={CheckCircle2}
           iconColor="text-emerald-500"
           valueColor="text-emerald-600"
@@ -87,7 +91,7 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
         <KPICard
           variant="dashboard"
           title="Matrículas"
-          value={periodStats.matriculasPeriodo}
+          value={v(periodStats.matriculasPeriodo)}
           icon={Award}
           iconColor="text-amber-500"
           valueColor="text-amber-600"
@@ -100,7 +104,7 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
         <KPICard
           variant="dashboard"
           title="Conversão Geral"
-          value={`${taxaConversao}%`}
+          value={v(`${taxaConversao}%`)}
           icon={Filter}
           iconColor="text-pink-500"
           valueColor="text-pink-600"
@@ -115,35 +119,38 @@ export const DashboardKPIGrid = memo(function DashboardKPIGrid({
           <KPICard
             variant="dashboard"
             title="Lead vira Experimental"
-            value={`${leadToExperimentalPct}%`}
+            value={v(`${leadToExperimentalPct}%`)}
             icon={TrendingUp}
             iconColor="text-indigo-500"
             valueColor="text-indigo-600"
-            subtitle={`${periodStats.experimentaisPeriodo} de ${stats.total} leads`}
+            subtitle={semDados ? 'Carregando…' : `${periodStats.experimentaisPeriodo} de ${stats.total} leads`}
           />
           <KPICard
             variant="dashboard"
             title="Comparecimento"
-            value={`${comparecimentoPct}%`}
+            value={v(`${comparecimentoPct}%`)}
             icon={Percent}
             iconColor="text-teal-500"
             valueColor="text-teal-600"
-            subtitle={`${periodStats.comparecimentosPeriodo} de ${periodStats.experimentaisPeriodo} agendadas`}
+            subtitle={semDados ? 'Carregando…' : `${periodStats.comparecimentosPeriodo} de ${periodStats.experimentaisPeriodo} agendadas`}
           />
           <KPICard
             variant="dashboard"
             title="Experimental vira Matrícula"
-            value={`${experimentalToMatriculaPct}%`}
+            value={v(`${experimentalToMatriculaPct}%`)}
             icon={Award}
             iconColor="text-amber-500"
             valueColor="text-amber-600"
-            subtitle={`${periodStats.matriculasPeriodo} de ${periodStats.experimentaisPeriodo} experimentais`}
+            subtitle={semDados ? 'Carregando…' : `${periodStats.matriculasPeriodo} de ${periodStats.experimentaisPeriodo} experimentais`}
           />
         </div>
       </div>
 
       {/* Linha 2 — Funil Comercial + Diagnóstico da Semana */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+      <div
+        className={semDados ? 'grid grid-cols-1 lg:grid-cols-2 gap-2 opacity-40 pointer-events-none' : 'grid grid-cols-1 lg:grid-cols-2 gap-2'}
+        aria-busy={semDados || undefined}
+      >
         <FunilComercialCard
           leads={stats.total}
           agendamentos={periodStats.experimentaisPeriodo}

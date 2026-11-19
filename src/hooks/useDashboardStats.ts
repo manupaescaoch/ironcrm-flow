@@ -10,9 +10,11 @@ interface UseDashboardStatsReturn {
   periodStats: PeriodStats;
   experimentaisSemanaCount: number;
   loading: boolean;
-  fetchStats: (startDate?: Date, endDate?: Date) => Promise<void>;
-  fetchPeriodStats: (startDate: Date, endDate: Date) => Promise<void>;
-  fetchWeeklyStats: () => Promise<void>;
+  fetchStats: (startDate?: Date, endDate?: Date) => Promise<Stats | undefined>;
+  fetchPeriodStats: (startDate: Date, endDate: Date) => Promise<PeriodStats | undefined>;
+  fetchWeeklyStats: () => Promise<number | undefined>;
+  /** Mostra um retrato já calculado por estas mesmas funções (cache local). */
+  restaurar: (r: { stats: Stats; periodStats: PeriodStats; experimentaisSemanaCount: number }) => void;
 }
 
 export function useDashboardStats(): UseDashboardStatsReturn {
@@ -61,11 +63,13 @@ export function useDashboardStats(): UseDashboardStatsReturn {
       const queryError = totalResult.error ?? novosResult.error ?? aulasResult.error;
       if (queryError) throw queryError;
 
-      setStats({
+      const novo: Stats = {
         total: totalResult.count ?? 0,
         novos: novosResult.count ?? 0,
         aulasAgendadas: aulasResult.count ?? 0,
-      });
+      };
+      setStats(novo);
+      return novo;
     } finally {
       setLoading(false);
     }
@@ -148,14 +152,16 @@ export function useDashboardStats(): UseDashboardStatsReturn {
       ? valores.reduce((a, b) => a + b, 0) / valores.length
       : 0;
 
-    setPeriodStats({
+    const novo: PeriodStats = {
       experimentaisPeriodo: leadsUnicosExperimentais.size,
       comparecimentosPeriodo: leadsUnicosComparecimentos.size,
       matriculasPeriodo: leadsUnicosMatriculados.size,
       conversaoMesmoDia: leadsConversaoMesmoDia.size,
       ticketMedioMes,
       matriculasMes: valores.length,
-    });
+    };
+    setPeriodStats(novo);
+    return novo;
   }, [unidadeAtual]);
 
   const fetchWeeklyStats = useCallback(async () => {
@@ -177,7 +183,14 @@ export function useDashboardStats(): UseDashboardStatsReturn {
 
     const leadsUnicosSemana = new Set(weeklyExperimentaisData?.map(e => e.lead_id) || []);
     setExperimentaisSemanaCount(leadsUnicosSemana.size);
+    return leadsUnicosSemana.size;
   }, [unidadeAtual]);
+
+  const restaurar = useCallback((r: { stats: Stats; periodStats: PeriodStats; experimentaisSemanaCount: number }) => {
+    setStats(r.stats);
+    setPeriodStats(r.periodStats);
+    setExperimentaisSemanaCount(r.experimentaisSemanaCount);
+  }, []);
 
   return {
     stats,
@@ -187,5 +200,6 @@ export function useDashboardStats(): UseDashboardStatsReturn {
     fetchStats,
     fetchPeriodStats,
     fetchWeeklyStats,
+    restaurar,
   };
 }

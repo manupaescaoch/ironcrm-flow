@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnidadeProvider } from "@/contexts/UnidadeContext";
+import { LimparCacheAoTrocarUsuario } from "@/components/cache/LimparCacheAoTrocarUsuario";
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
 
@@ -504,6 +505,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <LimparCacheAoTrocarUsuario />
           <UnidadeProvider>
             <AppRoutes />
           </UnidadeProvider>

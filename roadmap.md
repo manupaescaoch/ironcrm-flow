@@ -230,3 +230,12 @@
 - [x] Validar por unidade com dados reais (0 divergências vs SQL independente, out/nov, 3 unidades); sem publicar.
 - [x] Aplicar ajustes da aprovação (cruzamento com todos os candidatos, histórico individual, 3 classes de matrícula, qualidade com null+motivo, recortes Recife/20h, chave EVO_CHAT_CRM_TOKEN, limites) e validar com SQL independente por unidade.
 - [ ] Chamada real com EVO_CHAT_CRM_TOKEN — depende de configurar a mesma chave no EVO Chat.
+
+## Carregamento rápido (cache local) — pedido 19/11
+- [x] Auditar fontes: telas leem só o banco do CRM; EVO Chat e EVO OS enviam dados (sem leitura externa nem sincronização periódica a migrar); ABC EVO não existe no projeto.
+- [x] Cache local por usuário/unidade/período no Painel, com chave liga/desliga no servidor, aviso de atualização, "Atualizar agora" limitado e último retrato em falhas.
+- [x] Menos leituras repetidas (menu lateral, avisos, login, unidades) e páginas longas lidas em paralelo.
+- [x] Paridade dos números com cache ligado x desligado (3 unidades x 4 períodos) e medição antes/depois.
+- [ ] Lista "Visão do período" com Todo Período desenha milhares de linhas (~2 s na Madalena) — paginar a lista depende de aprovação, muda o jeito de ver.
+- [ ] Levar o cache para outras telas (Operação, CRM, Executivo) — só depois de aprovar o Painel; Operação exige cuidado com FU.
+- [ ] Publicar — aguardando aprovação.

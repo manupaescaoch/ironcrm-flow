@@ -22,8 +22,9 @@ export function useTaskNotifications() {
   const [loading, setLoading] = useState(true);
 
   // Fetch notifications
+  const userId = user?.id;
   const fetchNotifications = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setNotifications([]);
       setUnreadCount(0);
       setLoading(false);
@@ -34,7 +35,7 @@ export function useTaskNotifications() {
       const { data, error } = await supabase
         .from('task_notifications')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50);
 
@@ -51,7 +52,8 @@ export function useTaskNotifications() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+    // Depende só do id: renovar o login não deve reler os avisos.
+  }, [userId]);
 
   // Mark notification as read
   const markAsRead = useCallback(async (notificationId: string) => {
@@ -108,7 +110,7 @@ export function useTaskNotifications() {
 
   // Realtime subscription
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     const channel = supabase
       .channel('task_notifications_realtime')
@@ -118,7 +120,7 @@ export function useTaskNotifications() {
           event: 'INSERT',
           schema: 'public',
           table: 'task_notifications',
-          filter: `user_id=eq.${user.id}`
+          filter: `user_id=eq.${userId}`
         },
         (payload) => {
           const newNotification = payload.new as TaskNotification;
@@ -134,7 +136,7 @@ export function useTaskNotifications() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, queryClient]);
+  }, [userId, queryClient]);
 
   return {
     notifications,

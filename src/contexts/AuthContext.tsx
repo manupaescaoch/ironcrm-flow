@@ -1,5 +1,5 @@
 import type React from 'react';
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -54,14 +54,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data?.paginas ?? null;
   };
 
-  const carregarAcesso = (userId: string) =>
-    Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([role, paginas]) => {
+  // O login dispara getSession e onAuthStateChange quase juntos; leituras simultâneas do mesmo
+  // usuário reaproveitam a mesma consulta (uma nova só começa depois que a anterior termina).
+  const acessoEmCurso = useRef<{ userId: string; p: Promise<void> } | null>(null);
+  const senhaEmCurso = useRef<{ userId: string; p: Promise<void> } | null>(null);
+
+  const carregarAcesso = (userId: string) => {
+    if (acessoEmCurso.current?.userId === userId) return acessoEmCurso.current.p;
+    const p = Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([role, paginas]) => {
       setUserRole(role);
       setPaginasPermitidas(paginas);
       setLoading(false);
+    }).finally(() => {
+      if (acessoEmCurso.current?.p === p) acessoEmCurso.current = null;
     });
+    acessoEmCurso.current = { userId, p };
+    return p;
+  };
 
-  const fetchMustChangePassword = async (userId: string) => {
+  const fetchMustChangePassword = (userId: string) => {
+    if (senhaEmCurso.current?.userId === userId) return senhaEmCurso.current.p;
+    const p = lerMustChangePassword(userId).finally(() => {
+      if (senhaEmCurso.current?.p === p) senhaEmCurso.current = null;
+    });
+    senhaEmCurso.current = { userId, p };
+    return p;
+  };
+
+  const lerMustChangePassword = async (userId: string) => {
     try {
       const { data } = await supabase
         .from('user_profiles')

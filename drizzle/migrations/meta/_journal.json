@@ -393,6 +393,13 @@
       "when": 1794504820902,
       "tag": "0055_user_paginas_permitidas",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795090247606,
+      "tag": "0056_cache_local_modulos",
+      "breakpoints": true
     }
   ]
 }
