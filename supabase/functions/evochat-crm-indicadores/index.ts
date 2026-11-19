@@ -10,6 +10,7 @@ import { PeriodoInvalido, resolverPeriodo, addDays, type Periodo } from './perio
 import { canonicalPhone } from './telefone.ts';
 import { CHAVES, UNIDADES, type UnidadeChave } from './unidades.ts';
 import { permitir } from './limites.ts';
+import { comRegistro } from './registro.ts';
 import type { AttendanceEvidence } from '../_shared/comercialRegras.ts';
 
 const headers = { ...sdkCors, 'Access-Control-Allow-Headers': `${sdkCors['Access-Control-Allow-Headers']}, x-evo-token`, 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -219,5 +220,5 @@ function limitacoes(p: Periodo) {
 
 if (import.meta.main) {
   const url = Deno.env.get('SUPABASE_URL'); const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  Deno.serve((req: Request) => url && key ? handle(req, createClient(url, key, { auth: { persistSession: false } })) : json({ error: 'nao_foi_possivel_consultar' }, 500));
+  Deno.serve((req: Request) => { if (!url || !key) return json({ error: 'nao_foi_possivel_consultar' }, 500); const admin = createClient(url, key, { auth: { persistSession: false } }); return comRegistro(req, admin, (r) => handle(r, admin)); });
 }

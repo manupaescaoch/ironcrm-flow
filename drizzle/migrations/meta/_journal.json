@@ -400,6 +400,20 @@
       "when": 1795090247606,
       "tag": "0056_cache_local_modulos",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795111554156,
+      "tag": "0057_integracao_requisicoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795111672822,
+      "tag": "0058_integracao_requisicoes_somente_leitura",
+      "breakpoints": true
     }
   ]
 }

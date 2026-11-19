@@ -239,3 +239,9 @@
 - [ ] Lista "Visão do período" com Todo Período desenha milhares de linhas (~2 s na Madalena) — paginar a lista depende de aprovação, muda o jeito de ver.
 - [ ] Levar o cache para outras telas (Operação, CRM, Executivo) — só depois de aprovar o Painel; Operação exige cuidado com FU.
 - [ ] Publicar — aguardando aprovação.
+
+## Registro das chamadas do EVO Chat (pedido 19/11)
+- [x] Tabela única de registros das integrações (admin lê, servidor grava, sem chaves), limpeza diária de 90 dias.
+- [x] Registrar cada chamada da evochat-crm-indicadores sem mudar autenticação nem respostas; implantar só essa função.
+- [x] Testes reais: sem chave, chave errada, indicadores e cruzamento registrados no banco.
+

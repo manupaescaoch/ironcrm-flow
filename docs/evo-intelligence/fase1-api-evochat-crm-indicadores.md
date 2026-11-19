@@ -380,3 +380,8 @@ Também conferido:
 - **Implantada:** somente a função nova `evochat-crm-indicadores`. Nada foi publicado no site.
 - **Não alterado:** telas, banco, automações, FU, WhatsApp, Telegram e as três funções existentes.
 - **Pendente:** configurar no EVO Chat a mesma chave `EVO_CHAT_CRM_TOKEN` criada no CRM. Uma chamada real com essa chave ainda não foi feita, porque o valor da chave não é visível.
+
+## Registro das chamadas (19/11/2026)
+
+Cada chamada fica registrada na tabela `integracao_requisicoes` (integração `evochat-crm-indicadores`): horário, identificador único, se o cabeçalho `x-evo-token` veio (nunca o valor), resultado da autenticação (`autorizada`, `recusada`, `nao_configurada`, `nao_avaliada`), modo (`indicadores`, `cruzamento`, `outro` ou vazio), código HTTP, motivo (`sem_chave`, `chave_incorreta`, `acesso_nao_configurado`, `metodo_nao_permitido`, `limite_excedido`, `json_invalido`, `parametros_invalidos`, `periodo_invalido`, `erro_interno`, `preflight`) e tempo de processamento em ms.
+Só administradores leem; só o servidor grava; registros com mais de 90 dias são apagados todo dia às 03h15 de Recife. A gravação acontece depois da resposta: falhar ao gravar não muda a resposta nem a autenticação.

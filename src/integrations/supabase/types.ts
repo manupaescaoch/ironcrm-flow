@@ -3778,6 +3778,51 @@ export type Database = {
           },
         ]
       }
+      integracao_requisicoes: {
+        Row: {
+          autenticacao: string
+          created_at: string
+          duracao_ms: number
+          id: number
+          integracao: string
+          metodo: string
+          modo: string | null
+          motivo: string | null
+          recebida_em: string
+          requisicao_id: string
+          status_http: number
+          token_presente: boolean
+        }
+        Insert: {
+          autenticacao: string
+          created_at?: string
+          duracao_ms: number
+          id?: never
+          integracao: string
+          metodo: string
+          modo?: string | null
+          motivo?: string | null
+          recebida_em: string
+          requisicao_id: string
+          status_http: number
+          token_presente: boolean
+        }
+        Update: {
+          autenticacao?: string
+          created_at?: string
+          duracao_ms?: number
+          id?: never
+          integracao?: string
+          metodo?: string
+          modo?: string | null
+          motivo?: string | null
+          recebida_em?: string
+          requisicao_id?: string
+          status_http?: number
+          token_presente?: boolean
+        }
+        Relationships: []
+      }
       integracoes: {
         Row: {
           active: boolean
