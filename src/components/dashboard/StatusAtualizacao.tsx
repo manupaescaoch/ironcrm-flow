@@ -37,7 +37,7 @@ export const StatusAtualizacao = memo(function StatusAtualizacao({ estado, onAtu
 
   const atualizar = () => {
     const r = limitador.tentar();
-    if (!r.ok) {
+    if ('esperaMs' in r) {
       toast.info(`Acabou de atualizar. Tente de novo em ${Math.ceil(r.esperaMs / 1000)}s.`);
       return;
     }
