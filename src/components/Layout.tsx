@@ -34,7 +34,10 @@ import {
   Wallet,
   Briefcase,
   ChevronDown,
-  HandCoins
+  HandCoins,
+  Loader2,
+  AlertTriangle,
+  RefreshCw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getUnidadeSigla } from '@/lib/unidadeSigla';
@@ -95,7 +98,7 @@ const gerencialItems = [
 
 export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ children }, ref) {
   const { signOut, user, userRole, paginasPermitidas } = useAuth();
-  const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading } = useUnidade();
+  const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading, erro: unidadeErro, tentarNovamente: tentarUnidadesNovamente } = useUnidade();
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -280,6 +283,27 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
           <NotificationBell className="text-sidebar-foreground hover:bg-sidebar-accent/50" />
         </div>
       </div>
+
+      {/* Unidades ainda em validação ou com falha: nunca mostra uma lista parcial */}
+      {unidadeLoading && !unidadeAtual && (
+        <div className="px-3 py-3 border-b border-sidebar-border/60" role="status">
+          <div className="flex items-center gap-2 px-1 text-[12px] text-muted-foreground">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>Validando permissões…</span>
+          </div>
+        </div>
+      )}
+      {unidadeErro && !unidadeLoading && (
+        <div className="px-3 py-3 border-b border-sidebar-border/60" role="alert">
+          <div className="flex items-start gap-2 px-1 text-[12px] text-sidebar-foreground">
+            <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-destructive" />
+            <span>Não foi possível carregar as unidades.</span>
+          </div>
+          <Button size="sm" variant="outline" className="mt-2 w-full h-8" onClick={tentarUnidadesNovamente}>
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Tentar novamente
+          </Button>
+        </div>
+      )}
 
       {/* Unit Selector - Compact dropdown */}
       {hasMultipleUnidades && unidadeAtual && (

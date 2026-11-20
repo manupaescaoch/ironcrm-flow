@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { sairDesteAparelho } from '@/lib/segurancaTermo';
+import { decidirPapel, lerComTentativas, type FalhaLeitura, type PapelConhecido, type PapelStatus, type ResultadoLeitura } from '@/lib/papelUsuario';
 
 export type UserRole = 'admin' | 'recepcao' | 'comercial' | 'coordenador' | 'gerente';
 
@@ -11,6 +12,9 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   userRole: UserRole | null;
+  /** 'ok' só depois que o servidor confirmou o papel (ou há um papel válido anterior da mesma conta). */
+  papelStatus: PapelStatus;
+  tentarPapelNovamente: () => void;
   userName: string | null;
   mustChangePassword: boolean;
   clearMustChangePassword: () => void;
@@ -39,6 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [papelStatus, setPapelStatus] = useState<PapelStatus>('carregando');
+  // Último papel confirmado pelo servidor; uma falha de comunicação nunca o troca por "sem papel".
+  const papelConhecido = useRef<PapelConhecido<UserRole> | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [paginasPermitidas, setPaginasPermitidas] = useState<string[] | null>(null);
 
@@ -62,8 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const carregarAcesso = (userId: string) => {
     if (acessoEmCurso.current?.userId === userId) return acessoEmCurso.current.p;
-    const p = Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([role, paginas]) => {
-      setUserRole(role);
+    if (papelConhecido.current?.userId !== userId) setPapelStatus('carregando');
+    const p = Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([resultado, paginas]) => {
+      const decisao = decidirPapel(papelConhecido.current, userId, resultado);
+      if (resultado.ok) papelConhecido.current = { userId, role: decisao.role };
+      setUserRole(decisao.role);
+      setPapelStatus(decisao.status);
       setPaginasPermitidas(paginas);
       setLoading(false);
     }).finally(() => {
@@ -96,34 +107,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const fetchUserRole = async (userId: string): Promise<UserRole | null> => {
-    try {
-      // Fetch role directly from user_roles table
-      const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .maybeSingle();
+  const converterPapel = (role: string | null | undefined): UserRole | null => {
+    if (role === 'admin') return 'admin';
+    if (role === 'moderator') return 'recepcao';
+    if (role === 'user') return 'comercial';
+    if (role === 'coordenador') return 'coordenador';
+    if (role === 'gerente') return 'gerente';
+    return null;
+  };
 
-      if (error) {
-        console.error('Error fetching user role:', error);
-        return null;
-      }
-
-      if (!data) return null;
-
-      // Convert app_role to display role
-      if (data.role === 'admin') return 'admin';
-      if (data.role === 'moderator') return 'recepcao';
-      if (data.role === 'user') return 'comercial';
-      if (data.role === 'coordenador') return 'coordenador';
-      if (data.role === 'gerente') return 'gerente';
-      
-      return null;
-    } catch (err) {
-      console.error('Error in fetchUserRole:', err);
-      return null;
+  // Lê o papel com até 3 tentativas; sessão vencida tenta renovar uma vez antes de pedir novo login.
+  const fetchUserRole = async (userId: string) => {
+    const r = await lerComTentativas(
+      () => supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
+      {
+        renovarSessao: async () => {
+          const { data, error } = await supabase.auth.refreshSession();
+          return !error && !!data.session;
+        },
+      },
+    );
+    if (r.ok === true) {
+      const lido: ResultadoLeitura<UserRole | null> = { ok: true, valor: converterPapel((r.valor as { role?: string } | null)?.role) };
+      return lido;
     }
+    const falha = r as FalhaLeitura;
+    console.error('Falha ao confirmar o papel do usuário', falha.sessaoExpirada ? '(sessão expirada)' : '');
+    return falha;
+  };
+
+  const tentarPapelNovamente = () => {
+    if (!user) return;
+    acessoEmCurso.current = null;
+    setPapelStatus('carregando');
+    carregarAcesso(user.id);
   };
 
   useEffect(() => {
@@ -138,6 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             fetchMustChangePassword(session.user.id);
           }, 0);
         } else {
+          papelConhecido.current = null;
+          setPapelStatus('carregando');
           setUserRole(null);
           setPaginasPermitidas(null);
           setMustChangePassword(false);
@@ -208,6 +227,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session, 
       loading, 
       userRole,
+      papelStatus,
+      tentarPapelNovamente,
       userName,
       mustChangePassword,
       clearMustChangePassword,

@@ -1,3 +1,4 @@
+import { FalhaPapel } from '@/components/auth/FalhaPapel';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -94,22 +95,19 @@ function useLoginRedirect() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, mustChangePassword } = useAuth();
+  const { user, loading, papelStatus, mustChangePassword } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
   const loginTo = useLoginRedirect();
   const location = useLocation();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <FalhaPapel />;
 
   if (!user) {
     return <Navigate to={loginTo} replace />;
   }
+
+  // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
+  if (papelStatus !== 'ok') return <FalhaPapel />;
 
   if (mustChangePassword && location.pathname !== '/trocar-senha') {
     return <Navigate to="/trocar-senha" replace />;
@@ -124,20 +122,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, isAdmin, userRole } = useAuth();
+  const { user, loading, papelStatus, isAdmin, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <FalhaPapel />;
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
+  if (papelStatus !== 'ok') return <FalhaPapel />;
 
   // Missing/failed role lookup must never mount privileged page content.
   if (userRole !== 'admin' || !isAdmin) {
@@ -158,20 +153,17 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 // visual gate; real access control lives in the backend.
 
 function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, userRole } = useAuth();
+  const { user, loading, papelStatus, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <FalhaPapel />;
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
+  if (papelStatus !== 'ok') return <FalhaPapel />;
 
   if (!userRole || (userRole !== 'admin' && userRole !== 'comercial' && userRole !== 'gerente')) {
     return (
@@ -193,20 +185,17 @@ function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, userRole } = useAuth();
+  const { user, loading, papelStatus, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <FalhaPapel />;
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
+  if (papelStatus !== 'ok') return <FalhaPapel />;
 
   if (!userRole || (userRole !== 'admin' && userRole !== 'coordenador' && userRole !== 'gerente')) {
     return (

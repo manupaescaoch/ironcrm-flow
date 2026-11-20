@@ -2,6 +2,7 @@ import type React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { criarSequencia, lerComTentativas } from '@/lib/papelUsuario';
 
 export interface Unidade {
   id: string;
@@ -17,6 +18,9 @@ interface UnidadeContextType {
   setUnidadeAtual: (unidade: Unidade) => void;
   loading: boolean;
   hasMultipleUnidades: boolean;
+  /** Leitura das unidades falhou após as tentativas (a lista anterior, se houver, é mantida). */
+  erro: boolean;
+  tentarNovamente: () => void;
 }
 
 // Mantém o mesmo contexto entre recargas do editor, para a tela não quebrar ao salvar arquivos.
@@ -28,39 +32,43 @@ if (import.meta.hot) import.meta.hot.data.UnidadeContext = UnidadeContext;
 const STORAGE_KEY = 'iron-crm-unidade-atual';
 
 export function UnidadeProvider({ children }: { children: ReactNode }) {
-  const { user, isAdmin, loading: authLoading, userRole } = useAuth();
+  const { user, isAdmin, loading: authLoading, userRole, papelStatus } = useAuth();
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [unidadesPermitidas, setUnidadesPermitidas] = useState<Unidade[]>([]);
   const [unidadeAtual, setUnidadeAtualState] = useState<Unidade | null>(null);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
   // Logo após entrar, o papel ainda não chegou e uma leitura "não admin" começa antes da de admin.
   // Só a leitura mais recente pode gravar o resultado; respostas antigas são descartadas.
-  const leituraAtual = useRef(0);
+  const sequencia = useRef(criarSequencia()).current;
 
   const fetchUnidades = useCallback(async () => {
-    const leitura = ++leituraAtual.current;
-    const vigente = () => leitura === leituraAtual.current;
-    // Aguarda user e userRole estarem definidos
-    if (!user || userRole === undefined) {
+    const vigente = sequencia.nova();
+    if (!user) {
       setLoading(false);
       return;
     }
+    // Só monta a lista depois que o servidor confirmou o papel: nunca a lista de usuário comum por engano.
+    if (papelStatus !== 'ok') {
+      setLoading(papelStatus === 'carregando');
+      return;
+    }
+    setLoading(true);
+    setErro(false);
 
     try {
-      // Fetch all unidades
-      const { data: todasUnidades, error: unidadesError } = await supabase
-        .from('unidades')
-        .select('*')
-        .eq('ativo', true)
-        .order('nome');
+      const rTodas = await lerComTentativas(() =>
+        supabase.from('unidades').select('*').eq('ativo', true).order('nome'));
 
       if (!vigente()) return;
 
-      if (unidadesError) {
-        console.error('Error fetching unidades:', unidadesError);
+      if (!rTodas.ok) {
+        console.error('Falha ao ler as unidades');
+        setErro(true);
         setLoading(false);
         return;
       }
+      const todasUnidades = rTodas.valor as Unidade[] | null;
 
       setUnidades(todasUnidades || []);
 
@@ -83,18 +91,18 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
       }
 
       // For non-admin users, fetch their permitted units
-      const { data: userUnidades, error: userUnidadesError } = await supabase
-        .from('user_unidades')
-        .select('unidade_id, is_default')
-        .eq('user_id', user.id);
+      const rVinculos = await lerComTentativas(() =>
+        supabase.from('user_unidades').select('unidade_id, is_default').eq('user_id', user.id));
 
       if (!vigente()) return;
 
-      if (userUnidadesError) {
-        console.error('Error fetching user unidades:', userUnidadesError);
+      if (!rVinculos.ok) {
+        console.error('Falha ao ler as unidades do usuário');
+        setErro(true);
         setLoading(false);
         return;
       }
+      const userUnidades = rVinculos.valor as Array<{ unidade_id: string; is_default: boolean | null }> | null;
 
       // Filter unidades to only those the user has access to
       const unidadeIds = userUnidades?.map(uu => uu.unidade_id) || [];
@@ -118,19 +126,36 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Error in fetchUnidades:', error);
+      if (vigente()) setErro(true);
     } finally {
       if (vigente()) setLoading(false);
     }
     // Depende só do id: renovar o login não deve reler as unidades.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isAdmin, userRole]);
+  }, [user?.id, isAdmin, userRole, papelStatus]);
+
+  // Outra conta na mesma aba: nada da lista anterior pode aparecer para ela.
+  const usuarioDaLista = useRef<string | null>(null);
+  useEffect(() => {
+    const id = user?.id ?? null;
+    if (usuarioDaLista.current !== null && usuarioDaLista.current !== id) {
+      setUnidades([]);
+      setUnidadesPermitidas([]);
+      setUnidadeAtualState(null);
+      setErro(false);
+    }
+    usuarioDaLista.current = id;
+  }, [user?.id]);
 
   useEffect(() => {
-    // Só executa após auth terminar E userRole estar definido
-    if (!authLoading && userRole !== undefined) {
+    if (!authLoading) {
       fetchUnidades();
     }
-  }, [authLoading, userRole, fetchUnidades]);
+  }, [authLoading, fetchUnidades]);
+
+  const tentarNovamente = useCallback(() => {
+    fetchUnidades();
+  }, [fetchUnidades]);
 
   const setUnidadeAtual = useCallback((unidade: Unidade) => {
     setUnidadeAtualState(unidade);
@@ -147,6 +172,8 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
       setUnidadeAtual,
       loading,
       hasMultipleUnidades,
+      erro,
+      tentarNovamente,
     }}>
       {children}
     </UnidadeContext.Provider>
