@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, GripVertical, ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { useCreateFormulario, useUpdateFormulario, useFormularioCampos, FormularioCampo } from '@/hooks/useFormulariosData';
 import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 
 interface WhatsAppGroup {
   id: string;
@@ -51,9 +52,23 @@ export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderPro
   const [ativo, setAtivo] = useState(true);
   const [campos, setCampos] = useState<FormularioCampo[]>([]);
   const [loading, setLoading] = useState(false);
-  const [whatsappGroups, setWhatsappGroups] = useState<WhatsAppGroup[]>([]);
-  const [loadingGroups, setLoadingGroups] = useState(false);
-  const [groupsFailed, setGroupsFailed] = useState(false);
+  // A lista de grupos vem da Z-API: lida uma vez e reaproveitada por 10 min na aba,
+  // em vez de consultar o WhatsApp toda vez que o construtor abre.
+  const gruposQuery = useQuery({
+    queryKey: ['whatsapp-grupos-zapi'],
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async (): Promise<WhatsAppGroup[]> => {
+      const { data, error } = await supabase.functions.invoke('list-whatsapp-groups');
+      if (error || !Array.isArray(data)) throw new Error('grupos indisponíveis');
+      return data as WhatsAppGroup[];
+    },
+  });
+  const whatsappGroups = gruposQuery.data ?? [];
+  const loadingGroups = gruposQuery.isLoading;
+  const groupsFailed = gruposQuery.isError && !gruposQuery.data;
 
   const createFormulario = useCreateFormulario();
   const updateFormulario = useUpdateFormulario();
@@ -86,24 +101,6 @@ export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderPro
     }
   }, [existingCampos]);
 
-  useEffect(() => {
-    const fetchGroups = async () => {
-      setLoadingGroups(true);
-      try {
-        const { data, error } = await supabase.functions.invoke('list-whatsapp-groups');
-        if (error || !Array.isArray(data)) {
-          setGroupsFailed(true);
-        } else {
-          setWhatsappGroups(data);
-        }
-      } catch {
-        setGroupsFailed(true);
-      } finally {
-        setLoadingGroups(false);
-      }
-    };
-    fetchGroups();
-  }, []);
 
   const addCampo = () => {
     setCampos(prev => [...prev, { tipo: 'texto', label: '', opcoes: null, ordem: prev.length, obrigatorio: false }]);

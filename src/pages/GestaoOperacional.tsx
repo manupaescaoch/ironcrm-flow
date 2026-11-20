@@ -11,10 +11,11 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Loader2, TrendingUp, TrendingDown, Minus, AlertTriangle, Users, UserPlus, UserMinus, CheckCircle2, Target, Clock, DollarSign, PieChart, RefreshCw, Pencil, Send, GraduationCap, XCircle, Activity, Wallet, ShieldAlert } from 'lucide-react';
 import { useGestaoOperacional, UnidadeKPIs, SeriesPoint, fetchUnidadeHistorico } from '@/hooks/useGestaoOperacional';
+import { useCacheLocal } from '@/hooks/useCacheLocal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, Legend } from 'recharts';
-import { format, startOfWeek, startOfMonth, subMonths } from 'date-fns';
+import { format, startOfWeek, startOfMonth, subMonths, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -717,17 +718,14 @@ function Alertas({ kpis }: { kpis: UnidadeKPIs[] }) {
 
 export default function GestaoOperacional() {
   const [refDate, setRefDate] = useState<Date>(startOfMonth(new Date()));
-  const { loading, kpis, refetch } = useGestaoOperacional(refDate);
+  const cacheLigado = useCacheLocal('gestao_operacional');
+  const { loading, atualizando, kpis, refetch, dadosDe, falhou } = useGestaoOperacional(refDate, { cacheLigado });
   const [selectedUnidade, setSelectedUnidade] = useState<string>('');
-  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const lastUpdate = dadosDe ? new Date(dadosDe) : new Date();
 
   useEffect(() => {
     if (kpis[0] && !selectedUnidade) setSelectedUnidade(kpis[0].unidade_id);
   }, [kpis]);
-
-  useEffect(() => {
-    if (!loading) setLastUpdate(new Date());
-  }, [loading]);
 
   const detalhe = useMemo(() => kpis.find(k => k.unidade_id === selectedUnidade), [kpis, selectedUnidade]);
 
@@ -773,11 +771,13 @@ export default function GestaoOperacional() {
                 </SelectContent>
               </Select>
             </div>
-            <span className="text-xs text-muted-foreground hidden sm:inline">
-              Última atualização: hoje, {format(lastUpdate, 'HH:mm')}
+            <span className={`text-xs hidden sm:inline ${falhou ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {falhou ? 'Falhou ao atualizar · mostrando dados de ' : 'Última atualização: '}
+              {isToday(lastUpdate) ? 'hoje, ' : `${format(lastUpdate, 'dd/MM')}, `}{format(lastUpdate, 'HH:mm')}
+              {atualizando && ' · atualizando…'}
             </span>
-            <Button variant="outline" onClick={refetch} disabled={loading}>
-              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <Button variant="outline" onClick={refetch} disabled={loading || atualizando}>
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading || atualizando ? 'animate-spin' : ''}`} />
               Atualizar
             </Button>
 

@@ -3,6 +3,10 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getZapiCreds, checkZapiStatus } from '../_shared/zapi.ts';
+import {
+  comPrazo, falhaDeComunicacao, lerRetratos, precisaVerificar, registrarVerificacao,
+  PRAZO_CONSULTA_MS, VALIDADE_RETRATO_MS,
+} from '../_shared/retratoIntegracao.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -58,26 +62,65 @@ Deno.serve(async (req) => {
       : null;
     const channels: Ch[] = channelParam ? [channelParam] : ['comercial', 'operacional', 'operacional2'];
     const maskInstance = (id: string) => (!id || id.length < 6 ? '***' : id.slice(0, 4) + '***' + id.slice(-3));
-    const zapiByChannel: Record<string, { connected: boolean; raw: any; configured: boolean; instanceIdMasked: string | null; checkedAt: string }> = {};
-    for (const ch of channels) {
+    // ?forcar=1 = botão "verificar agora" (intervalo mínimo de 30 s por canal).
+    const forcar = url.searchParams.get('forcar') === '1';
+    const providerDe = (ch: Ch) => `zapi:${ch}`;
+    const retratos = await lerRetratos(supabase, channels.map(providerDe));
+    type Saude = { connected: boolean; raw: any; configured: boolean; instanceIdMasked: string | null; checkedAt: string; origem: 'verificacao' | 'retrato'; falhou: boolean };
+    const zapiByChannel: Record<string, Saude> = {};
+    await Promise.all(channels.map(async (ch) => {
       const creds = getZapiCreds(ch);
       if (!creds) {
-        zapiByChannel[ch] = { connected: false, raw: { error: 'sem credenciais' }, configured: false, instanceIdMasked: null, checkedAt: new Date().toISOString() };
-      } else {
-        const st = await checkZapiStatus(creds);
-        // Sanitiza qualquer eco de token/secret/password vindo da Z-API.
-        const safeRaw = st.raw && typeof st.raw === 'object' && !Array.isArray(st.raw)
-          ? Object.fromEntries(Object.entries(st.raw).filter(([k]) => !/token|secret|password/i.test(k)))
-          : st.raw;
-        zapiByChannel[ch] = {
-          connected: st.connected,
-          raw: safeRaw,
-          configured: true,
-          instanceIdMasked: maskInstance(creds.instanceId),
-          checkedAt: new Date().toISOString(),
-        };
+        zapiByChannel[ch] = { connected: false, raw: { error: 'sem credenciais' }, configured: false, instanceIdMasked: null, checkedAt: new Date().toISOString(), origem: 'verificacao', falhou: false };
+        return;
       }
-    }
+      const masked = maskInstance(creds.instanceId);
+      const retrato = retratos.get(providerDe(ch)) ?? null;
+      const doRetrato = (falhou: boolean): Saude => ({
+        connected: !!retrato?.active, raw: null, configured: true, instanceIdMasked: masked,
+        checkedAt: retrato!.updated_at, origem: 'retrato', falhou,
+      });
+      // Retrato válido: nenhuma consulta à Z-API/D-API.
+      if (!precisaVerificar(retrato, Date.now(), forcar)) {
+        zapiByChannel[ch] = doRetrato(false);
+        return;
+      }
+      const t0 = performance.now();
+      const st = await comPrazo(checkZapiStatus(creds), PRAZO_CONSULTA_MS, { connected: false, raw: { error: 'prazo esgotado' } });
+      const duracao = performance.now() - t0;
+      const modo = forcar ? 'verificacao_forcada' : 'verificacao';
+      if (falhaDeComunicacao(st.raw)) {
+        // Falhou a comunicação: mantém o último estado válido, sem gravar "desconectado".
+        await registrarVerificacao(supabase, { integracao: `zapi-health:${ch}`, modo, configurada: true, status_http: 502, motivo: 'falha_externa', duracao_ms: duracao });
+        zapiByChannel[ch] = retrato
+          ? doRetrato(true)
+          : { connected: false, raw: null, configured: true, instanceIdMasked: masked, checkedAt: new Date().toISOString(), origem: 'verificacao', falhou: true };
+        return;
+      }
+      // Sanitiza qualquer eco de token/secret/password vindo da Z-API.
+      const safeRaw = st.raw && typeof st.raw === 'object' && !Array.isArray(st.raw)
+        ? Object.fromEntries(Object.entries(st.raw).filter(([k]) => !/token|secret|password|key/i.test(k)))
+        : st.raw;
+      const agoraIso = new Date().toISOString();
+      const { data: salvo } = await supabase.from('integracoes').upsert({
+        provider: providerDe(ch),
+        status: st.connected ? 'conectado' : 'desconectado',
+        active: st.connected,
+        external_id: masked,
+        external_name: ch,
+        connected_at: st.connected ? (retrato?.connected_at ?? agoraIso) : null,
+      }, { onConflict: 'provider' }).select('updated_at').maybeSingle();
+      await registrarVerificacao(supabase, { integracao: `zapi-health:${ch}`, modo, configurada: true, status_http: 200, motivo: st.connected ? null : 'desconectado', duracao_ms: duracao });
+      zapiByChannel[ch] = {
+        connected: st.connected,
+        raw: safeRaw,
+        configured: true,
+        instanceIdMasked: masked,
+        checkedAt: salvo?.updated_at ?? agoraIso,
+        origem: 'verificacao',
+        falhou: false,
+      };
+    }));
     // Compatibilidade retro: campo `zapi` espelha a primeira instância pedida.
     const primary = zapiByChannel[channels[0]];
     const status = { connected: primary.connected, raw: primary.raw };
@@ -178,6 +221,7 @@ Deno.serve(async (req) => {
       JSON.stringify({
         zapi: { connected: status.connected, raw: status.raw },
         zapiByChannel,
+        validadeRetratoMs: VALIDADE_RETRATO_MS,
         totais24,
         porFuncao24,
         serie7d,

@@ -25,6 +25,10 @@ interface ChannelHealth {
   instanceIdMasked: string | null;
   checkedAt: string;
   raw?: any;
+  /** 'retrato' = último estado guardado no CRM (sem nova consulta ao chip). */
+  origem?: 'verificacao' | 'retrato';
+  /** A consulta ao chip falhou agora; mostra o último estado válido. */
+  falhou?: boolean;
 }
 
 const SECRETS: Record<Channel, string[]> = {
@@ -67,15 +71,16 @@ export default function ZapiConexoes() {
   const [testing, setTesting] = useState(false);
   const [credOpen, setCredOpen] = useState<Channel | null>(null);
 
-  const loadChannel = async (ch: Channel) => {
-    setLoadingCh((s) => ({ ...s, [ch]: true }));
+  // Lê o estado dos chips. O servidor só consulta a Z-API/D-API quando o último estado guardado
+  // venceu (5 min) ou quando o admin clica em atualizar (forcar, mínimo 30 s).
+  const carregar = async (canais: Channel[], forcar: boolean) => {
+    setLoadingCh((s) => ({ ...s, ...Object.fromEntries(canais.map((c) => [c, true])) }));
     try {
-      const { data, error } = await supabase.functions.invoke('zapi-health', {
-        body: undefined,
-        // query via URL param
-      });
-      // invoke doesn't expose query string easily — use direct fetch
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/zapi-health?channel=${ch}`;
+      const params = new URLSearchParams();
+      if (canais.length === 1) params.set('channel', canais[0]);
+      if (forcar) params.set('forcar', '1');
+      const qs = params.toString();
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/zapi-health${qs ? `?${qs}` : ''}`;
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       const res = await fetch(url, {
@@ -86,21 +91,34 @@ export default function ZapiConexoes() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const j = await res.json();
-      const info = j?.zapiByChannel?.[ch];
-      setHealth((s) => ({ ...s, [ch]: info ?? null }));
-      void data; void error;
+      setHealth((s) => {
+        const novo = { ...s };
+        for (const ch of canais) {
+          const info = j?.zapiByChannel?.[ch] as ChannelHealth | undefined;
+          // Sem resposta para o canal: mantém o que já estava na tela.
+          if (info) novo[ch] = info;
+        }
+        return novo;
+      });
+      if (forcar) {
+        const falhos = canais.filter((ch) => j?.zapiByChannel?.[ch]?.falhou);
+        if (falhos.length) toast.warning(`Não foi possível consultar ${falhos.map((c) => TITLE[c]).join(', ')} agora. Mostrando o último estado válido.`);
+      }
     } catch (e: any) {
-      toast.error(`Falha ao consultar canal ${ch}: ${e?.message ?? ''}`);
+      // Falha: mantém o último estado válido já mostrado.
+      setHealth((s) => ({ ...s, ...Object.fromEntries(canais.filter((c) => s[c]).map((c) => [c, { ...s[c]!, falhou: true }])) }));
+      toast.error(`Falha ao consultar ${canais.length === 1 ? `canal ${canais[0]}` : 'os canais'}: ${e?.message ?? ''}`);
     } finally {
-      setLoadingCh((s) => ({ ...s, [ch]: false }));
+      setLoadingCh((s) => ({ ...s, ...Object.fromEntries(canais.map((c) => [c, false])) }));
     }
   };
+  const loadChannel = (ch: Channel) => carregar([ch], true);
 
   useEffect(() => {
     if (!isAdmin) return;
-    CHANNELS.forEach((c) => loadChannel(c));
+    carregar(CHANNELS, false);
     const t = setInterval(() => {
-      CHANNELS.forEach((c) => loadChannel(c));
+      carregar(CHANNELS, false);
     }, 60_000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,7 +215,8 @@ export default function ZapiConexoes() {
             <div>
               <div className="text-muted-foreground text-xs">Último check</div>
               <div className="mt-1 text-xs">
-                {h?.checkedAt ? new Date(h.checkedAt).toLocaleTimeString('pt-BR') : '—'}
+                {h?.checkedAt ? new Date(h.checkedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'}
+                {h?.falhou && <span className="text-destructive"> · falhou agora, último estado válido</span>}
               </div>
             </div>
             <div>

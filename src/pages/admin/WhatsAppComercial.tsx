@@ -42,10 +42,12 @@ export default function WhatsAppComercial() {
   const [health, setHealth] = useState<any | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
 
-  const loadHealth = async () => {
+  // O servidor responde com o último estado guardado dos chips (até 5 min) e só consulta a Z-API
+  // quando ele venceu ou no botão de atualizar (forcar). Em falha, a tela mantém o último estado.
+  const loadHealth = async (forcar = false) => {
     setHealthLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('zapi-health');
+      const { data, error } = await supabase.functions.invoke(forcar ? 'zapi-health?forcar=1' : 'zapi-health');
       if (error) throw error;
       setHealth(data);
     } catch (e: any) {
@@ -58,7 +60,7 @@ export default function WhatsAppComercial() {
   useEffect(() => {
     if (!isAdmin) return;
     loadHealth();
-    const t = setInterval(loadHealth, 60_000);
+    const t = setInterval(() => loadHealth(), 60_000);
     return () => clearInterval(t);
   }, [isAdmin]);
 
@@ -235,9 +237,25 @@ export default function WhatsAppComercial() {
               )
             )}
           </CardTitle>
-          <Button variant="ghost" size="sm" onClick={loadHealth} disabled={healthLoading}>
+          <div className="flex items-center gap-2 shrink-0">
+          {(() => {
+            const datas = (['comercial', 'operacional'] as const)
+              .map((ch) => health?.zapiByChannel?.[ch])
+              .filter((st: any) => st?.configured && st?.checkedAt)
+              .map((st: any) => ({ em: new Date(st.checkedAt).getTime(), falhou: !!st.falhou }));
+            if (!datas.length) return null;
+            const maisAntiga = Math.min(...datas.map((d) => d.em));
+            return (
+              <span className={`text-xs ${datas.some((d) => d.falhou) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                {datas.some((d) => d.falhou) ? 'Falhou agora · último estado de ' : 'Verificado em '}
+                {new Date(maisAntiga).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+              </span>
+            );
+          })()}
+          <Button variant="ghost" size="sm" onClick={() => loadHealth(true)} disabled={healthLoading}>
             {healthLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">

@@ -155,9 +155,10 @@ export default function TelegramIntegracao() {
   };
 
   const verificar = async () => {
-    const h = await loadHealth();
+    const h = await loadHealth(true);
     await loadData();
-    if (h?.status === 'conectado') toast.success('Bot conectado com sucesso.');
+    if (h?.status === 'conectado' && h.falhou) toast.warning('O Telegram não respondeu agora. Mostrando o último estado válido.');
+    else if (h?.status === 'conectado') toast.success('Bot conectado com sucesso.');
     else toast.error('Não foi possível conectar ao bot. Verifique a configuração da integração.');
   };
 

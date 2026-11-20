@@ -245,3 +245,11 @@
 - [x] Registrar cada chamada da evochat-crm-indicadores sem mudar autenticação nem respostas; implantar só essa função.
 - [x] Testes reais: sem chave, chave errada, indicadores e cruzamento registrados no banco.
 
+
+## Local First — conclusão (pedido 20/11)
+- [x] Levantar páginas com consulta externa no carregamento: só Conexões WhatsApp, WhatsApp Comercial, Integração Telegram e lista de grupos do construtor de formulários.
+- [x] Status dos chips e do bot guardado no banco (último estado válido, 5 min) com "verificar agora" limitado e registro na tabela única de auditoria.
+- [x] Cache entre páginas para sino de avisos, perfil, acesso à Folha, pessoas da unidade e grupos do WhatsApp.
+- [x] Cache local na Gestão Operacional (chave por tela ligada), paridade conferida.
+- [x] Medição antes/depois e relatório por página.
+- [ ] Publicar — aguardando aprovação.

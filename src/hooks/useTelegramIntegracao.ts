@@ -9,6 +9,10 @@ export interface TelegramHealth {
   checkedAt: string;
   bot: { id?: number; name?: string; username?: string } | null;
   detail?: string | null;
+  /** 'retrato' = último estado guardado no CRM, sem nova chamada ao Telegram. */
+  origem?: 'verificacao' | 'retrato';
+  /** A verificação agora falhou; os dados mostrados são os últimos válidos. */
+  falhou?: boolean;
 }
 
 export interface TelegramUserRow {
@@ -83,10 +87,10 @@ export function useTelegramIntegracao() {
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
 
-  const loadHealth = useCallback(async (): Promise<TelegramHealth | null> => {
+  const loadHealth = useCallback(async (forcar = false): Promise<TelegramHealth | null> => {
     setChecking(true);
     try {
-      const { data, error } = await supabase.functions.invoke<TelegramHealth>('telegram-health', { timeout: 20000 });
+      const { data, error } = await supabase.functions.invoke<TelegramHealth>('telegram-health', { timeout: 20000, body: { forcar } });
       if (error) throw error;
       setHealth(data ?? null);
       const { data: row } = await supabase
@@ -97,7 +101,10 @@ export function useTelegramIntegracao() {
       setConnectedAt(row?.connected_at ?? null);
       return data ?? null;
     } catch {
-      setHealth((prev) => ({ status: 'erro', configured: prev?.configured ?? false, checkedAt: new Date().toISOString(), bot: prev?.bot ?? null, detail: 'Não foi possível verificar o Telegram. Tente novamente.' }));
+      // Falha ao verificar: mantém o último estado válido já mostrado.
+      setHealth((prev) => prev && prev.status === 'conectado'
+        ? { ...prev, falhou: true, detail: 'Não foi possível verificar o Telegram agora. Mostrando o último estado válido.' }
+        : ({ status: 'erro', configured: prev?.configured ?? false, checkedAt: new Date().toISOString(), bot: prev?.bot ?? null, detail: 'Não foi possível verificar o Telegram. Tente novamente.' }));
       return null;
     } finally {
       setChecking(false);

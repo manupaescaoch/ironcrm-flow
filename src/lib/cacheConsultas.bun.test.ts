@@ -84,3 +84,20 @@ test('chave do servidor: só true explícito liga; qualquer outra coisa deixa de
   expect(modulosLigados(null).size).toBe(0);
   expect(modulosLigados(['dashboard']).size).toBe(0);
 });
+
+test('chave do servidor liga Gestão Operacional separadamente do Dashboard', () => {
+  expect([...modulosLigados({ dashboard: true })]).toEqual(['dashboard']);
+  expect(modulosLigados({ gestao_operacional: true }).has('gestao_operacional')).toBe(true);
+  expect(modulosLigados({ gestao_operacional: 'sim' }).has('gestao_operacional')).toBe(false);
+});
+
+test('invalidar o Dashboard não apaga o retrato da Gestão Operacional', () => {
+  const c = new CacheRetratos();
+  const kG = chaveEscopo(U1, 'gestao_operacional', 'todas', ['2026-11']);
+  c.salvar(kG, [{ unidade: 'x' }]);
+  c.salvar(chaveEscopo(U1, 'dashboard', SET, ['a']), { total: 1 });
+  c.invalidar('dashboard');
+  expect(c.ler(kG)).not.toBeNull();
+  c.invalidar('gestao_operacional');
+  expect(c.ler(kG)).toBeNull();
+});

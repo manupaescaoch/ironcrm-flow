@@ -1,6 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
+import { useAuth } from '@/contexts/AuthContext';
+
+const VAZIO: UnidadeUser[] = [];
 
 export interface UnidadeUser {
   id: string;
@@ -10,50 +13,32 @@ export interface UnidadeUser {
 
 /**
  * Hook to fetch users that belong to the current unit
- * Uses user_unidades table to get user_ids, then fetches names via edge function
+ * Uses user_unidades table to get user_ids, then fetches names via edge function.
+ * O resultado fica no cache da aba por usuário + unidade (5 min), para que abrir modais de
+ * tarefa/reunião/rotina não chame a função de usuários de novo a cada abertura.
  */
 export function useUnidadeUsers() {
-  const [users, setUsers] = useState<UnidadeUser[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const { unidadeAtual } = useUnidade();
+  const { user } = useAuth();
 
-  const fetchUsers = useCallback(async () => {
-    if (!unidadeAtual) {
-      setUsers([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-
+  const query = useQuery({
+    queryKey: ['unidade-users', user?.id ?? null, unidadeAtual?.id ?? null],
+    enabled: !!unidadeAtual?.id,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async (): Promise<UnidadeUser[]> => {
       // Get user IDs associated with this unit
       const { data: userUnidades, error: unidadesError } = await supabase
         .from('user_unidades')
         .select('user_id')
-        .eq('unidade_id', unidadeAtual.id);
+        .eq('unidade_id', unidadeAtual!.id);
 
-      if (unidadesError) {
-        throw unidadesError;
-      }
-
-      if (!userUnidades || userUnidades.length === 0) {
-        setUsers([]);
-        setLoading(false);
-        return;
-      }
+      if (unidadesError) throw unidadesError;
+      if (!userUnidades || userUnidades.length === 0) return [];
 
       // Get session for auth
       const { data: sessionData } = await supabase.auth.getSession();
-      
-      if (!sessionData.session?.access_token) {
-        // Fallback: try to list users anyway (admin only)
-        setUsers([]);
-        setLoading(false);
-        return;
-      }
+      if (!sessionData.session?.access_token) return [];
 
       // Call list-users edge function to get user details
       const { data, error: fnError } = await supabase.functions.invoke('list-users', {
@@ -65,39 +50,25 @@ export function useUnidadeUsers() {
       if (fnError || data?.error) {
         // If not admin, just use empty list - users can type manually
         console.log('Could not fetch users list (admin only):', fnError || data?.error);
-        setUsers([]);
-        setLoading(false);
-        return;
+        return [];
       }
 
       // Filter to only users in this unit
       const userIds = new Set(userUnidades.map(uu => uu.user_id));
-      const filteredUsers: UnidadeUser[] = (data?.users || [])
+      return (data?.users || [])
         .filter((u: any) => userIds.has(u.id))
         .map((u: any) => ({
           id: u.id,
           name: (u.name || u.email?.split('@')[0] || 'Usuário').toUpperCase(),
           email: u.email || '',
         }));
-
-      setUsers(filteredUsers);
-    } catch (err: any) {
-      console.error('Error fetching unit users:', err);
-      setError(err.message);
-      setUsers([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [unidadeAtual]);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    },
+  });
 
   return {
-    users,
-    loading,
-    error,
-    refetch: fetchUsers,
+    users: unidadeAtual ? query.data ?? VAZIO : VAZIO,
+    loading: !!unidadeAtual && query.isLoading,
+    error: query.error ? (query.error as Error).message : null,
+    refetch: async () => { await query.refetch(); },
   };
 }

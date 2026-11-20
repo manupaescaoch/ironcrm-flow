@@ -9,9 +9,9 @@
  *   a fonte de verdade continua sendo o banco, com as mesmas regras de acesso.
  */
 
-export type ModuloCache = 'dashboard';
+export type ModuloCache = 'dashboard' | 'gestao_operacional';
 
-export const MODULOS_CACHE: readonly ModuloCache[] = ['dashboard'] as const;
+export const MODULOS_CACHE: readonly ModuloCache[] = ['dashboard', 'gestao_operacional'] as const;
 
 /** Retrato mais velho que isso não é mostrado: volta ao carregamento normal. */
 export const IDADE_MAXIMA_MS = 30 * 60_000;

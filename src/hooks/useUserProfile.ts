@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -21,52 +22,51 @@ export interface AdminNote {
 }
 
 export function useUserProfile() {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [adminNote, setAdminNote] = useState<AdminNote | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { user, isAdmin, isCoordenador } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  // Perfil do próprio usuário: lido uma vez e reaproveitado entre páginas (o menu remonta a cada navegação).
+  const chave = ['user-profile-proprio', user?.id ?? null, !!(isAdmin || isCoordenador)] as const;
 
-  const fetchProfileData = useCallback(async () => {
-    if (!user?.id) {
-      setProfile(null);
-      setAdminNote(null);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      
-      // Fetch public profile
+  const query = useQuery({
+    queryKey: chave,
+    enabled: !!user?.id,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<{ profile: UserProfile | null; adminNote: AdminNote | null }> => {
       const { data: profileData, error: profileErr } = await supabase
         .from('user_profiles')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', user!.id)
         .maybeSingle();
-
-      if (profileErr) throw profileErr;
-      setProfile(profileData);
-
-      // Fetch admin note if authorized
+      if (profileErr) {
+        console.error('Error fetching profile data:', profileErr);
+        throw profileErr;
+      }
+      let adminNote: AdminNote | null = null;
       if (isAdmin || isCoordenador) {
         const { data: noteData, error: noteErr } = await supabase
           .from('profile_admin_notes')
           .select('*')
-          .eq('profile_id', user.id)
+          .eq('profile_id', user!.id)
           .maybeSingle();
-          
-        if (!noteErr) {
-          setAdminNote(noteData);
-        }
+        if (!noteErr) adminNote = noteData;
       }
-    } catch (err: any) {
-      console.error('Error fetching profile data:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.id, isAdmin, isCoordenador]);
+      return { profile: profileData, adminNote };
+    },
+  });
+  const profile = user?.id ? query.data?.profile ?? null : null;
+  const adminNote = user?.id ? query.data?.adminNote ?? null : null;
+  const loading = !!user?.id && query.isLoading;
+  const setProfile = useCallback((fn: (prev: UserProfile | null) => UserProfile | null) => {
+    queryClient.setQueryData(chave, (atual: { profile: UserProfile | null; adminNote: AdminNote | null } | undefined) => ({
+      profile: fn(atual?.profile ?? null),
+      adminNote: atual?.adminNote ?? null,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryClient, user?.id, isAdmin, isCoordenador]);
+  const refetchQuery = query.refetch;
+  const fetchProfileData = useCallback(async () => { await refetchQuery(); }, [refetchQuery]);
 
   const updatePhone = useCallback(async (telefone: string) => {
     if (!user?.id) return;
@@ -93,7 +93,7 @@ export function useUserProfile() {
 
         if (error) throw error;
 
-        setProfile(data);
+        setProfile(() => data);
       }
 
       toast({
@@ -110,7 +110,7 @@ export function useUserProfile() {
     } finally {
       setSaving(false);
     }
-  }, [user?.id, profile, toast]);
+  }, [user?.id, profile, toast, setProfile]);
 
   const updateAdminNote = useCallback(async (notes: string, targetProfileId?: string) => {
     const profileId = targetProfileId || user?.id;
@@ -157,9 +157,6 @@ export function useUserProfile() {
     }
   }, [user?.id, isAdmin, fetchProfileData, toast]);
 
-  useEffect(() => {
-    fetchProfileData();
-  }, [fetchProfileData]);
 
   return {
     profile,

@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export interface TaskNotification {
   id: string;
@@ -14,106 +14,90 @@ export interface TaskNotification {
   created_at: string;
 }
 
+/**
+ * Avisos do sino. A lista fica no cache de consultas da aba (por usuário), então trocar de
+ * página não relê o banco; novos avisos chegam em tempo real e marcar como lido atualiza o cache.
+ */
+const SEM_AVISOS: TaskNotification[] = [];
+
 export function useTaskNotifications() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [notifications, setNotifications] = useState<TaskNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  // Fetch notifications
   const userId = user?.id;
-  const fetchNotifications = useCallback(async () => {
-    if (!userId) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setLoading(false);
-      return;
-    }
+  const chave = ['task-notifications', userId ?? null] as const;
 
-    try {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: chave,
+    enabled: !!userId,
+    staleTime: 60_000,
+    queryFn: async (): Promise<TaskNotification[]> => {
       const { data, error } = await supabase
         .from('task_notifications')
         .select('*')
-        .eq('user_id', userId)
+        .eq('user_id', userId!)
         .order('created_at', { ascending: false })
         .limit(50);
-
       if (error) {
         console.error('Error fetching notifications:', error);
-        return;
+        throw error;
       }
+      return (data || []) as TaskNotification[];
+    },
+  });
+  const notifications = userId ? data ?? SEM_AVISOS : SEM_AVISOS;
+  const unreadCount = notifications.filter((n) => !n.lida).length;
 
-      const typedData = (data || []) as TaskNotification[];
-      setNotifications(typedData);
-      setUnreadCount(typedData.filter(n => !n.lida).length);
-    } catch (err) {
-      console.error('Error in fetchNotifications:', err);
-    } finally {
-      setLoading(false);
-    }
-    // Depende só do id: renovar o login não deve reler os avisos.
-  }, [userId]);
+  const atualizar = useCallback(
+    (fn: (lista: TaskNotification[]) => TaskNotification[]) => {
+      queryClient.setQueryData<TaskNotification[]>(['task-notifications', userId ?? null], (atual) => fn(atual ?? []));
+    },
+    [queryClient, userId],
+  );
 
   // Mark notification as read
   const markAsRead = useCallback(async (notificationId: string) => {
-    if (!user) return;
-
+    if (!userId) return;
     try {
       const { error } = await supabase
         .from('task_notifications')
         .update({ lida: true })
         .eq('id', notificationId)
-        .eq('user_id', user.id);
-
+        .eq('user_id', userId);
       if (error) {
         console.error('Error marking notification as read:', error);
         return;
       }
-
-      setNotifications(prev => 
-        prev.map(n => n.id === notificationId ? { ...n, lida: true } : n)
-      );
-      setUnreadCount(prev => Math.max(0, prev - 1));
+      atualizar((lista) => lista.map((n) => (n.id === notificationId ? { ...n, lida: true } : n)));
     } catch (err) {
       console.error('Error in markAsRead:', err);
     }
-  }, [user]);
+  }, [userId, atualizar]);
 
   // Mark all as read
   const markAllAsRead = useCallback(async () => {
-    if (!user) return;
-
+    if (!userId) return;
     try {
       const { error } = await supabase
         .from('task_notifications')
         .update({ lida: true })
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('lida', false);
-
       if (error) {
         console.error('Error marking all as read:', error);
         return;
       }
-
-      setNotifications(prev => prev.map(n => ({ ...n, lida: true })));
-      setUnreadCount(0);
+      atualizar((lista) => lista.map((n) => ({ ...n, lida: true })));
     } catch (err) {
       console.error('Error in markAllAsRead:', err);
     }
-  }, [user]);
-
-  // Initial fetch
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+  }, [userId, atualizar]);
 
   // Realtime subscription
   useEffect(() => {
     if (!userId) return;
 
     const channel = supabase
-      .channel('task_notifications_realtime')
+      .channel(`task_notifications_realtime_${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
@@ -124,9 +108,9 @@ export function useTaskNotifications() {
         },
         (payload) => {
           const newNotification = payload.new as TaskNotification;
-          setNotifications(prev => [newNotification, ...prev]);
-          setUnreadCount(prev => prev + 1);
-          
+          // Dois sinos (menu e topo) assinam o mesmo aviso: entra uma vez só.
+          atualizar((lista) => (lista.some((n) => n.id === newNotification.id) ? lista : [newNotification, ...lista]));
+
           // Invalidate tasks query to refresh if needed
           queryClient.invalidateQueries({ queryKey: ['tasks'] });
         }
@@ -136,14 +120,14 @@ export function useTaskNotifications() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId, queryClient]);
+  }, [userId, queryClient, atualizar]);
 
   return {
     notifications,
     unreadCount,
-    loading,
+    loading: !!userId && isLoading,
     markAsRead,
     markAllAsRead,
-    refetch: fetchNotifications
+    refetch: async () => { await refetch(); },
   };
 }

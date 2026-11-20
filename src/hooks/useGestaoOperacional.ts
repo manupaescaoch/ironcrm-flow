@@ -1,5 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { cacheRetratos, chaveEscopo } from '@/lib/cacheConsultas';
 import { startOfWeek, endOfWeek, subWeeks, startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
 
 
@@ -265,33 +267,64 @@ async function fetchUnidadeKPIs(unidade_id: string, unidade_nome: string, meta: 
   };
 }
 
-export function useGestaoOperacional(refDate: Date = new Date()) {
+/**
+ * Com o cache local ligado (app_config.cache_local_modulos.gestao_operacional), o último retrato do
+ * mesmo usuário e mês aparece na hora e os números são relidos do banco em segundo plano.
+ * Desligado = comportamento antigo. Gravações chamam refetch, que sempre lê do banco.
+ */
+export function useGestaoOperacional(refDate: Date = new Date(), opcoes: { cacheLigado?: boolean } = {}) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
   const [kpis, setKpis] = useState<UnidadeKPIs[]>([]);
+  const [dadosDe, setDadosDe] = useState<number | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const leituraRef = useRef(0);
 
   const refKey = format(refDate, 'yyyy-MM');
+  const cacheLigado = !!opcoes.cacheLigado && !!user?.id;
+  const chave = cacheLigado ? chaveEscopo(user!.id, 'gestao_operacional', 'todas', [refKey]) : null;
 
   const fetch = useCallback(async () => {
-    setLoading(true);
+    const leitura = ++leituraRef.current;
+    const retrato = chave ? cacheRetratos.ler<UnidadeKPIs[]>(chave) : null;
+    if (retrato) {
+      setKpis(retrato.dados);
+      setDadosDe(retrato.salvoEm);
+      setLoading(false);
+      setAtualizando(true);
+    } else {
+      setLoading(true);
+    }
     try {
-      const { data: unidades } = await supabase.from('unidades').select('id, nome').eq('ativo', true).order('nome');
-      const { data: metas } = await supabase.from('gestao_metas').select('*');
+      const { data: unidades, error: errUn } = await supabase.from('unidades').select('id, nome').eq('ativo', true).order('nome');
+      const { data: metas, error: errMetas } = await supabase.from('gestao_metas').select('*');
+      if (chave && (errUn || errMetas)) throw errUn ?? errMetas;
       const metaMap = new Map((metas ?? []).map((m: any) => [m.unidade_id, m as MetaUnidade]));
 
       const results = await Promise.all(
         (unidades ?? []).map(u => fetchUnidadeKPIs(u.id, u.nome, metaMap.get(u.id) ?? null, refDate))
       );
+      if (leitura !== leituraRef.current) return; // mês trocou: descarta a leitura antiga
       setKpis(results);
+      setFalhou(false);
+      setDadosDe(chave ? cacheRetratos.salvar(chave, results).salvoEm : Date.now());
+    } catch {
+      // Falha: mantém o último retrato válido na tela (nunca troca por zeros).
+      if (leitura === leituraRef.current) setFalhou(true);
     } finally {
-      setLoading(false);
+      if (leitura === leituraRef.current) {
+        setLoading(false);
+        setAtualizando(false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refKey]);
+  }, [refKey, chave]);
 
 
   useEffect(() => { fetch(); }, [fetch]);
 
-  return { loading, kpis, refetch: fetch };
+  return { loading, atualizando, kpis, refetch: fetch, dadosDe, falhou };
 }
 
 export async function fetchUnidadeHistorico(unidade_id: string, capacidade: number, weeks = 8): Promise<SeriesPoint[]> {
