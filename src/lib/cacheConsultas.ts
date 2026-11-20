@@ -89,6 +89,16 @@ export function invalidarCacheLocal(modulo: ModuloCache, unidadeId?: string) {
   cacheRetratos.invalidar(modulo, unidadeId);
 }
 
+/**
+ * Leituras somadas no banco (uma chamada em vez de várias) ficam ligadas por padrão e só são
+ * desligadas com `false` explícito na mesma chave do servidor, para voltar atrás sem novo deploy.
+ */
+export type LeituraAgregada = 'gestao_operacional_agregado';
+export function leituraAgregadaLigada(valor: unknown, leitura: LeituraAgregada): boolean {
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return true;
+  return (valor as Record<string, unknown>)[leitura] !== false;
+}
+
 /** Lê a chave `cache_local_modulos` do app_config; qualquer valor inválido = tudo desligado. */
 export function modulosLigados(valor: unknown): Set<ModuloCache> {
   const ligados = new Set<ModuloCache>();

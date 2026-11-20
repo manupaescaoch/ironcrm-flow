@@ -3,7 +3,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {telegramRequest} from '../_shared/telegramRequest.ts';
-import { lerRetratos, precisaVerificar, registrarVerificacao } from '../_shared/retratoIntegracao.ts';
+import { confirmadoEm, decidirVerificacao, lerRetratos, registrarFalhaComunicacao, registrarVerificacao, reservarVerificacao } from '../_shared/retratoIntegracao.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const doRetrato = (falhou: boolean, detail: string | null) => json({
       status: retrato!.status,
       configured: true,
-      checkedAt: retrato!.updated_at,
+      checkedAt: confirmadoEm(retrato!),
       bot: retrato!.status === 'conectado'
         ? { id: retrato!.external_id ? Number(retrato!.external_id) : undefined, name: retrato!.external_name ?? undefined, username: retrato!.external_username ?? undefined }
         : null,
@@ -65,8 +65,14 @@ Deno.serve(async (req) => {
       origem: 'retrato',
       falhou,
     });
-    // Retrato válido: nenhuma chamada ao Telegram.
-    if (!precisaVerificar(retrato, Date.now(), forcar)) return doRetrato(false, null);
+    // Retrato válido, intervalo mínimo, espera por falhas ou verificação em andamento: nenhuma chamada ao Telegram.
+    const decisao = decidirVerificacao(retrato, Date.now(), forcar);
+    if (!decisao.consultar && retrato) {
+      const semResposta = (retrato.falhas_seguidas ?? 0) > 0 && retrato.status === 'conectado';
+      return doRetrato(semResposta, semResposta ? 'Telegram indisponível temporariamente' : null);
+    }
+    if (retrato && !(await reservarVerificacao(admin, 'telegram'))) return doRetrato(false, null);
+    const falhasAntes = retrato?.falhas_seguidas ?? 0;
 
     let ok = false;
     let bot: { id?: number; first_name?: string; username?: string } = {};
@@ -85,6 +91,7 @@ Deno.serve(async (req) => {
     // Sem resposta do Telegram (rede/prazo): mantém o último estado válido, sem gravar "erro".
     const semComunicacao = !ok && /indispon/i.test(detail);
     if (semComunicacao && retrato?.status === 'conectado') {
+      await registrarFalhaComunicacao(admin, 'telegram', falhasAntes);
       await registrarVerificacao(admin, { integracao: 'telegram-health', modo, configurada: true, status_http: 502, motivo: 'falha_externa', duracao_ms: duracao });
       return doRetrato(true, detail);
     }
@@ -100,6 +107,10 @@ Deno.serve(async (req) => {
       external_name: ok ? (bot.first_name ?? null) : null,
       external_username: ok ? (bot.username ?? null) : null,
       connected_at: ok ? (retrato?.connected_at ?? now) : null,
+      verificado_em: now,
+      tentativa_em: now,
+      falhas_seguidas: ok ? 0 : falhasAntes + 1,
+      reservada_ate: null,
     }, { onConflict: 'provider' });
     await registrarVerificacao(admin, { integracao: 'telegram-health', modo, configurada: true, status_http: ok ? 200 : 502, motivo: ok ? null : (semComunicacao ? 'falha_externa' : 'recusado_pelo_telegram'), duracao_ms: duracao });
 

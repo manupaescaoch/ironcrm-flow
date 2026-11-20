@@ -11,7 +11,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Loader2, TrendingUp, TrendingDown, Minus, AlertTriangle, Users, UserPlus, UserMinus, CheckCircle2, Target, Clock, DollarSign, PieChart, RefreshCw, Pencil, Send, GraduationCap, XCircle, Activity, Wallet, ShieldAlert } from 'lucide-react';
 import { useGestaoOperacional, UnidadeKPIs, SeriesPoint, fetchUnidadeHistorico } from '@/hooks/useGestaoOperacional';
-import { useCacheLocal } from '@/hooks/useCacheLocal';
+import { useCacheLocal, useLeituraAgregada } from '@/hooks/useCacheLocal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -719,7 +719,8 @@ function Alertas({ kpis }: { kpis: UnidadeKPIs[] }) {
 export default function GestaoOperacional() {
   const [refDate, setRefDate] = useState<Date>(startOfMonth(new Date()));
   const cacheLigado = useCacheLocal('gestao_operacional');
-  const { loading, atualizando, kpis, refetch, dadosDe, falhou } = useGestaoOperacional(refDate, { cacheLigado });
+  const agregado = useLeituraAgregada('gestao_operacional_agregado');
+  const { loading, atualizando, kpis, refetch, dadosDe, falhou } = useGestaoOperacional(refDate, { cacheLigado, agregado });
   const [selectedUnidade, setSelectedUnidade] = useState<string>('');
   const lastUpdate = dadosDe ? new Date(dadosDe) : new Date();
 

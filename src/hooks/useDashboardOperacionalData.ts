@@ -44,55 +44,6 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
       const labelsAlvo = alvos.map((k) => UNIDADES[k].label);
       const idsAlvo = alvos.map((k) => UNIDADES[k].id);
 
-      // Alunos ativos por unidade
-      const ativosPorUnidade: Record<string, number> = { ZN: 0, ZS: 0 };
-      for (const k of ['ZN', 'ZS'] as const) {
-        const { count } = await supabase
-          .from('leads')
-          .select('*', { count: 'exact', head: true })
-          .eq('unidade_id', UNIDADES[k].id)
-          .eq('is_matriculado', true)
-          .eq('ativo', true);
-        ativosPorUnidade[k] = count || 0;
-      }
-
-      // Experimentais hoje (compareceu = true) por unidade
-      const expHojePorUnidade: Record<string, number> = { ZN: 0, ZS: 0 };
-      for (const k of ['ZN', 'ZS'] as const) {
-        const { count } = await supabase
-          .from('interacoes')
-          .select('*', { count: 'exact', head: true })
-          .eq('unidade_id', UNIDADES[k].id)
-          .eq('data_experimental', today)
-          .eq('compareceu', true);
-        expHojePorUnidade[k] = count || 0;
-      }
-
-      // Fechamentos hoje
-      const fechHojePorUnidade: Record<string, number> = { ZN: 0, ZS: 0 };
-      for (const k of ['ZN', 'ZS'] as const) {
-        const { count } = await supabase
-          .from('interacoes')
-          .select('*', { count: 'exact', head: true })
-          .eq('unidade_id', UNIDADES[k].id)
-          .eq('fechou_matricula', true)
-          .eq('data_fechamento', today);
-        fechHojePorUnidade[k] = count || 0;
-      }
-
-      // Cancelamentos hoje (de relatorios diarios)
-      const cancHojePorUnidade: Record<string, number> = { ZN: 0, ZS: 0 };
-      const { data: relatHoje, error: relatHojeError } = await fetchAllRows((from, to) => supabase
-        .from('relatorio_diario_comercial_respostas')
-        .select('unidade, cancelamentos', { count: 'exact' })
-        .eq('data', today)
-        .order('id', { ascending: true }).range(from, to));
-      if (relatHojeError) throw relatHojeError;
-      relatHoje?.forEach((r: any) => {
-        if (r.unidade === 'ZONA NORTE') cancHojePorUnidade.ZN += r.cancelamentos || 0;
-        if (r.unidade === 'ZONA SUL') cancHojePorUnidade.ZS += r.cancelamentos || 0;
-      });
-
       // Série semanal: leads, experimentais, fechamentos por dia (últimos 7 dias)
       const dias: Array<{ dia: string; leads: number; experimentais: number; fechamentos: number; date: string }> = [];
       const diasNomes = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -105,25 +56,114 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
       const semStart = dias[0].date;
       const semEnd = dias[dias.length - 1].date;
 
-      const { data: leadsSem, error: leadsSemError } = await fetchAllRows((from, to) => supabase
-        .from('leads')
-        .select('created_at, unidade_id', { count: 'exact' })
-        .gte('created_at', `${semStart}T00:00:00`)
-        .lte('created_at', `${semEnd}T23:59:59`)
-        .in('unidade_id', idsAlvo)
-        .order('id', { ascending: true }).range(from, to));
+      // Todas as leituras saem juntas (antes uma esperava a outra); as consultas são as mesmas.
+      const ZN_ZS = ['ZN', 'ZS'] as const;
+      const contar = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then(({ count }) => count || 0);
+      const [
+        ativos, expHoje, fechHoje,
+        { data: relatHoje, error: relatHojeError },
+        { data: leadsSem, error: leadsSemError },
+        { data: intSem, error: intSemError },
+        { data: relats, error: relatsError },
+        { data: turnos, error: turnosError },
+        { data: horarios, error: horariosError },
+        { data: coords, error: coordsError },
+      ] = await Promise.all([
+        // Alunos ativos por unidade
+        Promise.all(ZN_ZS.map((k) => contar(supabase
+          .from('leads')
+          .select('*', { count: 'exact', head: true })
+          .eq('unidade_id', UNIDADES[k].id)
+          .eq('is_matriculado', true)
+          .eq('ativo', true)))),
+        // Experimentais hoje (compareceu = true) por unidade
+        Promise.all(ZN_ZS.map((k) => contar(supabase
+          .from('interacoes')
+          .select('*', { count: 'exact', head: true })
+          .eq('unidade_id', UNIDADES[k].id)
+          .eq('data_experimental', today)
+          .eq('compareceu', true)))),
+        // Fechamentos hoje
+        Promise.all(ZN_ZS.map((k) => contar(supabase
+          .from('interacoes')
+          .select('*', { count: 'exact', head: true })
+          .eq('unidade_id', UNIDADES[k].id)
+          .eq('fechou_matricula', true)
+          .eq('data_fechamento', today)))),
+        // Cancelamentos hoje (de relatorios diarios)
+        fetchAllRows((from, to) => supabase
+          .from('relatorio_diario_comercial_respostas')
+          .select('unidade, cancelamentos', { count: 'exact' })
+          .eq('data', today)
+          .order('id', { ascending: true }).range(from, to)),
+        fetchAllRows((from, to) => supabase
+          .from('leads')
+          .select('created_at, unidade_id', { count: 'exact' })
+          .gte('created_at', `${semStart}T00:00:00`)
+          .lte('created_at', `${semEnd}T23:59:59`)
+          .in('unidade_id', idsAlvo)
+          .order('id', { ascending: true }).range(from, to)),
+        fetchAllRows((from, to) => supabase
+          .from('interacoes')
+          .select('data_experimental, data_fechamento, compareceu, fechou_matricula, unidade_id', { count: 'exact' })
+          .in('unidade_id', idsAlvo)
+          .or(`data_experimental.gte.${semStart},data_fechamento.gte.${semStart}`)
+          .order('id', { ascending: true }).range(from, to)),
+        // === RECEPÇÃO: somatório dos relatorios do periodo, filtrados por unidade ===
+        fetchAllRows((from, to) => supabase
+          .from('relatorio_diario_comercial_respostas')
+          .select('*', { count: 'exact' })
+          .gte('data', startDate)
+          .lte('data', endDate)
+          .in('unidade', labelsAlvo)
+          .order('data', { ascending: false })
+          .order('id', { ascending: true }).range(from, to)),
+        // === ESTAGIÁRIO LÍDER: encerramento_turno_respostas no periodo ===
+        fetchAllRows((from, to) => supabase
+          .from('encerramento_turno_respostas')
+          .select('*', { count: 'exact' })
+          .gte('created_at', startISO)
+          .lte('created_at', endISO)
+          .in('unidade', labelsAlvo)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true }).range(from, to)),
+        // === COORDENADOR DE HORÁRIO ===
+        fetchAllRows((from, to) => supabase
+          .from('encerramento_horario_respostas')
+          .select('*', { count: 'exact' })
+          .gte('data', startDate)
+          .lte('data', endDate)
+          .in('unidade', labelsAlvo)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true }).range(from, to)),
+        // === COORDENADOR DE UNIDADE ===
+        fetchAllRows((from, to) => supabase
+          .from('encerramento_coordenador_respostas')
+          .select('*', { count: 'exact' })
+          .gte('created_at', startISO)
+          .lte('created_at', endISO)
+          .in('unidade', labelsAlvo)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true }).range(from, to)),
+      ]);
+
+      const ativosPorUnidade: Record<string, number> = { ZN: ativos[0], ZS: ativos[1] };
+      const expHojePorUnidade: Record<string, number> = { ZN: expHoje[0], ZS: expHoje[1] };
+      const fechHojePorUnidade: Record<string, number> = { ZN: fechHoje[0], ZS: fechHoje[1] };
+
+      const cancHojePorUnidade: Record<string, number> = { ZN: 0, ZS: 0 };
+      if (relatHojeError) throw relatHojeError;
+      relatHoje?.forEach((r: any) => {
+        if (r.unidade === 'ZONA NORTE') cancHojePorUnidade.ZN += r.cancelamentos || 0;
+        if (r.unidade === 'ZONA SUL') cancHojePorUnidade.ZS += r.cancelamentos || 0;
+      });
+
       if (leadsSemError) throw leadsSemError;
       leadsSem?.forEach((l: any) => {
         const dStr = (l.created_at as string).slice(0, 10);
         const slot = dias.find((x) => x.date === dStr);
         if (slot) slot.leads++;
       });
-      const { data: intSem, error: intSemError } = await fetchAllRows((from, to) => supabase
-        .from('interacoes')
-        .select('data_experimental, data_fechamento, compareceu, fechou_matricula, unidade_id', { count: 'exact' })
-        .in('unidade_id', idsAlvo)
-        .or(`data_experimental.gte.${semStart},data_fechamento.gte.${semStart}`)
-        .order('id', { ascending: true }).range(from, to));
       if (intSemError) throw intSemError;
       intSem?.forEach((i: any) => {
         if (i.compareceu && i.data_experimental) {
@@ -136,15 +176,6 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
         }
       });
 
-      // === RECEPÇÃO: somatório dos relatorios do periodo, filtrados por unidade ===
-      const { data: relats, error: relatsError } = await fetchAllRows((from, to) => supabase
-        .from('relatorio_diario_comercial_respostas')
-        .select('*', { count: 'exact' })
-        .gte('data', startDate)
-        .lte('data', endDate)
-        .in('unidade', labelsAlvo)
-        .order('data', { ascending: false })
-        .order('id', { ascending: true }).range(from, to));
       if (relatsError) throw relatsError;
 
       const recepcao = {
@@ -167,15 +198,6 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
       // Pegar últimos inadimplentes/não renovados como texto (só do mais recente)
       const ultimoRel = relats?.[0];
 
-      // === ESTAGIÁRIO LÍDER: encerramento_turno_respostas no periodo, agrupado por turno ===
-      const { data: turnos, error: turnosError } = await fetchAllRows((from, to) => supabase
-        .from('encerramento_turno_respostas')
-        .select('*', { count: 'exact' })
-        .gte('created_at', startISO)
-        .lte('created_at', endISO)
-        .in('unidade', labelsAlvo)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: true }).range(from, to));
       if (turnosError) throw turnosError;
 
       const turnosMap = new Map<string, any>();
@@ -199,15 +221,6 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
         };
       }).filter(Boolean);
 
-      // === COORDENADOR DE HORÁRIO ===
-      const { data: horarios, error: horariosError } = await fetchAllRows((from, to) => supabase
-        .from('encerramento_horario_respostas')
-        .select('*', { count: 'exact' })
-        .gte('data', startDate)
-        .lte('data', endDate)
-        .in('unidade', labelsAlvo)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: true }).range(from, to));
       if (horariosError) throw horariosError;
       const horMap = new Map<string, any>();
       horarios?.forEach((h: any) => {
@@ -242,15 +255,6 @@ export function useDashboardOperacionalData(periodo: Periodo, unidade: UnidadeFi
         };
       }).filter(Boolean);
 
-      // === COORDENADOR DE UNIDADE ===
-      const { data: coords, error: coordsError } = await fetchAllRows((from, to) => supabase
-        .from('encerramento_coordenador_respostas')
-        .select('*', { count: 'exact' })
-        .gte('created_at', startISO)
-        .lte('created_at', endISO)
-        .in('unidade', labelsAlvo)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: true }).range(from, to));
       if (coordsError) throw coordsError;
 
       const avg = (arr: any[], k: string) => {

@@ -4,8 +4,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getZapiCreds, checkZapiStatus } from '../_shared/zapi.ts';
 import {
-  comPrazo, falhaDeComunicacao, lerRetratos, precisaVerificar, registrarVerificacao,
-  PRAZO_CONSULTA_MS, VALIDADE_RETRATO_MS,
+  comPrazo, confirmadoEm, decidirVerificacao, falhaDeComunicacao, lerRetratos, registrarFalhaComunicacao,
+  registrarVerificacao, reservarVerificacao, PRAZO_CONSULTA_MS, VALIDADE_RETRATO_MS,
 } from '../_shared/retratoIntegracao.ts';
 
 const corsHeaders = {
@@ -78,10 +78,16 @@ Deno.serve(async (req) => {
       const retrato = retratos.get(providerDe(ch)) ?? null;
       const doRetrato = (falhou: boolean): Saude => ({
         connected: !!retrato?.active, raw: null, configured: true, instanceIdMasked: masked,
-        checkedAt: retrato!.updated_at, origem: 'retrato', falhou,
+        checkedAt: retrato ? confirmadoEm(retrato) : new Date().toISOString(), origem: 'retrato', falhou,
       });
-      // Retrato válido: nenhuma consulta à Z-API/D-API.
-      if (!precisaVerificar(retrato, Date.now(), forcar)) {
+      // Retrato válido, intervalo mínimo, espera por falhas ou outra verificação em andamento:
+      // nenhuma consulta à Z-API/D-API.
+      const decisao = decidirVerificacao(retrato, Date.now(), forcar);
+      if (!decisao.consultar) {
+        zapiByChannel[ch] = doRetrato((retrato?.falhas_seguidas ?? 0) > 0 && retrato?.status === 'conectado');
+        return;
+      }
+      if (!(await reservarVerificacao(supabase, providerDe(ch)))) {
         zapiByChannel[ch] = doRetrato(false);
         return;
       }
@@ -89,10 +95,12 @@ Deno.serve(async (req) => {
       const st = await comPrazo(checkZapiStatus(creds), PRAZO_CONSULTA_MS, { connected: false, raw: { error: 'prazo esgotado' } });
       const duracao = performance.now() - t0;
       const modo = forcar ? 'verificacao_forcada' : 'verificacao';
+      const falhasAntes = retrato?.falhas_seguidas ?? 0;
       if (falhaDeComunicacao(st.raw)) {
         // Falhou a comunicação: mantém o último estado válido, sem gravar "desconectado".
+        await registrarFalhaComunicacao(supabase, providerDe(ch), falhasAntes);
         await registrarVerificacao(supabase, { integracao: `zapi-health:${ch}`, modo, configurada: true, status_http: 502, motivo: 'falha_externa', duracao_ms: duracao });
-        zapiByChannel[ch] = retrato
+        zapiByChannel[ch] = retrato && retrato.verificado_em
           ? doRetrato(true)
           : { connected: false, raw: null, configured: true, instanceIdMasked: masked, checkedAt: new Date().toISOString(), origem: 'verificacao', falhou: true };
         return;
@@ -102,21 +110,26 @@ Deno.serve(async (req) => {
         ? Object.fromEntries(Object.entries(st.raw).filter(([k]) => !/token|secret|password|key/i.test(k)))
         : st.raw;
       const agoraIso = new Date().toISOString();
-      const { data: salvo } = await supabase.from('integracoes').upsert({
+      await supabase.from('integracoes').upsert({
         provider: providerDe(ch),
         status: st.connected ? 'conectado' : 'desconectado',
         active: st.connected,
         external_id: masked,
         external_name: ch,
         connected_at: st.connected ? (retrato?.connected_at ?? agoraIso) : null,
-      }, { onConflict: 'provider' }).select('updated_at').maybeSingle();
+        verificado_em: agoraIso,
+        tentativa_em: agoraIso,
+        // Chip desconectado também conta como indisponível para a espera progressiva.
+        falhas_seguidas: st.connected ? 0 : falhasAntes + 1,
+        reservada_ate: null,
+      }, { onConflict: 'provider' });
       await registrarVerificacao(supabase, { integracao: `zapi-health:${ch}`, modo, configurada: true, status_http: 200, motivo: st.connected ? null : 'desconectado', duracao_ms: duracao });
       zapiByChannel[ch] = {
         connected: st.connected,
         raw: safeRaw,
         configured: true,
         instanceIdMasked: masked,
-        checkedAt: salvo?.updated_at ?? agoraIso,
+        checkedAt: agoraIso,
         origem: 'verificacao',
         falhou: false,
       };

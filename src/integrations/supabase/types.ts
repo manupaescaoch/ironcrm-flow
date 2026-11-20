@@ -3831,10 +3831,14 @@ export type Database = {
           external_id: string | null
           external_name: string | null
           external_username: string | null
+          falhas_seguidas: number
           id: string
           provider: string
+          reservada_ate: string | null
           status: string
+          tentativa_em: string | null
           updated_at: string
+          verificado_em: string | null
         }
         Insert: {
           active?: boolean
@@ -3843,10 +3847,14 @@ export type Database = {
           external_id?: string | null
           external_name?: string | null
           external_username?: string | null
+          falhas_seguidas?: number
           id?: string
           provider: string
+          reservada_ate?: string | null
           status?: string
+          tentativa_em?: string | null
           updated_at?: string
+          verificado_em?: string | null
         }
         Update: {
           active?: boolean
@@ -3855,10 +3863,14 @@ export type Database = {
           external_id?: string | null
           external_name?: string | null
           external_username?: string | null
+          falhas_seguidas?: number
           id?: string
           provider?: string
+          reservada_ate?: string | null
           status?: string
+          tentativa_em?: string | null
           updated_at?: string
+          verificado_em?: string | null
         }
         Relationships: []
       }
@@ -7044,6 +7056,44 @@ export type Database = {
       generate_follow_ups_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
+      }
+      gestao_operacional_contagens: {
+        Args: {
+          _ant_fim: string
+          _ant_fim_ts: string
+          _ant_ini: string
+          _ant_ini_ts: string
+          _fu_limite: string
+          _mes_ant_fim: string
+          _mes_ant_ini: string
+          _mes_fim: string
+          _mes_fim_ts: string
+          _mes_ini: string
+          _mes_ini_ts: string
+          _sem_fim: string
+          _sem_fim_ts: string
+          _sem_ini: string
+          _sem_ini_ts: string
+          _unidade_ids: string[]
+        }
+        Returns: {
+          cancelamentos_mes: number
+          cancelamentos_semana: number
+          cancelamentos_semana_anterior: number
+          comparecimentos_semana: number
+          comparecimentos_semana_anterior: number
+          experimentais_semana: number
+          experimentais_semana_anterior: number
+          follow_ups_atrasados: number
+          follow_ups_pendentes: number
+          investimento_mes: number
+          matriculas_mes: number
+          matriculas_semana: number
+          matriculas_semana_anterior: number
+          receita_mes: number
+          receita_mes_anterior: number
+          unidade_id: string
+        }[]
       }
       get_cron_secret: { Args: never; Returns: string }
       get_cronograma_funcionarios_full: {

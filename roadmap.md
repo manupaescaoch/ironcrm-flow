@@ -253,3 +253,13 @@
 - [x] Cache local na Gestão Operacional (chave por tela ligada), paridade conferida.
 - [x] Medição antes/depois e relatório por página.
 - [ ] Publicar — aguardando aprovação.
+
+## Rodada final de desempenho antes de publicar (pedido 20/11)
+- [x] Gestão Operacional: 67 → 3 leituras por carregamento, paridade conferida em 1.200 comparações.
+- [x] Dashboard Operacional: mesmas 13 leituras, agora simultâneas; textos idênticos nos 9 filtros.
+- [x] Ajuda de Custo: 20 medições confirmam variação do ambiente, sem regressão real.
+- [x] Integrações: intervalo mínimo, uma consulta por vez por canal e espera progressiva em falhas.
+- [x] Medições (20 por cenário, p50/p95, 1ª visita x seguintes, trocas de unidade/período/filtro).
+- [x] Segurança: limpeza ao sair, isolamento do cache, compatibilidade com o site publicado.
+- [x] Relatório final com recomendação de publicação.
+- [ ] Publicar — aguardando sua aprovação.

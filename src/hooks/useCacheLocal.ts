@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { modulosLigados, type ModuloCache } from '@/lib/cacheConsultas';
+import { leituraAgregadaLigada, modulosLigados, type LeituraAgregada, type ModuloCache } from '@/lib/cacheConsultas';
 
 // Só a lista de telas ligadas (não é dado de aluno); permite começar rápido na próxima visita.
 const CHAVE_LOCAL = 'evo-cache-local-modulos';
@@ -15,11 +15,8 @@ function lerUltimoValor(): unknown {
   }
 }
 
-/**
- * Chave liga/desliga por tela, lida do servidor (app_config.cache_local_modulos).
- * Falha ou ausência = desligado, ou seja, o comportamento antigo.
- */
-export function useCacheLocal(modulo: ModuloCache): boolean {
+/** Valor da chave app_config.cache_local_modulos (lido do servidor; o último valor fica na aba para começar rápido). */
+function useChavesModulos(): unknown {
   const { user } = useAuth();
   const { data } = useQuery({
     queryKey: ['cache-local-modulos'],
@@ -38,6 +35,18 @@ export function useCacheLocal(modulo: ModuloCache): boolean {
       return valor;
     },
   });
-  const valor = data !== undefined ? data : lerUltimoValor();
-  return modulosLigados(valor).has(modulo);
+  return data !== undefined ? data : lerUltimoValor();
+}
+
+/**
+ * Chave liga/desliga por tela, lida do servidor (app_config.cache_local_modulos).
+ * Falha ou ausência = desligado, ou seja, o comportamento antigo.
+ */
+export function useCacheLocal(modulo: ModuloCache): boolean {
+  return modulosLigados(useChavesModulos()).has(modulo);
+}
+
+/** Leitura somada no banco: ligada salvo `false` explícito no servidor. */
+export function useLeituraAgregada(leitura: LeituraAgregada): boolean {
+  return leituraAgregadaLigada(useChavesModulos(), leitura);
 }

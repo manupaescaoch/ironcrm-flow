@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { CacheRetratos, chaveEscopo, criarLimitador, modulosLigados, IDADE_MAXIMA_MS, INTERVALO_ATUALIZACAO_MANUAL_MS } from './cacheConsultas';
+import { CacheRetratos, chaveEscopo, criarLimitador, leituraAgregadaLigada, modulosLigados, IDADE_MAXIMA_MS, INTERVALO_ATUALIZACAO_MANUAL_MS } from './cacheConsultas';
 
 const U1 = 'user-1', U2 = 'user-2', SET = 'unit-setubal', MAD = 'unit-madalena';
 
@@ -100,4 +100,11 @@ test('invalidar o Dashboard não apaga o retrato da Gestão Operacional', () => 
   expect(c.ler(kG)).not.toBeNull();
   c.invalidar('gestao_operacional');
   expect(c.ler(kG)).toBeNull();
+});
+
+test('leitura somada da Gestão Operacional: ligada por padrão, desligada só com false explícito', () => {
+  expect(leituraAgregadaLigada(null, 'gestao_operacional_agregado')).toBe(true);
+  expect(leituraAgregadaLigada({ dashboard: true }, 'gestao_operacional_agregado')).toBe(true);
+  expect(leituraAgregadaLigada({ gestao_operacional_agregado: false }, 'gestao_operacional_agregado')).toBe(false);
+  expect(leituraAgregadaLigada({ gestao_operacional_agregado: 'false' }, 'gestao_operacional_agregado')).toBe(true);
 });

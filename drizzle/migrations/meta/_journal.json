@@ -414,6 +414,13 @@
       "when": 1795111672822,
       "tag": "0058_integracao_requisicoes_somente_leitura",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795172130713,
+      "tag": "0059_integracoes_controle_verificacao_e_kpis_gestao",
+      "breakpoints": true
     }
   ]
 }
