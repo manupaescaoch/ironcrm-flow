@@ -6,8 +6,17 @@ import {
   detalhesSeguros, eventoNavegadorValido, exportacaoAnormal, ipDoCliente, lerPedidoControle,
   LIMITE_EVENTOS_NAVEGADOR_HORA, navegador, uuidValido,
 } from '../_shared/segurancaTermoRegras.ts';
+import { enfileirarAvisosAceite, processarFilaAvisos } from '../_shared/termoAvisoTelegram.ts';
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 
 type Json = Record<string, unknown>;
+
+/** Trabalho depois da resposta (avisos no Telegram): nunca atrasa nem derruba a ação principal. */
+function emSegundoPlano(p: Promise<unknown>) {
+  const seguro = p.catch((e) => console.error('segundo_plano', (e as Error).message));
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(seguro);
+}
 type Severidade = 'info' | 'alerta' | 'critico';
 
 interface Contexto {
@@ -89,6 +98,16 @@ async function aceitar(c: Contexto, body: Json) {
   }).select('id, aceito_em, versao').single();
   if (error && error.code !== '23505') { console.error('aceite', error.message); return [500, { error: 'aceite_nao_registrado' }] as const; }
   await registrarEvento(c, 'termo_aceito', 'info', 'servidor', { versao: aceite?.versao ?? null, unidades_exigidas: unidadesIds.length });
+  // Aviso ao administrador geral no Telegram: só depois do aceite gravado, e falha aqui não afeta o aceite.
+  if (aceite?.id) {
+    emSegundoPlano((async () => {
+      const ids = await enfileirarAvisosAceite(c.admin, {
+        aceiteId: aceite.id, termoVersaoId: String(body.termo_versao_id), versao: aceite.versao, aceitoEm: aceite.aceito_em,
+        userId: c.userId, nome: c.nome, email: c.email, teste: s.modo === 'teste',
+      });
+      if (ids.length) await processarFilaAvisos(c.admin, ids);
+    })());
+  }
   return [200, { ok: true, aceito_em: aceite?.aceito_em ?? null }] as const;
 }
 
@@ -128,12 +147,14 @@ async function listarUsuariosAuth(admin: SupabaseClient) {
 
 async function painel(c: Contexto) {
   const a = c.admin;
-  const [versoes, unidades, cfg, eventos, controles] = await Promise.all([
+  emSegundoPlano(processarFilaAvisos(a));
+  const [versoes, unidades, cfg, eventos, controles, avisos] = await Promise.all([
     a.from('termos_versoes').select('id, codigo, versao, titulo, conteudo, conteudo_hash, unidades_alvo, ativo, publicado_em').order('versao', { ascending: false }),
     a.from('unidades').select('id, nome, ativo').order('nome'),
     a.from('app_config').select('chave, valor').in('chave', ['termo_pi_modo', 'seguranca_admin_geral_ids']),
     a.from('seguranca_eventos').select('id, tipo, severidade, origem, user_id, email, unidade_ref, detalhes, ip, criado_em').order('criado_em', { ascending: false }).limit(300),
     a.from('seguranca_controles').select('id, escopo, alvo_user_id, alvo_unidade_id, acao, motivo, criado_por, criado_em').order('criado_em', { ascending: false }).limit(500),
+    a.from('termo_notificacoes_telegram').select('id, tipo, aceite_id, unidade_id, status, tentativas, ultimo_erro, enviado_em, proxima_tentativa_em, criado_em').order('criado_em', { ascending: false }).limit(200),
   ]);
   const ativo = (versoes.data || []).find((v: { ativo: boolean }) => v.ativo) as { id: string; unidades_alvo: string[] } | undefined;
   const alvo = ativo?.unidades_alvo || [];
@@ -190,6 +211,7 @@ async function painel(c: Contexto) {
     eventos: eventos.data || [],
     controles: controles.data || [],
     total_aceites: (aceites.data || []).length,
+    avisos_telegram: avisos.data || [],
   }] as const;
 }
 
@@ -218,7 +240,22 @@ async function exportar(c: Contexto) {
   return [200, { registros: data || [] }] as const;
 }
 
-const ACOES_ADMIN = new Set(['painel', 'controle', 'exportar']);
+const ERROS_SESSOES = ['somente_admin_geral', 'termo_inexistente', 'ja_executado', 'nenhum_usuario_de_teste', 'aviso_desligado'];
+
+/** Encerramento coletivo das sessões: simulação conta; execução exige confirmação escrita. */
+async function sessoes(c: Contexto, body: Json) {
+  const simular = body.simular !== false;
+  if (!simular && body.confirmo !== 'ENCERRAR') return [400, { error: 'confirmacao_necessaria' }] as const;
+  const { data, error } = await c.admin.rpc('seguranca_encerrar_sessoes', { _executor: c.userId, _simular: simular, _ip: c.ip, _ua: c.ua });
+  if (error) {
+    const codigo = ERROS_SESSOES.find((k) => error.message.includes(k)) || 'falha_encerramento';
+    if (codigo === 'falha_encerramento') console.error('sessoes', error.message);
+    return [codigo === 'somente_admin_geral' ? 403 : codigo === 'falha_encerramento' ? 500 : 409, { error: codigo }] as const;
+  }
+  return [200, data as Json] as const;
+}
+
+const ACOES_ADMIN = new Set(['painel', 'controle', 'exportar', 'sessoes']);
 
 Deno.serve(async (req) => {
   const cors = adminCorsHeaders(req);
@@ -231,6 +268,19 @@ Deno.serve(async (req) => {
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const auth = req.headers.get('Authorization') || '';
   if (!url || !service) return json(500, { error: 'indisponivel' });
+
+  // Agendamento: só repete avisos pendentes do Telegram (nenhuma outra ação aceita o segredo do agendamento).
+  if (req.headers.has('x-cron-secret')) {
+    const cron = authorizeCronOnly(req);
+    if (!cron.ok) return json(cron.status ?? 401, { error: 'nao_autorizado' });
+    const adminCron = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    try {
+      return json(200, await processarFilaAvisos(adminCron));
+    } catch (e) {
+      console.error('avisos_cron', (e as Error).message);
+      return json(500, { error: 'falha_interna' });
+    }
+  }
   if (!auth.startsWith('Bearer ')) return json(401, { error: 'nao_autenticado' });
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -259,6 +309,7 @@ Deno.serve(async (req) => {
       : acao === 'painel' ? await painel(c)
       : acao === 'controle' ? await controle(c, body)
       : acao === 'exportar' ? await exportar(c)
+      : acao === 'sessoes' ? await sessoes(c, body)
       : [400, { error: 'acao_desconhecida' }] as const;
     return json(status, resposta);
   } catch (e) {

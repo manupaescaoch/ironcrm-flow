@@ -2,6 +2,7 @@ import type React from 'react';
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { sairDesteAparelho } from '@/lib/segurancaTermo';
 
 export type UserRole = 'admin' | 'recepcao' | 'comercial' | 'coordenador' | 'gerente';
 
@@ -176,7 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // Sessão já encerrada no servidor: o signOut falha e a sessão guardada precisa ser removida aqui.
+    await sairDesteAparelho('global');
   };
 
   // Permission helpers

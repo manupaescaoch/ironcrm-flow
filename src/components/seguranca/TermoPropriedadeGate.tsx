@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { supabase } from '@/integrations/supabase/client';
 import { cacheRetratos } from '@/lib/cacheConsultas';
-import { chamarSegurancaTermo, ErroSegurancaTermo, registrarEventoSeguranca, type StatusTermo } from '@/lib/segurancaTermo';
+import { chamarSegurancaTermo, ErroSegurancaTermo, registrarEventoSeguranca, sairDesteAparelho, type StatusTermo } from '@/lib/segurancaTermo';
 import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/evo-logo.png.asset.json';
 
@@ -37,7 +37,8 @@ export function TermoPropriedadeGate() {
   const { data: status } = useQuery({
     queryKey: [CHAVE_STATUS_TERMO, user?.id ?? null],
     enabled: !!user && !loading,
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<StatusTermo | null> => {
       const { data, error } = await supabase.rpc('termo_meu_status' as never);
@@ -47,9 +48,25 @@ export function TermoPropriedadeGate() {
   });
 
   useEffect(() => setConcordo(false), [status?.termo_versao_id, user?.id]);
+
+  // Sessão encerrada pelo administrador geral: o banco já bloqueia os dados; aqui só volta ao login.
+  const encerrada = !!user && status?.sessao_encerrada === true;
+  const saidaForcada = useRef(false);
+  useEffect(() => {
+    if (!encerrada || saidaForcada.current) return;
+    saidaForcada.current = true;
+    void (async () => {
+      cacheRetratos.limpar();
+      await sairDesteAparelho('local');
+      queryClient.clear();
+      toast({ title: 'Sua sessão foi encerrada', description: 'Entre novamente para continuar.' });
+      navigate('/login', { replace: true });
+      saidaForcada.current = false;
+    })();
+  }, [encerrada, navigate, queryClient, toast]);
   useEffect(() => setAdiadoPara(null), [user?.id, status?.termo_versao_id]);
 
-  const revogado = !!user && status?.revogado === true;
+  const revogado = !!user && !encerrada && status?.revogado === true;
   const exigeAceite = !!user && !revogado && status?.exige_aceite === true && !!status.termo_versao_id;
 
   const semAviso = useMemo(() => {

@@ -6277,6 +6277,63 @@ export type Database = {
         }
         Relationships: []
       }
+      termo_notificacoes_telegram: {
+        Row: {
+          aceite_id: string | null
+          atualizado_em: string
+          chave: string
+          criado_em: string
+          destinatario: string
+          enviado_em: string | null
+          id: string
+          proxima_tentativa_em: string
+          status: string
+          telegram_message_id: number | null
+          tentativas: number
+          termo_versao_id: string
+          texto: string
+          tipo: string
+          ultimo_erro: string | null
+          unidade_id: string | null
+        }
+        Insert: {
+          aceite_id?: string | null
+          atualizado_em?: string
+          chave: string
+          criado_em?: string
+          destinatario: string
+          enviado_em?: string | null
+          id?: string
+          proxima_tentativa_em?: string
+          status?: string
+          telegram_message_id?: number | null
+          tentativas?: number
+          termo_versao_id: string
+          texto: string
+          tipo: string
+          ultimo_erro?: string | null
+          unidade_id?: string | null
+        }
+        Update: {
+          aceite_id?: string | null
+          atualizado_em?: string
+          chave?: string
+          criado_em?: string
+          destinatario?: string
+          enviado_em?: string | null
+          id?: string
+          proxima_tentativa_em?: string
+          status?: string
+          telegram_message_id?: number | null
+          tentativas?: number
+          termo_versao_id?: string
+          texto?: string
+          tipo?: string
+          ultimo_erro?: string | null
+          unidade_id?: string | null
+        }
+        Relationships: []
+      }
       termos_aceites: {
         Row: {
           aceito_em: string
@@ -7403,6 +7460,10 @@ export type Database = {
         Returns: string
       }
       termo_meu_status: { Args: never; Returns: Json }
+      termo_resumo_unidades: {
+        Args: { _termo: string; _unidades: string[] }
+        Returns: Json
+      }
       termo_situacao: { Args: { _uid: string }; Returns: Json }
       termo_unidades_bloqueadas: { Args: never; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }

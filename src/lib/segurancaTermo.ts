@@ -13,6 +13,19 @@ export interface StatusTermo {
   aceito_em: string | null;
   unidades_pendentes: string[];
   unidades_revogadas: string[];
+  /** Sessão anterior ao encerramento coletivo: a tela manda de volta ao login. */
+  sessao_encerrada?: boolean;
+}
+
+/**
+ * Sai da conta neste aparelho mesmo quando o servidor já encerrou a sessão: nesse caso o
+ * signOut devolve "sessão inexistente" e não limpa a sessão guardada, então ela é removida aqui.
+ */
+export async function sairDesteAparelho(scope: 'global' | 'local' = 'local'): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope }).catch((e: unknown) => ({ error: e }));
+  if (!error) return;
+  const auth = supabase.auth as unknown as { _removeSession?: () => Promise<void> };
+  await auth._removeSession?.().catch(() => undefined);
 }
 
 export class ErroSegurancaTermo extends Error {

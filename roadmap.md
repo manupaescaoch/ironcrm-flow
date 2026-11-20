@@ -2,7 +2,9 @@
 
 ## Aviso de propriedade intelectual — 20/11/2026
 - [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
-- [ ] Ligar o aviso para todos e publicar — aguarda autorização do usuário.
+- [x] Encerramento coletivo das sessões (uma vez, auditado, sessões antigas sem acesso) e botão no painel; testado só com funcionário fictício.
+- [x] Avisos no Telegram ao administrador geral para cada aceite e unidade completa, sem duplicar, com novas tentativas.
+- [ ] Publicar, ligar o aviso para todos e encerrar as sessões — aguarda autorização expressa do usuário.
 
 ## Preparação final sem publicar — 07/11/2026
 - [x] Conclusão de FU com permissões de funcionário real (teste revertido): concluir grava 1, sem duplicar; outra unidade recusada.

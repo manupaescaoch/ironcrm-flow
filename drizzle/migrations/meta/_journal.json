@@ -435,6 +435,13 @@
       "when": 1795198248826,
       "tag": "0061_encerramento_sessoes_termo",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795198796284,
+      "tag": "0062_termo_notificacoes_telegram",
+      "breakpoints": true
     }
   ]
 }

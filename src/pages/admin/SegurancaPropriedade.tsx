@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Loader2, RefreshCw, ShieldCheck, ShieldOff, ShieldAlert } from 'lucide-react';
+import { Download, Loader2, LogOut, RefreshCw, ShieldCheck, ShieldOff, ShieldAlert } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,10 +28,23 @@ const ROTULOS_DETALHE: Record<string, string> = { alvo: 'alvo', acao: 'ação', 
 
 interface EventoPainel { id: string; tipo: string; severidade: string; origem: string; user_id: string | null; email: string | null; detalhes: Record<string, unknown>; ip: string | null; criado_em: string }
 interface ControlePainel { id: string; escopo: string; alvo_user_id: string | null; alvo_unidade_id: string | null; acao: string; motivo: string | null; criado_por: string; criado_em: string }
+interface AvisoTelegram {
+  id: string; tipo: 'aceite' | 'unidade_completa'; aceite_id: string | null; unidade_id: string | null; status: string;
+  tentativas: number; ultimo_erro: string | null; enviado_em: string | null; proxima_tentativa_em: string; criado_em: string;
+}
 interface Painel {
   modo: string; termo_ativo_id: string | null; versoes: VersaoPainel[]; unidades: UnidadePainel[]; usuarios: UsuarioPainel[];
-  eventos: EventoPainel[]; controles: ControlePainel[]; total_aceites: number;
+  eventos: EventoPainel[]; controles: ControlePainel[]; total_aceites: number; avisos_telegram?: AvisoTelegram[];
 }
+interface SimulacaoSessoes {
+  modo: string; unidades: Array<{ id: string; nome: string; usuarios: number; tambem_em_outras: number }>;
+  total_usuarios: number; usuarios_tambem_em_outras_unidades: number; usuarios_com_sessao_aberta: number; sessoes: number;
+  ja_executado?: boolean; pode_executar?: boolean; sessoes_encerradas?: number;
+}
+const STATUS_AVISO: Record<string, string> = {
+  pendente: 'Na fila', enviando: 'Enviando', enviado: 'Enviado', falhou: 'Falhou (vai tentar de novo)',
+  incerto: 'Sem confirmação (confira no Telegram)', sem_destino: 'Sem destino',
+};
 
 const fmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Recife', dateStyle: 'short', timeStyle: 'medium' });
 const dataHora = (iso: string | null) => (iso ? fmt.format(new Date(iso)) : '—');
@@ -47,6 +60,7 @@ const NOMES_EVENTO: Record<string, string> = {
   acesso_revogado: 'Acesso revogado',
   acesso_liberado: 'Acesso liberado',
   exportacao_registros_aceite: 'Exportação dos registros de aceite',
+  sessoes_encerradas: 'Encerramento coletivo das sessões',
 };
 const MODOS: Record<string, string> = { desligado: 'Desligado', teste: 'Em teste', ativo: 'Ativo' };
 const PAPEIS: Record<string, string> = { admin: 'Administrador', gerente: 'Gerente', coordenador: 'Coordenador', moderator: 'Recepção', user: 'Comercial' };
@@ -69,6 +83,9 @@ export default function SegurancaPropriedade() {
   const [motivo, setMotivo] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [exportando, setExportando] = useState(false);
+  const [pedindoEncerrar, setPedindoEncerrar] = useState(false);
+  const [confirmacaoTexto, setConfirmacaoTexto] = useState('');
+  const [encerrando, setEncerrando] = useState(false);
 
   const chave = ['seguranca-propriedade-painel', user?.id ?? null];
   const { data, isLoading, isFetching, error, refetch } = useQuery({
@@ -78,6 +95,39 @@ export default function SegurancaPropriedade() {
     retry: (n, e) => !(e instanceof ErroSegurancaTermo && e.status === 403) && n < 2,
     queryFn: () => chamarSegurancaTermo<Painel>('painel'),
   });
+
+  const chaveSessoes = ['seguranca-propriedade-sessoes', user?.id ?? null];
+  const { data: simulacao } = useQuery({
+    queryKey: chaveSessoes,
+    enabled: !!user && !!data,
+    staleTime: 30_000,
+    queryFn: () => chamarSegurancaTermo<SimulacaoSessoes>('sessoes', { simular: true }),
+  });
+  const encerramentoFeito = useMemo(
+    () => (data?.eventos || []).find((e) => e.tipo === 'sessoes_encerradas' && e.detalhes?.operacao === 'encerramento_coletivo'),
+    [data],
+  );
+
+  const encerrarSessoes = async () => {
+    setEncerrando(true);
+    try {
+      const r = await chamarSegurancaTermo<SimulacaoSessoes>('sessoes', { simular: false, confirmo: 'ENCERRAR' });
+      toast({ title: 'Sessões encerradas', description: `${r.total_usuarios} pessoas desconectadas, ${r.sessoes_encerradas ?? 0} sessões encerradas.` });
+      setPedindoEncerrar(false);
+      setConfirmacaoTexto('');
+      await queryClient.invalidateQueries({ queryKey: chave });
+      await queryClient.invalidateQueries({ queryKey: chaveSessoes });
+    } catch (e) {
+      const c = e instanceof ErroSegurancaTermo ? e.codigo : '';
+      toast({
+        title: 'Não foi possível encerrar',
+        description: c === 'ja_executado' ? 'O encerramento coletivo já foi feito.' : c === 'aviso_desligado' ? 'Ligue o aviso antes de encerrar as sessões.' : 'Tente de novo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setEncerrando(false);
+    }
+  };
 
   const nomeUnidade = useMemo(() => new Map((data?.unidades || []).map((u) => [u.id, u.nome])), [data]);
   const nomeUsuario = useMemo(() => new Map((data?.usuarios || []).map((u) => [u.user_id, u.nome || u.email || u.user_id])), [data]);
@@ -173,6 +223,35 @@ export default function SegurancaPropriedade() {
               <Card><CardHeader className="pb-2"><CardDescription>Situação do aviso</CardDescription><CardTitle className="text-xl">{MODOS[data.modo] || data.modo}</CardTitle></CardHeader></Card>
             </div>
 
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base"><LogOut className="h-4 w-4" /> Encerramento das sessões</CardTitle>
+                <CardDescription>
+                  Desconecta, uma única vez, todas as pessoas ligadas às unidades do aviso, em todos os aparelhos. Sua sessão fica de fora; contas, senhas e permissões não mudam.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {simulacao ? (
+                  <div className="flex flex-wrap gap-x-6 gap-y-1">
+                    {simulacao.unidades.map((u) => (
+                      <span key={u.id}><b>{u.nome}:</b> {u.usuarios} pessoas{u.tambem_em_outras ? ` (${u.tambem_em_outras} também em outra unidade)` : ''}</span>
+                    ))}
+                    <span><b>Total:</b> {simulacao.total_usuarios} pessoas · {simulacao.sessoes} sessões abertas agora</span>
+                  </div>
+                ) : <span className="text-muted-foreground">Calculando…</span>}
+                {encerramentoFeito ? (
+                  <p className="text-muted-foreground">Encerramento feito em {dataHora(encerramentoFeito.criado_em)} por {encerramentoFeito.email || 'administrador geral'}.</p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="destructive" size="sm" onClick={() => setPedindoEncerrar(true)} disabled={data.modo !== 'ativo' || !simulacao}>
+                      <LogOut className="mr-2 h-4 w-4" /> Encerrar sessões agora
+                    </Button>
+                    {data.modo !== 'ativo' && <span className="text-xs text-muted-foreground">Disponível depois que o aviso for ligado para todos.</span>}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <Tabs defaultValue="usuarios">
               <TabsList className="flex h-auto flex-wrap">
                 <TabsTrigger value="usuarios">Usuários</TabsTrigger>
@@ -180,6 +259,7 @@ export default function SegurancaPropriedade() {
                 <TabsTrigger value="eventos">Eventos de segurança</TabsTrigger>
                 <TabsTrigger value="versoes">Versões do termo</TabsTrigger>
                 <TabsTrigger value="controles">Histórico de controles</TabsTrigger>
+                <TabsTrigger value="telegram">Avisos no Telegram</TabsTrigger>
               </TabsList>
 
               <TabsContent value="usuarios" className="space-y-3">
@@ -261,7 +341,8 @@ export default function SegurancaPropriedade() {
                           </TableCell>
                           <TableCell className="text-xs">{e.email || (e.user_id ? nomeUsuario.get(e.user_id) : '—')}</TableCell>
                           <TableCell className="max-w-[280px] truncate text-xs text-muted-foreground">
-                            {Object.entries(e.detalhes || {}).map(([k, v]) => {
+                            {Object.entries(e.detalhes || {}).filter(([k]) => !['usuarios', 'termo_versao_id'].includes(k)).map(([k, v]) => {
+                              if (Array.isArray(v)) return `${k}: ${v.map((x) => (x && typeof x === 'object' ? `${(x as { nome?: string }).nome} (${(x as { usuarios?: number }).usuarios})` : String(x))).join(', ')}`;
                               const valor = String(v);
                               const nome = k === 'alvo' ? nomeUsuario.get(valor) || nomeUnidade.get(valor) : undefined;
                               return `${(ROTULOS_DETALHE[k] || k).replace(/_/g, ' ')}: ${nome || valor}`;
@@ -315,6 +396,31 @@ export default function SegurancaPropriedade() {
                   </Table>
                 </CardContent></Card>
               </TabsContent>
+              <TabsContent value="telegram">
+                <Card><CardContent className="overflow-x-auto p-0">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>Criado em</TableHead><TableHead>Aviso</TableHead><TableHead>Situação</TableHead><TableHead>Tentativas</TableHead><TableHead>Observação</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {(data.avisos_telegram || []).map((a) => (
+                        <TableRow key={a.id}>
+                          <TableCell className="whitespace-nowrap text-xs">{dataHora(a.criado_em)}</TableCell>
+                          <TableCell className="text-sm">{a.tipo === 'aceite' ? 'Novo aceite' : `Unidade completa · ${nomeUnidade.get(a.unidade_id || '') || ''}`}</TableCell>
+                          <TableCell>
+                            <Badge variant={a.status === 'enviado' ? 'secondary' : a.status === 'falhou' || a.status === 'incerto' ? 'destructive' : 'outline'}>
+                              {STATUS_AVISO[a.status] || a.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-xs">{a.tentativas}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {a.status === 'enviado' ? `Enviado em ${dataHora(a.enviado_em)}` : a.ultimo_erro || (a.status === 'falhou' ? `Próxima tentativa ${dataHora(a.proxima_tentativa_em)}` : '—')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {(data.avisos_telegram || []).length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Nenhum aviso enviado ainda.</TableCell></TableRow>}
+                    </TableBody>
+                  </Table>
+                </CardContent></Card>
+              </TabsContent>
             </Tabs>
           </>
         )}
@@ -338,6 +444,25 @@ export default function SegurancaPropriedade() {
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void confirmarControle(); }} disabled={salvando}
               className={pedido?.acao === 'revogar' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}>
               {salvando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={pedindoEncerrar} onOpenChange={(o) => { if (!o && !encerrando) { setPedindoEncerrar(false); setConfirmacaoTexto(''); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Encerrar as sessões agora?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {simulacao ? `${simulacao.total_usuarios} pessoas serão desconectadas de todos os aparelhos e terão de entrar de novo e aceitar o aviso. ` : ''}
+              Isso só pode ser feito uma vez. Digite ENCERRAR para confirmar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input value={confirmacaoTexto} onChange={(e) => setConfirmacaoTexto(e.target.value.toUpperCase())} placeholder="ENCERRAR" />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={encerrando}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); void encerrarSessoes(); }} disabled={encerrando || confirmacaoTexto !== 'ENCERRAR'}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {encerrando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Encerrar sessões
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
