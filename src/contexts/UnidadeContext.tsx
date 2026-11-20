@@ -1,5 +1,5 @@
 import type React from 'react';
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -33,8 +33,13 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
   const [unidadesPermitidas, setUnidadesPermitidas] = useState<Unidade[]>([]);
   const [unidadeAtual, setUnidadeAtualState] = useState<Unidade | null>(null);
   const [loading, setLoading] = useState(true);
+  // Logo após entrar, o papel ainda não chegou e uma leitura "não admin" começa antes da de admin.
+  // Só a leitura mais recente pode gravar o resultado; respostas antigas são descartadas.
+  const leituraAtual = useRef(0);
 
   const fetchUnidades = useCallback(async () => {
+    const leitura = ++leituraAtual.current;
+    const vigente = () => leitura === leituraAtual.current;
     // Aguarda user e userRole estarem definidos
     if (!user || userRole === undefined) {
       setLoading(false);
@@ -48,6 +53,8 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
         .select('*')
         .eq('ativo', true)
         .order('nome');
+
+      if (!vigente()) return;
 
       if (unidadesError) {
         console.error('Error fetching unidades:', unidadesError);
@@ -81,6 +88,8 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
         .select('unidade_id, is_default')
         .eq('user_id', user.id);
 
+      if (!vigente()) return;
+
       if (userUnidadesError) {
         console.error('Error fetching user unidades:', userUnidadesError);
         setLoading(false);
@@ -110,7 +119,7 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error in fetchUnidades:', error);
     } finally {
-      setLoading(false);
+      if (vigente()) setLoading(false);
     }
     // Depende só do id: renovar o login não deve reler as unidades.
     // eslint-disable-next-line react-hooks/exhaustive-deps
