@@ -421,6 +421,13 @@
       "when": 1795172130713,
       "tag": "0059_integracoes_controle_verificacao_e_kpis_gestao",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795196870057,
+      "tag": "0060_aviso_propriedade_intelectual",
+      "breakpoints": true
     }
   ]
 }

@@ -71,3 +71,6 @@ verify_jwt = false
 
 [functions.evo-os-formularios]
 verify_jwt = false
+
+[functions.seguranca-termo]
+verify_jwt = false

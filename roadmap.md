@@ -1,5 +1,9 @@
 # Roadmap
 
+## Aviso de propriedade intelectual — 20/11/2026
+- [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
+- [ ] Ligar o aviso para todos e publicar — aguarda autorização do usuário.
+
 ## Preparação final sem publicar — 07/11/2026
 - [x] Conclusão de FU com permissões de funcionário real (teste revertido): concluir grava 1, sem duplicar; outra unidade recusada.
 - [x] notify-resumo-semanal-crm só aceita a credencial de automação (deploy-19); recusas 401 hospedadas.

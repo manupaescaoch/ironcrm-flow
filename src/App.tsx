@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UnidadeProvider } from "@/contexts/UnidadeContext";
 import { LimparCacheAoTrocarUsuario } from "@/components/cache/LimparCacheAoTrocarUsuario";
+import { TermoPropriedadeGate } from "@/components/seguranca/TermoPropriedadeGate";
+import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNegado";
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
 
@@ -53,6 +55,7 @@ import GruposWhatsApp from "./pages/admin/GruposWhatsApp";
 import WhatsAppComercial from "./pages/admin/WhatsAppComercial";
 import ZapiConexoes from "./pages/admin/ZapiConexoes";
 import CronogramaAutomacoes from "./pages/admin/CronogramaAutomacoes";
+import SegurancaPropriedade from "./pages/admin/SegurancaPropriedade";
 import TelegramIntegracao from "./pages/configuracoes/TelegramIntegracao";
 import DashboardOperacional from "./pages/DashboardOperacional";
 import OpsMeuDia from "./pages/ops/OpsMeuDia";
@@ -138,7 +141,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
   // Missing/failed role lookup must never mount privileged page content.
   if (userRole !== 'admin' || !isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+    return <><RegistrarAcessoNegado /><Navigate to="/dashboard" replace /></>;
   }
 
   if (bloqueadaPara) {
@@ -173,6 +176,7 @@ function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
   if (!userRole || (userRole !== 'admin' && userRole !== 'comercial' && userRole !== 'gerente')) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
+        <RegistrarAcessoNegado />
         <div className="max-w-md text-center space-y-3">
           <h1 className="text-2xl font-bold">Acesso negado</h1>
           <p className="text-muted-foreground">Você não tem permissão para acessar esta página.</p>
@@ -207,6 +211,7 @@ function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
   if (!userRole || (userRole !== 'admin' && userRole !== 'coordenador' && userRole !== 'gerente')) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
+        <RegistrarAcessoNegado />
         <div className="max-w-md text-center space-y-3">
           <h1 className="text-2xl font-bold">Acesso negado</h1>
           <p className="text-muted-foreground">Você não tem permissão para acessar esta página.</p>
@@ -273,6 +278,7 @@ const AppRoutes = () => (
     <Route path="/admin/whatsapp-comercial" element={<ProtectedRoute><WhatsAppComercial /></ProtectedRoute>} />
     <Route path="/admin/zapi-conexoes" element={<AdminRoute><ZapiConexoes /></AdminRoute>} />
     <Route path="/admin/cronograma-automacoes" element={<AdminRoute><CronogramaAutomacoes /></AdminRoute>} />
+    <Route path="/admin/seguranca-propriedade" element={<AdminRoute><SegurancaPropriedade /></AdminRoute>} />
     <Route path="/configuracoes/integracoes/telegram" element={<AdminRoute><TelegramIntegracao /></AdminRoute>} />
 
 
@@ -507,6 +513,7 @@ const App = () => (
         <AuthProvider>
           <LimparCacheAoTrocarUsuario />
           <UnidadeProvider>
+            <TermoPropriedadeGate />
             <AppRoutes />
           </UnidadeProvider>
         </AuthProvider>

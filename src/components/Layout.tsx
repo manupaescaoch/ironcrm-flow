@@ -1,6 +1,8 @@
 import { ReactNode, useMemo, forwardRef, useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -73,6 +75,7 @@ const allNavItems = [
   { href: '/admin/cronograma-automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { href: '/configuracoes/integracoes/telegram', label: 'Integrações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
+  { href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false, adminGeral: true },
 ];
 
 const gerencialItems = [
@@ -112,7 +115,19 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
     return item.roles.includes(userRole);
   };
 
-  const navItems = useMemo(() => allNavItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);
+  const { data: ehAdminGeral } = useQuery({
+    queryKey: ['seguranca-admin-geral', user?.id ?? null],
+    enabled: !!user && userRole === 'admin',
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.rpc('seguranca_admin_geral' as never, { _uid: user!.id } as never);
+      return data === true;
+    },
+  });
+  const navItems = useMemo(
+    () => allNavItems.filter((i) => canSee(i) && (!(i as { adminGeral?: boolean }).adminGeral || ehAdminGeral === true)),
+    [userRole, user?.email, paginasPermitidas, ehAdminGeral],
+  );
   const gerencialVisible = useMemo(() => gerencialItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);
   const { veFolha } = useVeFolha();
   const financeiroVisible = useMemo(

@@ -5516,6 +5516,89 @@ export type Database = {
           },
         ]
       }
+      seguranca_controles: {
+        Row: {
+          acao: string
+          alvo_unidade_id: string | null
+          alvo_user_id: string | null
+          criado_em: string
+          criado_por: string
+          escopo: string
+          id: string
+          motivo: string | null
+        }
+        Insert: {
+          acao: string
+          alvo_unidade_id?: string | null
+          alvo_user_id?: string | null
+          criado_em?: string
+          criado_por: string
+          escopo: string
+          id?: string
+          motivo?: string | null
+        }
+        Update: {
+          acao?: string
+          alvo_unidade_id?: string | null
+          alvo_user_id?: string | null
+          criado_em?: string
+          criado_por?: string
+          escopo?: string
+          id?: string
+          motivo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seguranca_controles_alvo_unidade_id_fkey"
+            columns: ["alvo_unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seguranca_eventos: {
+        Row: {
+          criado_em: string
+          detalhes: Json
+          email: string | null
+          id: string
+          ip: string | null
+          origem: string
+          severidade: string
+          tipo: string
+          unidade_ref: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          criado_em?: string
+          detalhes?: Json
+          email?: string | null
+          id?: string
+          ip?: string | null
+          origem?: string
+          severidade?: string
+          tipo: string
+          unidade_ref?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          criado_em?: string
+          detalhes?: Json
+          email?: string | null
+          id?: string
+          ip?: string | null
+          origem?: string
+          severidade?: string
+          tipo?: string
+          unidade_ref?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       task_comments: {
         Row: {
           content: string
@@ -6191,6 +6274,101 @@ export type Database = {
           telegram_username?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      termos_aceites: {
+        Row: {
+          aceito_em: string
+          conteudo: string
+          conteudo_hash: string
+          email: string | null
+          id: string
+          ip: string | null
+          nome: string | null
+          termo_versao_id: string
+          titulo: string
+          unidades_ids: string[]
+          unidades_nomes: string[]
+          user_agent: string | null
+          user_id: string
+          versao: number
+        }
+        Insert: {
+          aceito_em?: string
+          conteudo?: string
+          conteudo_hash?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          nome?: string | null
+          termo_versao_id: string
+          titulo?: string
+          unidades_ids?: string[]
+          unidades_nomes?: string[]
+          user_agent?: string | null
+          user_id: string
+          versao?: number
+        }
+        Update: {
+          aceito_em?: string
+          conteudo?: string
+          conteudo_hash?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          nome?: string | null
+          termo_versao_id?: string
+          titulo?: string
+          unidades_ids?: string[]
+          unidades_nomes?: string[]
+          user_agent?: string | null
+          user_id?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "termos_aceites_termo_versao_id_fkey"
+            columns: ["termo_versao_id"]
+            isOneToOne: false
+            referencedRelation: "termos_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      termos_versoes: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          conteudo: string
+          conteudo_hash: string
+          id: string
+          publicado_em: string
+          titulo: string
+          unidades_alvo: string[]
+          versao: number
+        }
+        Insert: {
+          ativo?: boolean
+          codigo?: string
+          conteudo: string
+          conteudo_hash?: string
+          id?: string
+          publicado_em?: string
+          titulo: string
+          unidades_alvo: string[]
+          versao: number
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          conteudo?: string
+          conteudo_hash?: string
+          id?: string
+          publicado_em?: string
+          titulo?: string
+          unidades_alvo?: string[]
+          versao?: number
         }
         Relationships: []
       }
@@ -7192,6 +7370,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      seguranca_admin_geral: { Args: { _uid: string }; Returns: boolean }
+      seguranca_config_lista: { Args: { _chave: string }; Returns: string[] }
       submit_nps_resposta: {
         Args: {
           p_comentario?: string
@@ -7208,6 +7388,9 @@ export type Database = {
         }
         Returns: string
       }
+      termo_meu_status: { Args: never; Returns: Json }
+      termo_situacao: { Args: { _uid: string }; Returns: Json }
+      termo_unidades_bloqueadas: { Args: never; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
       user_can_access_conta_pagar_doc: {
         Args: { _object_name: string; _user_id: string }

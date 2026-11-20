@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { registrarEventoSeguranca } from '@/lib/segurancaTermo';
 import { Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -1112,6 +1113,7 @@ export default function CRM() {
         ? `${format(startDate, 'yyyy-MM-dd')}_${format(endDate, 'yyyy-MM-dd')}`
         : 'todos';
     XLSX.writeFile(wb, `leads_${periodoLabel}.xlsx`);
+    registrarEventoSeguranca('exportacao_dados', { tela: 'crm_leads', registros: rows.length });
 
     toast({ title: `${rows.length} leads exportados` });
   }, [filteredLeads, startDate, endDate, toast]);

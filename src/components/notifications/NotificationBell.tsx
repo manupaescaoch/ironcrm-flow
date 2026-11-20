@@ -36,7 +36,9 @@ export function NotificationBell({ className }: NotificationBellProps) {
     setOpen(false);
     
     // Navigate to tasks page
-    if (notification.task_id) {
+    if ((notification as { tipo?: string }).tipo === 'seguranca') {
+      navigate('/admin/seguranca-propriedade');
+    } else if (notification.task_id) {
       navigate('/tarefas');
     }
   };
