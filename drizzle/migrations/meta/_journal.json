@@ -456,6 +456,13 @@
       "when": 1795200050505,
       "tag": "0064_termo_admin_todas_unidades",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795200513694,
+      "tag": "0065_termo_isentos_por_id",
+      "breakpoints": true
     }
   ]
 }

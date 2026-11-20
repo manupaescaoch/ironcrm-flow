@@ -212,7 +212,7 @@ async function painel(c: Contexto) {
   const [versoes, unidades, cfg, eventos, controles, avisos] = await Promise.all([
     a.from('termos_versoes').select('id, codigo, versao, titulo, conteudo, conteudo_hash, unidades_alvo, ativo, publicado_em').order('versao', { ascending: false }),
     a.from('unidades').select('id, nome, ativo').order('nome'),
-    a.from('app_config').select('chave, valor').in('chave', ['termo_pi_modo', 'seguranca_admin_geral_ids']),
+    a.from('app_config').select('chave, valor').in('chave', ['termo_pi_modo', 'seguranca_admin_geral_ids', 'termo_pi_isentos_ids']),
     a.from('seguranca_eventos').select('id, tipo, severidade, origem, user_id, email, unidade_ref, detalhes, ip, criado_em').order('criado_em', { ascending: false }).limit(300),
     a.from('seguranca_controles').select('id, escopo, alvo_user_id, alvo_unidade_id, acao, motivo, criado_por, criado_em').order('criado_em', { ascending: false }).limit(500),
     a.from('termo_notificacoes_telegram').select('id, tipo, aceite_id, unidade_id, status, tentativas, ultimo_erro, enviado_em, proxima_tentativa_em, criado_em').order('criado_em', { ascending: false }).limit(200),
@@ -221,6 +221,7 @@ async function painel(c: Contexto) {
   const alvo = ativo?.unidades_alvo || [];
   const cfgMap = Object.fromEntries((cfg.data || []).map((r: { chave: string; valor: string }) => [r.chave, r.valor]));
   const adminGeral = String(cfgMap.seguranca_admin_geral_ids || '').split(',').map((s) => s.trim()).filter(uuidValido);
+  const isentos = String(cfgMap.termo_pi_isentos_ids || '').split(',').map((s) => s.trim()).filter(uuidValido);
 
   const [vinculos, papeis, aceites, auth] = await Promise.all([
     a.from('user_unidades').select('user_id, unidade_id'),
@@ -253,7 +254,7 @@ async function painel(c: Contexto) {
       return {
         user_id: id, nome: info?.nome ?? null, email: info?.email ?? null, papel: papelPorUsuario.get(id) ?? null,
         unidades: us,
-        situacao: ehGeral ? 'dispensado' : ultimoUsuario.get(id) === 'revogar' ? 'revogado' : ac ? 'aceito' : 'pendente',
+        situacao: ehGeral ? 'dispensado' : ultimoUsuario.get(id) === 'revogar' ? 'revogado' : ac ? 'aceito' : isentos.includes(id) ? 'isento' : 'pendente',
         aceito_em: ac?.aceito_em ?? null,
         versao_aceita: ac?.versao ?? null,
         acesso: ultimoUsuario.get(id) === 'revogar' ? 'revogado' : 'liberado',

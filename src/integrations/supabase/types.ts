@@ -7463,6 +7463,7 @@ export type Database = {
         }
         Returns: string
       }
+      termo_isento: { Args: { _uid: string }; Returns: boolean }
       termo_meu_status: { Args: never; Returns: Json }
       termo_resumo_unidades: {
         Args: { _termo: string; _unidades: string[] }

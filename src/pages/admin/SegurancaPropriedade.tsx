@@ -19,7 +19,7 @@ import { chamarSegurancaTermo, ErroSegurancaTermo, gerarCsvAceites } from '@/lib
 
 interface UsuarioPainel {
   user_id: string; nome: string | null; email: string | null; papel: string | null; unidades: string[];
-  situacao: 'aceito' | 'pendente' | 'revogado' | 'dispensado'; aceito_em: string | null; versao_aceita: number | null;
+  situacao: 'aceito' | 'pendente' | 'revogado' | 'dispensado' | 'isento'; aceito_em: string | null; versao_aceita: number | null;
   acesso: 'liberado' | 'revogado';
 }
 interface UnidadePainel { id: string; nome: string; ativo: boolean; alvo: boolean; acesso: 'liberado' | 'revogado' }
@@ -72,6 +72,7 @@ function SituacaoBadge({ s }: { s: UsuarioPainel['situacao'] }) {
   if (s === 'aceito') return <Badge className="bg-primary/15 text-primary hover:bg-primary/15">Aceito</Badge>;
   if (s === 'revogado') return <Badge variant="destructive">Revogado</Badge>;
   if (s === 'dispensado') return <Badge variant="secondary">Administrador geral</Badge>;
+  if (s === 'isento') return <Badge variant="secondary">Isento do aceite</Badge>;
   return <Badge variant="outline">Pendente</Badge>;
 }
 
