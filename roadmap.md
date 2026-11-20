@@ -279,3 +279,8 @@
 - [x] Telegram ao Emanuel: ativação, desconectados por unidade, aceites, recusas, pendentes, acessos não autorizados, tentativas de contornar, extração suspeita (sem suspender ninguém).
 - [x] Nenhuma atualização futura repete o encerramento coletivo; sem prazo; texto do termo intacto.
 - [x] Repetir todos os testes de segurança e o do Telegram em modo teste; relatório; aguardar autorização para publicar.
+
+## Rotação do Client Token Z-API (20/11)
+- [ ] Trocar só ZAPI_COMERCIAL_CLIENT_TOKEN pelo campo seguro — aguarda o usuário colar o novo token.
+- [ ] Validar conexão comercial após a troca e liberar revogação do token antigo.
+- [ ] ZAPI_CLIENT_TOKEN e ZAPI_OPERACIONAL_CLIENT_TOKEN (não usados): manter ou apagar — aguarda decisão.
