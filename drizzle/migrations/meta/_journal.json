@@ -428,6 +428,13 @@
       "when": 1795196870057,
       "tag": "0060_aviso_propriedade_intelectual",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795198248826,
+      "tag": "0061_encerramento_sessoes_termo",
+      "breakpoints": true
     }
   ]
 }
