@@ -463,6 +463,13 @@
       "when": 1795200513694,
       "tag": "0065_termo_isentos_por_id",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795202372499,
+      "tag": "0066_paginas_somente_admin_geral",
+      "breakpoints": true
     }
   ]
 }

@@ -37,11 +37,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 4. Check if user is ADMIN using has_role function
-    const { data: isAdmin, error: roleErr } = await supabase.rpc('has_role', {
-      _user_id: user.id,
-      _role: 'admin',
-    });
+    // 4. Only the general admin (server UUID list) may manage users
+    const { data: isAdmin, error: roleErr } = await supabase.rpc('seguranca_admin_geral', { _uid: user.id });
 
     if (roleErr) {
       console.error('Role check error:', roleErr);

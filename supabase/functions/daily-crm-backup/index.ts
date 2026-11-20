@@ -336,10 +336,7 @@ serve(async (req) => {
           console.log('JWT validation failed:', userError.message);
         } else if (user) {
           // Check if user has admin role
-          const { data: isAdmin, error: roleError } = await supabase.rpc('has_role', { 
-            _user_id: user.id, 
-            _role: 'admin' 
-          });
+          const { data: isAdmin, error: roleError } = await supabase.rpc('seguranca_admin_geral', { _uid: user.id });
           
           if (roleError) {
             console.log('Role check failed:', roleError.message);

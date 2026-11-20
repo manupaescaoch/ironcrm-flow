@@ -57,10 +57,7 @@ Deno.serve(async (req) => {
     }
 
     // Check if user has admin role
-    const { data: isAdmin, error: roleError } = await supabaseAdmin.rpc('has_role', {
-      _user_id: user.id,
-      _role: 'admin'
-    });
+    const { data: isAdmin, error: roleError } = await supabaseAdmin.rpc('seguranca_admin_geral', { _uid: user.id });
 
     if (roleError || !isAdmin) {
       console.error('Role check failed:', roleError);

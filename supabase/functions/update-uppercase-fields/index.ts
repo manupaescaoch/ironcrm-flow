@@ -75,10 +75,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { data: isAdmin } = await supabaseAdmin.rpc('has_role', {
-      _user_id: user.id,
-      _role: 'admin'
-    })
+    const { data: isAdmin } = await supabaseAdmin.rpc('seguranca_admin_geral', { _uid: user.id })
 
     if (!isAdmin) {
       return new Response(

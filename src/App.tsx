@@ -76,6 +76,9 @@ import NpsCrm from "./pages/NpsCrm";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 import { paginaInicial, paginaPermitida } from "@/lib/paginasPermitidas";
+import { useAdminGeral } from "@/hooks/useAdminGeral";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 const queryClient = new QueryClient();
 
@@ -144,6 +147,39 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+// Páginas do administrador geral: confirmado no servidor (seguranca_admin_geral); falha nunca libera.
+function SomenteAdminGeral({ children }: { children: React.ReactNode }) {
+  const { data, isPending, isError, refetch, isFetching } = useAdminGeral();
+  if (isError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-lg border bg-card p-6 text-center space-y-4" role="alert">
+          <AlertTriangle className="w-8 h-8 mx-auto text-destructive" />
+          <h1 className="text-lg font-semibold">Não foi possível confirmar suas permissões</h1>
+          <p className="text-sm text-muted-foreground">A conexão com o servidor falhou. Nada foi alterado no seu acesso.</p>
+          <Button className="w-full" disabled={isFetching} onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4 mr-2" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (isPending) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3" role="status">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Validando suas permissões…</p>
+      </div>
+    );
+  }
+  if (data !== true) return <><RegistrarAcessoNegado /><Navigate to="/dashboard" replace /></>;
+  return <>{children}</>;
+}
+
+function AdminGeralRoute({ children }: { children: React.ReactNode }) {
+  return <AdminRoute><SomenteAdminGeral>{children}</SomenteAdminGeral></AdminRoute>;
 }
 
 // MasterAdminRoute removed: hardcoded admin email leaked PII into the client bundle.
@@ -266,9 +302,9 @@ const AppRoutes = () => (
     <Route path="/admin/grupos-whatsapp" element={<ProtectedRoute><GruposWhatsApp /></ProtectedRoute>} />
     <Route path="/admin/whatsapp-comercial" element={<ProtectedRoute><WhatsAppComercial /></ProtectedRoute>} />
     <Route path="/admin/zapi-conexoes" element={<AdminRoute><ZapiConexoes /></AdminRoute>} />
-    <Route path="/admin/cronograma-automacoes" element={<AdminRoute><CronogramaAutomacoes /></AdminRoute>} />
-    <Route path="/admin/seguranca-propriedade" element={<AdminRoute><SegurancaPropriedade /></AdminRoute>} />
-    <Route path="/configuracoes/integracoes/telegram" element={<AdminRoute><TelegramIntegracao /></AdminRoute>} />
+    <Route path="/admin/cronograma-automacoes" element={<AdminGeralRoute><CronogramaAutomacoes /></AdminGeralRoute>} />
+    <Route path="/admin/seguranca-propriedade" element={<AdminGeralRoute><SegurancaPropriedade /></AdminGeralRoute>} />
+    <Route path="/configuracoes/integracoes/telegram" element={<AdminGeralRoute><TelegramIntegracao /></AdminGeralRoute>} />
 
 
     <Route path="/operacao" element={<ProtectedRoute><Operacao /></ProtectedRoute>} />
@@ -359,17 +395,17 @@ const AppRoutes = () => (
     <Route
       path="/admin-users"
       element={
-        <AdminRoute>
+        <AdminGeralRoute>
           <AdminUsers />
-        </AdminRoute>
+        </AdminGeralRoute>
       }
     />
     <Route
       path="/backups"
       element={
-        <AdminRoute>
+        <AdminGeralRoute>
           <Backups />
-        </AdminRoute>
+        </AdminGeralRoute>
       }
     />
     <Route
@@ -484,9 +520,9 @@ const AppRoutes = () => (
     <Route
       path="/gestao-operacional"
       element={
-        <AdminOrCoordenadorRoute>
+        <AdminGeralRoute>
           <GestaoOperacional />
-        </AdminOrCoordenadorRoute>
+        </AdminGeralRoute>
       }
     />
     <Route path="*" element={<NotFound />} />

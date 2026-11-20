@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     const user = userData?.user;
     if (!user) return json({ error: 'unauthorized' }, 401);
 
-    const { data: isAdmin } = await admin.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+    const { data: isAdmin } = await admin.rpc('seguranca_admin_geral', { _uid: user.id });
     if (!isAdmin) return json({ error: 'forbidden' }, 403);
 
     const body = await req.json().catch(() => ({}));

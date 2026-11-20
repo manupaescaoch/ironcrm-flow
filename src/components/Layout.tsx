@@ -1,7 +1,6 @@
 import { ReactNode, useMemo, forwardRef, useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -42,6 +41,8 @@ import {
 import { cn } from '@/lib/utils';
 import { getUnidadeSigla } from '@/lib/unidadeSigla';
 import { paginaPermitida } from '@/lib/paginasPermitidas';
+import { exigeAdminGeral } from '@/lib/paginasAdminGeral';
+import { useAdminGeral } from '@/hooks/useAdminGeral';
 
 import logo from '@/assets/evo-logo.png.asset.json';
 import {
@@ -78,7 +79,7 @@ const allNavItems = [
   { href: '/admin/cronograma-automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { href: '/configuracoes/integracoes/telegram', label: 'Integrações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
-  { href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false, adminGeral: true },
+  { href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false },
 ];
 
 const gerencialItems = [
@@ -118,17 +119,9 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
     return item.roles.includes(userRole);
   };
 
-  const { data: ehAdminGeral } = useQuery({
-    queryKey: ['seguranca-admin-geral', user?.id ?? null],
-    enabled: !!user && userRole === 'admin',
-    staleTime: 10 * 60_000,
-    queryFn: async () => {
-      const { data } = await supabase.rpc('seguranca_admin_geral' as never, { _uid: user!.id } as never);
-      return data === true;
-    },
-  });
+  const { data: ehAdminGeral } = useAdminGeral();
   const navItems = useMemo(
-    () => allNavItems.filter((i) => canSee(i) && (!(i as { adminGeral?: boolean }).adminGeral || ehAdminGeral === true)),
+    () => allNavItems.filter((i) => canSee(i) && (!exigeAdminGeral(i.href) || ehAdminGeral === true)),
     [userRole, user?.email, paginasPermitidas, ehAdminGeral],
   );
   const gerencialVisible = useMemo(() => gerencialItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);

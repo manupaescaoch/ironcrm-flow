@@ -30,10 +30,7 @@ Deno.serve(async (req) => {
 
     // JWT callers must be admin. Cron/internal callers are already trusted.
     if (auth.method === 'jwt') {
-      const { data: isAdmin } = await supabaseAdmin.rpc('has_role', {
-        _user_id: auth.userId,
-        _role: 'admin',
-      });
+      const { data: isAdmin } = await supabaseAdmin.rpc('seguranca_admin_geral', { _uid: auth.userId });
       if (!isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
     }
 
