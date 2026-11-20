@@ -281,6 +281,6 @@
 - [x] Repetir todos os testes de segurança e o do Telegram em modo teste; relatório; aguardar autorização para publicar.
 
 ## Rotação do Client Token Z-API (20/11)
-- [ ] Trocar só ZAPI_COMERCIAL_CLIENT_TOKEN pelo campo seguro — aguarda o usuário colar o novo token.
-- [ ] Validar conexão comercial após a troca e liberar revogação do token antigo.
+- [x] Trocar só ZAPI_COMERCIAL_CLIENT_TOKEN pelo campo seguro (salvo 2x).
+- [ ] Validar conexão comercial: Z-API recusa ("Instance not found") desde a troca — aguarda o usuário conferir o token ativo no painel Z-API.
 - [ ] ZAPI_CLIENT_TOKEN e ZAPI_OPERACIONAL_CLIENT_TOKEN (não usados): manter ou apagar — aguarda decisão.
