@@ -238,7 +238,7 @@
 - [x] Paridade dos números com cache ligado x desligado (3 unidades x 4 períodos) e medição antes/depois.
 - [ ] Lista "Visão do período" com Todo Período desenha milhares de linhas (~2 s na Madalena) — paginar a lista depende de aprovação, muda o jeito de ver.
 - [ ] Levar o cache para outras telas (Operação, CRM, Executivo) — só depois de aprovar o Painel; Operação exige cuidado com FU.
-- [ ] Publicar — aguardando aprovação.
+- [x] Publicado em 20/11.
 
 ## Registro das chamadas do EVO Chat (pedido 19/11)
 - [x] Tabela única de registros das integrações (admin lê, servidor grava, sem chaves), limpeza diária de 90 dias.
@@ -252,7 +252,7 @@
 - [x] Cache entre páginas para sino de avisos, perfil, acesso à Folha, pessoas da unidade e grupos do WhatsApp.
 - [x] Cache local na Gestão Operacional (chave por tela ligada), paridade conferida.
 - [x] Medição antes/depois e relatório por página.
-- [ ] Publicar — aguardando aprovação.
+- [x] Publicado em 20/11 após testes com gerente não administrador.
 
 ## Rodada final de desempenho antes de publicar (pedido 20/11)
 - [x] Gestão Operacional: 67 → 3 leituras por carregamento, paridade conferida em 1.200 comparações.
@@ -262,4 +262,4 @@
 - [x] Medições (20 por cenário, p50/p95, 1ª visita x seguintes, trocas de unidade/período/filtro).
 - [x] Segurança: limpeza ao sair, isolamento do cache, compatibilidade com o site publicado.
 - [x] Relatório final com recomendação de publicação.
-- [ ] Publicar — aguardando sua aprovação.
+- [x] Publicado em 20/11; validação e medições no site publicado (relatório de publicação).
