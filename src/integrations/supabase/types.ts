@@ -7428,6 +7428,10 @@ export type Database = {
         }
       }
       seguranca_admin_geral: { Args: { _uid: string }; Returns: boolean }
+      seguranca_ativar_aviso: {
+        Args: { _executor: string; _ip?: string; _ua?: string }
+        Returns: Json
+      }
       seguranca_config_lista: { Args: { _chave: string }; Returns: string[] }
       seguranca_encerrar_sessoes: {
         Args: {

@@ -6,7 +6,9 @@ import {
   detalhesSeguros, eventoNavegadorValido, exportacaoAnormal, ipDoCliente, lerPedidoControle,
   LIMITE_EVENTOS_NAVEGADOR_HORA, navegador, uuidValido,
 } from '../_shared/segurancaTermoRegras.ts';
-import { enfileirarAvisosAceite, processarFilaAvisos } from '../_shared/termoAvisoTelegram.ts';
+import {
+  enfileirarAvisoAlerta, enfileirarAvisoAtivacao, enfileirarAvisoRecusa, enfileirarAvisosAceite, processarFilaAvisos,
+} from '../_shared/termoAvisoTelegram.ts';
 import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 
 type Json = Record<string, unknown>;
@@ -33,28 +35,38 @@ const TITULOS: Record<string, string> = {
   padrao_extracao_anormal: 'Exportações acima do normal',
   acesso_suspenso: 'Conta suspensa tentou acessar',
   rota_nao_autorizada: 'Acesso negado a uma página',
+  tentativa_contornar_aviso: 'Tentativa de contornar o aviso',
 };
+
+/** Fila do Telegram em segundo plano: grava e já tenta enviar o que é novo. */
+function avisarTelegram(c: Contexto, gerar: () => Promise<string[]>) {
+  emSegundoPlano((async () => {
+    const ids = await gerar();
+    if (ids.length) await processarFilaAvisos(c.admin, ids);
+  })());
+}
 
 async function registrarEvento(
   c: Contexto, tipo: string, severidade: Severidade, origem: 'servidor' | 'navegador',
   detalhes: Json = {}, unidade: string | null = null,
 ) {
-  const { error } = await c.admin.from('seguranca_eventos').insert({
+  const { data, error } = await c.admin.from('seguranca_eventos').insert({
     tipo, severidade, origem, user_id: c.userId, email: c.email, unidade_ref: unidade,
     detalhes, ip: c.ip, user_agent: c.ua,
-  });
+  }).select('id, criado_em').single();
   if (error) console.error('seguranca_eventos', error.message);
-  if (severidade !== 'info') await notificarAdminGeral(c, tipo, detalhes);
+  if (severidade !== 'info') {
+    await notificarAdminGeral(c, tipo, detalhes);
+    avisarTelegram(c, () => enfileirarAvisoAlerta(c.admin, { userId: c.userId, nome: c.nome, email: c.email, tipo, detalhes }));
+  }
+  return (data as { id: string; criado_em: string } | null) ?? null;
 }
 
 /** Avisa somente o(s) administrador(es) geral(is) pelo sino do CRM. */
 async function notificarAdminGeral(c: Contexto, tipo: string, detalhes: Json) {
   const { data: cfg } = await c.admin.from('app_config').select('valor').eq('chave', 'seguranca_admin_geral_ids').maybeSingle();
-  let ids = String(cfg?.valor || '').split(',').map((s) => s.trim()).filter(uuidValido);
-  if (ids.length === 0) {
-    const { data } = await c.admin.from('user_roles').select('user_id').eq('role', 'admin');
-    ids = (data || []).map((r: { user_id: string }) => r.user_id);
-  }
+  // Somente a lista de identificadores do administrador geral; lista vazia = ninguém recebe.
+  const ids = String(cfg?.valor || '').split(',').map((s) => s.trim()).filter(uuidValido);
   if (ids.length === 0) return;
   const quem = c.nome || c.email || 'Conta sem nome';
   const extra = typeof detalhes.rota === 'string' ? ` (${detalhes.rota})` : '';
@@ -77,7 +89,11 @@ async function ehAdminGeral(c: Contexto) {
 }
 
 async function aceitar(c: Contexto, body: Json) {
-  if (body.confirmo !== true || !uuidValido(body.termo_versao_id)) return [400, { error: 'aceite_incompleto' }] as const;
+  if (body.confirmo !== true || !uuidValido(body.termo_versao_id)) {
+    // A tela só envia o aceite com a caixa marcada: pedido sem confirmação veio de fora da tela.
+    await registrarEvento(c, 'tentativa_contornar_aviso', 'alerta', 'servidor', { motivo: 'Aceite enviado sem a confirmação da tela' });
+    return [400, { error: 'aceite_incompleto' }] as const;
+  }
   const s = await situacao(c);
   if (s.revogado === true) {
     await registrarEvento(c, 'acesso_suspenso', 'alerta', 'servidor', { etapa: 'aceite' });
@@ -111,6 +127,45 @@ async function aceitar(c: Contexto, body: Json) {
   return [200, { ok: true, aceito_em: aceite?.aceito_em ?? null }] as const;
 }
 
+async function recusar(c: Contexto) {
+  const s = await situacao(c);
+  const ev = await registrarEvento(c, 'termo_recusado', 'info', 'servidor');
+  if (ev) {
+    avisarTelegram(c, () => enfileirarAvisoRecusa(c.admin, {
+      eventoId: ev.id, quando: ev.criado_em, userId: c.userId, nome: c.nome, email: c.email, teste: s.modo === 'teste',
+    }));
+  }
+  return [200, { ok: true }] as const;
+}
+
+interface ResultadoEncerramento {
+  unidades?: Array<{ nome: string; usuarios: number }>; total_usuarios?: number; sessoes_encerradas?: number; operacao?: string;
+}
+
+/** Aviso de ativação/encerramento ao administrador geral (o evento gravado no banco é a chave). */
+async function avisarEncerramento(c: Contexto, r: ResultadoEncerramento | null, teste: boolean, reativado: boolean) {
+  const { data: ev } = await c.admin.from('seguranca_eventos').select('id, criado_em')
+    .eq('tipo', reativado ? 'aviso_ativado' : 'sessoes_encerradas').order('criado_em', { ascending: false }).limit(1).maybeSingle();
+  if (!ev) return;
+  avisarTelegram(c, () => enfileirarAvisoAtivacao(c.admin, {
+    eventoId: ev.id, quando: ev.criado_em, teste, reativado,
+    unidades: r?.unidades || [], totalUsuarios: r?.total_usuarios ?? 0, sessoes: r?.sessoes_encerradas ?? 0,
+  }));
+}
+
+/** Ativação única: liga o aviso para todos e encerra as sessões uma vez (no banco, numa só transação). */
+async function ativar(c: Contexto) {
+  const { data, error } = await c.admin.rpc('seguranca_ativar_aviso', { _executor: c.userId, _ip: c.ip, _ua: c.ua });
+  if (error) {
+    const codigo = ERROS_SESSOES.find((k) => error.message.includes(k)) || 'falha_ativacao';
+    if (codigo === 'falha_ativacao') console.error('ativar', error.message);
+    return [codigo === 'somente_admin_geral' ? 403 : codigo === 'falha_ativacao' ? 500 : 409, { error: codigo }] as const;
+  }
+  const r = data as { ja_ativo?: boolean; reativado?: boolean; encerramento?: ResultadoEncerramento };
+  if (!r.ja_ativo) await avisarEncerramento(c, r.encerramento ?? null, false, r.reativado === true);
+  return [200, r as Json] as const;
+}
+
 async function eventoNavegador(c: Contexto, body: Json) {
   if (!eventoNavegadorValido(body.tipo)) return [400, { error: 'evento_invalido' }] as const;
   const umaHora = new Date(Date.now() - 3600_000).toISOString();
@@ -120,6 +175,12 @@ async function eventoNavegador(c: Contexto, body: Json) {
 
   const detalhes = detalhesSeguros(body.detalhes);
   const severidade: Severidade = body.tipo === 'exportacao_dados' ? 'info' : 'alerta';
+  if (body.tipo === 'tentativa_contornar_aviso') {
+    // Uma vez por hora por conta já basta como evidência (evita repetição a cada verificação da tela).
+    const { count: ja } = await c.admin.from('seguranca_eventos').select('id', { count: 'exact', head: true })
+      .eq('user_id', c.userId).eq('tipo', 'tentativa_contornar_aviso').gte('criado_em', umaHora);
+    if ((ja ?? 0) > 0) return [202, { ok: true, descartado: true }] as const;
+  }
   await registrarEvento(c, body.tipo, severidade, 'navegador', detalhes);
 
   if (body.tipo === 'exportacao_dados') {
@@ -187,7 +248,7 @@ async function painel(c: Contexto) {
     .filter(([, us]) => us.some((u) => alvo.includes(u)))
     .map(([id, us]) => {
       const info = auth.get(id);
-      const ehGeral = papelPorUsuario.get(id) === 'admin' && (adminGeral.length === 0 || adminGeral.includes(id));
+      const ehGeral = papelPorUsuario.get(id) === 'admin' && adminGeral.includes(id);
       const ac = aceitePorUsuario.get(id);
       return {
         user_id: id, nome: info?.nome ?? null, email: info?.email ?? null, papel: papelPorUsuario.get(id) ?? null,
@@ -252,10 +313,14 @@ async function sessoes(c: Contexto, body: Json) {
     if (codigo === 'falha_encerramento') console.error('sessoes', error.message);
     return [codigo === 'somente_admin_geral' ? 403 : codigo === 'falha_encerramento' ? 500 : 409, { error: codigo }] as const;
   }
+  if (!simular) {
+    const r = data as ResultadoEncerramento;
+    await avisarEncerramento(c, r, r.operacao === 'teste', false);
+  }
   return [200, data as Json] as const;
 }
 
-const ACOES_ADMIN = new Set(['painel', 'controle', 'exportar', 'sessoes']);
+const ACOES_ADMIN = new Set(['painel', 'controle', 'exportar', 'sessoes', 'ativar']);
 
 Deno.serve(async (req) => {
   const cors = adminCorsHeaders(req);
@@ -304,12 +369,13 @@ Deno.serve(async (req) => {
     }
     const [status, resposta] =
       acao === 'aceitar' ? await aceitar(c, body)
-      : acao === 'recusar' ? (await registrarEvento(c, 'termo_recusado', 'info', 'servidor'), [200, { ok: true }] as const)
+      : acao === 'recusar' ? await recusar(c)
       : acao === 'evento' ? await eventoNavegador(c, body)
       : acao === 'painel' ? await painel(c)
       : acao === 'controle' ? await controle(c, body)
       : acao === 'exportar' ? await exportar(c)
       : acao === 'sessoes' ? await sessoes(c, body)
+      : acao === 'ativar' ? await ativar(c)
       : [400, { error: 'acao_desconhecida' }] as const;
     return json(status, resposta);
   } catch (e) {

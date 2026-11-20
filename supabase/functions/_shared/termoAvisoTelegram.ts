@@ -4,8 +4,9 @@
 type SupabaseClient = any;
 import { botToken, TELEGRAM_API } from './telegram.ts';
 import {
-  chaveAceite, chaveUnidadeCompleta, classificarFalhaRede, classificarResposta, MAX_TENTATIVAS, proximaTentativa,
-  textoAceite, textoUnidadeCompleta, unidadesCompletas, type ResultadoEnvio, type ResumoUnidade,
+  alertaVaiAoTelegram, chaveAceite, chaveAlerta, chaveAtivacao, chaveRecusa, chaveUnidadeCompleta, classificarFalhaRede,
+  classificarResposta, detalheAlerta, MAX_TENTATIVAS, proximaTentativa, textoAceite, textoAlerta, textoAtivacao, textoRecusa,
+  textoUnidadeCompleta, unidadesCompletas, type Pessoa, type ResultadoEnvio, type ResumoUnidade, type UnidadeEncerrada,
 } from './termoAvisoTelegramRegras.ts';
 
 const TEMPO_LIMITE_MS = 10_000;
@@ -70,10 +71,85 @@ export async function enfileirarAvisosAceite(admin: SupabaseClient, a: NovoAceit
       });
     }
   }
+  return await gravarFila(admin, linhas);
+}
+
+/** Grava na fila sem duplicar (chave única); devolve só as linhas novas. */
+async function gravarFila(admin: SupabaseClient, linhas: Array<Record<string, unknown>>): Promise<string[]> {
+  if (!linhas.length) return [];
   const { data, error } = await admin.from('termo_notificacoes_telegram')
     .upsert(linhas, { onConflict: 'chave', ignoreDuplicates: true }).select('id');
   if (error) { console.error('termo_aviso_fila', error.message); return []; }
   return (data || []).map((r: { id: string }) => r.id);
+}
+
+async function destinosEtermo(admin: SupabaseClient) {
+  const [{ data: cfg }, { data: termo }] = await Promise.all([
+    admin.from('app_config').select('valor').eq('chave', 'seguranca_admin_geral_ids').maybeSingle(),
+    admin.from('termos_versoes').select('id, versao, unidades_alvo').eq('ativo', true).eq('codigo', 'propriedade_intelectual')
+      .order('versao', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  return { destinos: idsAdminGeral(cfg?.valor), termo: termo as { id: string; versao: number; unidades_alvo: string[] } | null };
+}
+
+/** Cargo e unidades (nomes) de uma conta; o nome e o e-mail vêm da conta autenticada. */
+async function pessoa(admin: SupabaseClient, userId: string, nome: string | null, email: string | null): Promise<Pessoa & { unidadesIds: string[] }> {
+  const [{ data: papel }, { data: vinculos }] = await Promise.all([
+    admin.from('user_roles').select('role').eq('user_id', userId).limit(1).maybeSingle(),
+    admin.from('user_unidades').select('unidade_id, unidades(nome)').eq('user_id', userId),
+  ]);
+  const vs = (vinculos || []) as Array<{ unidade_id: string; unidades: { nome: string } | null }>;
+  return {
+    nome, email, cargo: papel?.role ?? null,
+    unidades: vs.map((v) => v.unidades?.nome).filter((n): n is string => !!n).sort(),
+    unidadesIds: vs.map((v) => v.unidade_id),
+  };
+}
+
+async function resumo(admin: SupabaseClient, termoId: string, unidades: string[]): Promise<ResumoUnidade[]> {
+  if (!unidades.length) return [];
+  const { data } = await admin.rpc('termo_resumo_unidades', { _termo: termoId, _unidades: unidades });
+  return (data || []) as ResumoUnidade[];
+}
+
+export async function contaDeTeste(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await admin.from('app_config').select('valor').eq('chave', 'termo_pi_usuarios_teste').maybeSingle();
+  return idsAdminGeral(data?.valor).includes(userId);
+}
+
+interface Quem { userId: string; nome: string | null; email: string | null }
+
+export async function enfileirarAvisoRecusa(admin: SupabaseClient, q: Quem & { eventoId: string; quando: string; teste: boolean }) {
+  const { destinos, termo } = await destinosEtermo(admin);
+  if (!destinos.length || !termo) return [];
+  const p = await pessoa(admin, q.userId, q.nome, q.email);
+  const r = await resumo(admin, termo.id, p.unidadesIds.filter((u) => termo.unidades_alvo.includes(u)));
+  const texto = textoRecusa(p, q.quando, termo.versao, r, q.teste);
+  return await gravarFila(admin, destinos.map((d) => ({ chave: chaveRecusa(q.eventoId, d), tipo: 'recusa', termo_versao_id: termo.id, destinatario: d, texto })));
+}
+
+export async function enfileirarAvisoAtivacao(admin: SupabaseClient, a: {
+  eventoId: string; quando: string; teste: boolean; reativado: boolean;
+  unidades: UnidadeEncerrada[]; totalUsuarios: number; sessoes: number;
+}) {
+  const { destinos, termo } = await destinosEtermo(admin);
+  if (!destinos.length || !termo) return [];
+  const pend = await resumo(admin, termo.id, termo.unidades_alvo);
+  const texto = textoAtivacao({ ...a, versao: termo.versao, pendentes: pend });
+  return await gravarFila(admin, destinos.map((d) => ({ chave: chaveAtivacao(a.eventoId, d), tipo: 'ativacao', termo_versao_id: termo.id, destinatario: d, texto })));
+}
+
+/** Alerta de segurança: no máximo um por pessoa, tipo e hora; nunca suspende ninguém. */
+export async function enfileirarAvisoAlerta(admin: SupabaseClient, q: Quem & { tipo: string; detalhes: Record<string, unknown>; quando?: Date }) {
+  if (!alertaVaiAoTelegram(q.tipo)) return [];
+  const { destinos, termo } = await destinosEtermo(admin);
+  if (!destinos.length || !termo) return [];
+  const quando = q.quando ?? new Date();
+  const [p, teste] = await Promise.all([pessoa(admin, q.userId, q.nome, q.email), contaDeTeste(admin, q.userId)]);
+  const texto = textoAlerta(q.tipo, p, quando.toISOString(), detalheAlerta(q.tipo, q.detalhes), teste);
+  return await gravarFila(admin, destinos.map((d) => ({
+    chave: chaveAlerta(q.tipo, q.userId, quando, d), tipo: 'alerta', termo_versao_id: termo.id, destinatario: d, texto,
+  })));
 }
 
 interface LinhaFila { id: string; destinatario: string; texto: string; status: string; tentativas: number; tipo: string }
@@ -131,7 +207,7 @@ export async function processarFilaAvisos(admin: SupabaseClient, ids?: string[])
     if (tg?.telegram_user_id) {
       await admin.from('telegram_message_logs').insert({
         recipient_type: 'usuario', recipient_id: n.destinatario, telegram_chat_id: Number(tg.telegram_user_id),
-        message_type: n.tipo === 'aceite' ? 'termo_aceite' : 'termo_unidade_completa',
+        message_type: `termo_${n.tipo}`,
         status: r.tipo === 'enviado' ? 'enviado' : 'erro', error_message: r.tipo === 'enviado' ? null : r.erro,
       });
     }

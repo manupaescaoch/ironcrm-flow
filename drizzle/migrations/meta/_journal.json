@@ -442,6 +442,20 @@
       "when": 1795198796284,
       "tag": "0062_termo_notificacoes_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795199786878,
+      "tag": "0063_termo_aprovacao_final",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795200050505,
+      "tag": "0064_termo_admin_todas_unidades",
+      "breakpoints": true
     }
   ]
 }

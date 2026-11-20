@@ -1,7 +1,7 @@
 // Regras puras do aviso de propriedade intelectual (sem rede), testadas isoladamente.
 
 /** Eventos que o navegador pode informar. Abrir DevTools/F12/inspecionar nunca é um evento. */
-export const EVENTOS_NAVEGADOR = ['rota_nao_autorizada', 'exportacao_dados', 'acesso_suspenso'] as const;
+export const EVENTOS_NAVEGADOR = ['rota_nao_autorizada', 'exportacao_dados', 'acesso_suspenso', 'tentativa_contornar_aviso'] as const;
 export type EventoNavegador = (typeof EVENTOS_NAVEGADOR)[number];
 
 export function eventoNavegadorValido(tipo: unknown): tipo is EventoNavegador {

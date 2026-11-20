@@ -92,6 +92,23 @@ export function TermoPropriedadeGate() {
     }
   }, [revogado, user]);
 
+  // Se a janela some da página enquanto ainda é obrigatória (removida à mão), registra uma tentativa
+  // de contornar o aviso. Os dados continuam bloqueados no banco; isto é só evidência para o administrador.
+  const mostrar = !!user && (exige || revogado);
+  const contornoInformado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!mostrar || !user) return;
+    let ausente = 0;
+    const timer = window.setInterval(() => {
+      ausente = document.querySelector('[data-termo-pi-janela]') ? 0 : ausente + 1;
+      if (ausente >= 2 && contornoInformado.current !== user.id) {
+        contornoInformado.current = user.id;
+        registrarEventoSeguranca('tentativa_contornar_aviso', { motivo: 'Janela do aviso removida da página' });
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [mostrar, user]);
+
   if (!user || (!exige && !revogado)) return null;
 
   const sair = async (recusou: boolean) => {
@@ -129,6 +146,7 @@ export function TermoPropriedadeGate() {
   return (
     <AlertDialog open onOpenChange={() => undefined}>
       <AlertDialogContent
+        data-termo-pi-janela=""
         onEscapeKeyDown={bloquearFechamento}
         className="w-[calc(100vw-1.5rem)] max-w-2xl gap-0 overflow-hidden border-primary/25 p-0 shadow-2xl sm:rounded-2xl"
       >

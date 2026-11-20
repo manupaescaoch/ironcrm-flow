@@ -51,7 +51,7 @@ export async function chamarSegurancaTermo<T = Record<string, unknown>>(acao: st
 }
 
 /** Informa um evento ao servidor sem travar a tela; falhas são ignoradas. */
-export function registrarEventoSeguranca(tipo: 'rota_nao_autorizada' | 'exportacao_dados' | 'acesso_suspenso', detalhes: Record<string, string | number | boolean> = {}) {
+export function registrarEventoSeguranca(tipo: 'rota_nao_autorizada' | 'exportacao_dados' | 'acesso_suspenso' | 'tentativa_contornar_aviso', detalhes: Record<string, string | number | boolean> = {}) {
   void chamarSegurancaTermo('evento', { tipo, detalhes }).catch(() => undefined);
 }
 

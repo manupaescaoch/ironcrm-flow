@@ -29,7 +29,7 @@ const ROTULOS_DETALHE: Record<string, string> = { alvo: 'alvo', acao: 'ação', 
 interface EventoPainel { id: string; tipo: string; severidade: string; origem: string; user_id: string | null; email: string | null; detalhes: Record<string, unknown>; ip: string | null; criado_em: string }
 interface ControlePainel { id: string; escopo: string; alvo_user_id: string | null; alvo_unidade_id: string | null; acao: string; motivo: string | null; criado_por: string; criado_em: string }
 interface AvisoTelegram {
-  id: string; tipo: 'aceite' | 'unidade_completa'; aceite_id: string | null; unidade_id: string | null; status: string;
+  id: string; tipo: 'aceite' | 'unidade_completa' | 'recusa' | 'ativacao' | 'alerta'; aceite_id: string | null; unidade_id: string | null; status: string;
   tentativas: number; ultimo_erro: string | null; enviado_em: string | null; proxima_tentativa_em: string; criado_em: string;
 }
 interface Painel {
@@ -61,7 +61,10 @@ const NOMES_EVENTO: Record<string, string> = {
   acesso_liberado: 'Acesso liberado',
   exportacao_registros_aceite: 'Exportação dos registros de aceite',
   sessoes_encerradas: 'Encerramento coletivo das sessões',
+  tentativa_contornar_aviso: 'Tentativa de contornar o aviso',
+  aviso_ativado: 'Aviso ativado para todos',
 };
+const TIPOS_AVISO: Record<string, string> = { aceite: 'Novo aceite', recusa: 'Termo recusado', ativacao: 'Ativação do aviso', alerta: 'Alerta de segurança' };
 const MODOS: Record<string, string> = { desligado: 'Desligado', teste: 'Em teste', ativo: 'Ativo' };
 const PAPEIS: Record<string, string> = { admin: 'Administrador', gerente: 'Gerente', coordenador: 'Coordenador', moderator: 'Recepção', user: 'Comercial' };
 
@@ -111,8 +114,12 @@ export default function SegurancaPropriedade() {
   const encerrarSessoes = async () => {
     setEncerrando(true);
     try {
-      const r = await chamarSegurancaTermo<SimulacaoSessoes>('sessoes', { simular: false, confirmo: 'ENCERRAR' });
-      toast({ title: 'Sessões encerradas', description: `${r.total_usuarios} pessoas desconectadas, ${r.sessoes_encerradas ?? 0} sessões encerradas.` });
+      const r = await chamarSegurancaTermo<{ ja_ativo?: boolean; reativado?: boolean; encerramento?: SimulacaoSessoes }>('ativar');
+      const enc = r.encerramento;
+      toast({
+        title: r.ja_ativo ? 'O aviso já estava ativo' : 'Aviso ativado',
+        description: enc ? `${enc.total_usuarios} pessoas desconectadas, ${enc.sessoes_encerradas ?? 0} sessões encerradas.` : 'As sessões não foram encerradas de novo.',
+      });
       setPedindoEncerrar(false);
       setConfirmacaoTexto('');
       await queryClient.invalidateQueries({ queryKey: chave });
@@ -120,8 +127,8 @@ export default function SegurancaPropriedade() {
     } catch (e) {
       const c = e instanceof ErroSegurancaTermo ? e.codigo : '';
       toast({
-        title: 'Não foi possível encerrar',
-        description: c === 'ja_executado' ? 'O encerramento coletivo já foi feito.' : c === 'aviso_desligado' ? 'Ligue o aviso antes de encerrar as sessões.' : 'Tente de novo.',
+        title: 'Não foi possível ativar',
+        description: c === 'ja_executado' ? 'O encerramento coletivo já foi feito.' : 'Tente de novo.',
         variant: 'destructive',
       });
     } finally {
@@ -239,14 +246,15 @@ export default function SegurancaPropriedade() {
                     <span><b>Total:</b> {simulacao.total_usuarios} pessoas · {simulacao.sessoes} sessões abertas agora</span>
                   </div>
                 ) : <span className="text-muted-foreground">Calculando…</span>}
-                {encerramentoFeito ? (
-                  <p className="text-muted-foreground">Encerramento feito em {dataHora(encerramentoFeito.criado_em)} por {encerramentoFeito.email || 'administrador geral'}.</p>
-                ) : (
+                {encerramentoFeito && (
+                  <p className="text-muted-foreground">Encerramento feito em {dataHora(encerramentoFeito.criado_em)} por {encerramentoFeito.email || 'administrador geral'}. Ele não se repete.</p>
+                )}
+                {data.modo !== 'ativo' && (
                   <div className="flex flex-wrap items-center gap-3">
-                    <Button variant="destructive" size="sm" onClick={() => setPedindoEncerrar(true)} disabled={data.modo !== 'ativo' || !simulacao}>
-                      <LogOut className="mr-2 h-4 w-4" /> Encerrar sessões agora
+                    <Button variant="destructive" size="sm" onClick={() => setPedindoEncerrar(true)} disabled={!simulacao}>
+                      <LogOut className="mr-2 h-4 w-4" /> {encerramentoFeito ? 'Ligar o aviso de novo' : 'Ativar aviso e encerrar sessões'}
                     </Button>
-                    {data.modo !== 'ativo' && <span className="text-xs text-muted-foreground">Disponível depois que o aviso for ligado para todos.</span>}
+                    <span className="text-xs text-muted-foreground">Liga o aviso para Boa Viagem e Madalena{encerramentoFeito ? '' : ' e desconecta todos uma única vez'}.</span>
                   </div>
                 )}
               </CardContent>
@@ -404,7 +412,7 @@ export default function SegurancaPropriedade() {
                       {(data.avisos_telegram || []).map((a) => (
                         <TableRow key={a.id}>
                           <TableCell className="whitespace-nowrap text-xs">{dataHora(a.criado_em)}</TableCell>
-                          <TableCell className="text-sm">{a.tipo === 'aceite' ? 'Novo aceite' : `Unidade completa · ${nomeUnidade.get(a.unidade_id || '') || ''}`}</TableCell>
+                          <TableCell className="text-sm">{a.tipo === 'unidade_completa' ? `Unidade completa · ${nomeUnidade.get(a.unidade_id || '') || ''}` : TIPOS_AVISO[a.tipo] || a.tipo}</TableCell>
                           <TableCell>
                             <Badge variant={a.status === 'enviado' ? 'secondary' : a.status === 'falhou' || a.status === 'incerto' ? 'destructive' : 'outline'}>
                               {STATUS_AVISO[a.status] || a.status}
@@ -451,18 +459,18 @@ export default function SegurancaPropriedade() {
       <AlertDialog open={pedindoEncerrar} onOpenChange={(o) => { if (!o && !encerrando) { setPedindoEncerrar(false); setConfirmacaoTexto(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Encerrar as sessões agora?</AlertDialogTitle>
+            <AlertDialogTitle>{encerramentoFeito ? 'Ligar o aviso de novo?' : 'Ativar o aviso e encerrar as sessões?'}</AlertDialogTitle>
             <AlertDialogDescription>
-              {simulacao ? `${simulacao.total_usuarios} pessoas serão desconectadas de todos os aparelhos e terão de entrar de novo e aceitar o aviso. ` : ''}
-              Isso só pode ser feito uma vez. Digite ENCERRAR para confirmar.
+              {!encerramentoFeito && simulacao ? `${simulacao.total_usuarios} pessoas serão desconectadas de todos os aparelhos e terão de entrar de novo e aceitar o aviso. O encerramento só acontece uma vez. ` : ''}
+              Digite ATIVAR para confirmar.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <Input value={confirmacaoTexto} onChange={(e) => setConfirmacaoTexto(e.target.value.toUpperCase())} placeholder="ENCERRAR" />
+          <Input value={confirmacaoTexto} onChange={(e) => setConfirmacaoTexto(e.target.value.toUpperCase())} placeholder="ATIVAR" />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={encerrando}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); void encerrarSessoes(); }} disabled={encerrando || confirmacaoTexto !== 'ENCERRAR'}
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); void encerrarSessoes(); }} disabled={encerrando || confirmacaoTexto !== 'ATIVAR'}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {encerrando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Encerrar sessões
+              {encerrando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Ativar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -619,6 +619,9 @@ export default function CRM() {
           description: `Este telefone já está cadastrado para "${nomeExistente}".`,
           variant: 'destructive' 
         });
+      } else if (error.code === '42501' || /row-level security/i.test(error.message || '')) {
+        // Unidade sem acesso (ou aviso pendente): nada sobre leads existentes é revelado.
+        toast({ title: 'Sem permissão nesta unidade', description: 'Não foi possível cadastrar o lead nesta unidade.', variant: 'destructive' });
       } else {
         toast({ title: 'Erro ao criar lead', description: error.message, variant: 'destructive' });
       }

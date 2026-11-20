@@ -99,3 +99,98 @@ export function classificarFalhaRede(erro: unknown, expirou: boolean): Resultado
   if (/trying to connect|dns|lookup|refused|unreachable/.test(msg)) return { tipo: 'repetir', erro: 'Sem conexão com o Telegram' };
   return { tipo: 'incerto', erro: 'Conexão com o Telegram interrompida' };
 }
+
+// ---------- Recusa, ativação e alertas de segurança ----------
+
+export const chaveRecusa = (eventoId: string, destinatario: string) => `recusa:${eventoId}:${destinatario}`;
+export const chaveAtivacao = (eventoId: string, destinatario: string) => `ativacao:${eventoId}:${destinatario}`;
+/** Alertas: no máximo um por pessoa, tipo e hora cheia (UTC), para não inundar o Telegram. */
+export function chaveAlerta(tipo: string, userId: string, quando: Date, destinatario: string): string {
+  return `alerta:${tipo}:${userId}:${quando.toISOString().slice(0, 13)}:${destinatario}`;
+}
+
+/** Alertas que vão ao Telegram, com título legível. Exportações comuns e aceites não entram aqui. */
+export const TITULOS_ALERTA: Record<string, string> = {
+  violacao_permissao: 'Tentativa de abrir a central de segurança',
+  rota_nao_autorizada: 'Tentativa de abrir página sem permissão',
+  acesso_suspenso: 'Conta suspensa tentou acessar',
+  tentativa_contornar_aviso: 'Tentativa de contornar o aviso',
+  padrao_extracao_anormal: 'Possível extração de dados (exportações acima do normal)',
+};
+export const alertaVaiAoTelegram = (tipo: string) => Object.prototype.hasOwnProperty.call(TITULOS_ALERTA, tipo);
+
+export interface Pessoa { nome: string | null; email: string | null; cargo: string | null; unidades: string[] }
+
+function linhasPessoa(p: Pessoa): string[] {
+  const e = escaparHtml;
+  return [
+    `👤 <b>Nome:</b> ${e(p.nome || 'Não informado')}`,
+    `📧 <b>E-mail:</b> ${e(p.email || 'Não informado')}`,
+    `💼 <b>Cargo:</b> ${e(p.cargo ? CARGOS[p.cargo] || p.cargo : 'Não informado')}`,
+    `🏢 <b>Unidade:</b> ${e(p.unidades.join(', ') || 'Não informada')}`,
+  ];
+}
+
+function linhasSituacao(unidades: ResumoUnidade[]): string[] {
+  if (!unidades.length) return [];
+  const out = ['', '📊 <b>Aceites pendentes:</b>'];
+  for (const u of unidades) out.push(`• ${escaparHtml(u.nome)}: ${plural(u.aceitos, 'aceitou', 'aceitaram')} · ${plural(u.pendentes, 'pendente', 'pendentes')}`);
+  return out;
+}
+
+export function textoRecusa(p: Pessoa, quando: string, versao: number | null, unidades: ResumoUnidade[], teste: boolean): string {
+  return [
+    `${teste ? '🧪 <b>TESTE</b> · ' : ''}⛔ <b>Termo recusado</b>`,
+    'A pessoa escolheu "Não concordo" e saiu da plataforma.',
+    '',
+    ...linhasPessoa(p),
+    `🕒 <b>Data e horário:</b> ${dataHoraRecife(quando)} (Recife)`,
+    ...(versao ? [`📄 <b>Versão do termo:</b> ${versao}`] : []),
+    ...linhasSituacao(unidades),
+  ].join('\n');
+}
+
+export interface UnidadeEncerrada { nome: string; usuarios: number }
+
+export function textoAtivacao(d: {
+  quando: string; versao: number; unidades: UnidadeEncerrada[]; totalUsuarios: number; sessoes: number;
+  pendentes: ResumoUnidade[]; teste: boolean; reativado: boolean;
+}): string {
+  const e = escaparHtml;
+  const linhas = [
+    d.teste ? '🧪 <b>TESTE</b> · 🔒 <b>Encerramento de sessões (teste)</b>' : '🔒 <b>Aviso de propriedade intelectual ativado</b>',
+    '',
+    `🕒 <b>Data e horário:</b> ${dataHoraRecife(d.quando)} (Recife)`,
+    `📄 <b>Versão do termo:</b> ${d.versao}`,
+  ];
+  if (d.reativado) {
+    linhas.push('', 'O aviso foi ligado de novo. As sessões não foram encerradas outra vez (isso só acontece uma vez).');
+  } else {
+    linhas.push('', '🚪 <b>Desconectados por unidade:</b>');
+    for (const u of d.unidades) linhas.push(`• ${e(u.nome)}: ${plural(u.usuarios, 'pessoa', 'pessoas')}`);
+    linhas.push(`Total: ${plural(d.totalUsuarios, 'pessoa', 'pessoas')} · ${plural(d.sessoes, 'sessão encerrada', 'sessões encerradas')}`);
+  }
+  linhas.push(...linhasSituacao(d.pendentes));
+  return linhas.join('\n');
+}
+
+export function textoAlerta(tipo: string, p: Pessoa, quando: string, detalhe: string | null, teste: boolean): string {
+  return [
+    `${teste ? '🧪 <b>TESTE</b> · ' : ''}⚠️ <b>${escaparHtml(TITULOS_ALERTA[tipo] || 'Alerta de segurança')}</b>`,
+    '',
+    ...linhasPessoa(p),
+    `🕒 <b>Data e horário:</b> ${dataHoraRecife(quando)} (Recife)`,
+    ...(detalhe ? [`🔎 <b>Detalhe:</b> ${escaparHtml(detalhe)}`] : []),
+    '',
+    'Ninguém foi suspenso automaticamente. Repetições na mesma hora não geram novo aviso.',
+  ].join('\n');
+}
+
+/** Texto curto do detalhe de um alerta, só com campos conhecidos (nunca dados de alunos). */
+export function detalheAlerta(tipo: string, d: Record<string, unknown>): string | null {
+  if (typeof d.rota === 'string') return `Página ${d.rota}`;
+  if (typeof d.acao === 'string') return `Ação ${d.acao}`;
+  if (typeof d.exportacoes_ultima_hora === 'number') return `${d.exportacoes_ultima_hora} exportações na última hora`;
+  if (typeof d.motivo === 'string') return d.motivo;
+  return tipo === 'acesso_suspenso' && typeof d.etapa === 'string' ? `Etapa ${d.etapa}` : null;
+}

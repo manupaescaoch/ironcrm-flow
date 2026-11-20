@@ -4,7 +4,7 @@
 - [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
 - [x] Encerramento coletivo das sessões (uma vez, auditado, sessões antigas sem acesso) e botão no painel; testado só com funcionário fictício.
 - [x] Avisos no Telegram ao administrador geral para cada aceite e unidade completa, sem duplicar, com novas tentativas.
-- [ ] Publicar, ligar o aviso para todos e encerrar as sessões — aguarda autorização expressa do usuário.
+- [ ] Publicar, ligar o aviso para todos e encerrar as sessões — ver "Aprovação final" abaixo.
 
 ## Preparação final sem publicar — 07/11/2026
 - [x] Conclusão de FU com permissões de funcionário real (teste revertido): concluir grava 1, sem duplicar; outra unidade recusada.
@@ -269,3 +269,13 @@
 - [x] Segurança: limpeza ao sair, isolamento do cache, compatibilidade com o site publicado.
 - [x] Relatório final com recomendação de publicação.
 - [x] Publicado em 20/11; validação e medições no site publicado (relatório de publicação).
+
+## Aprovação final do aviso de propriedade intelectual (pedido 20/11)
+- [x] Só a conta do Emanuel (pelo identificador) fica fora do aviso e controla a central; outros administradores não alteram termo, aceites nem configurações.
+- [x] Aviso de lead duplicado sem nome/unidade/telefone de lead que a pessoa não pode ver (também no servidor).
+- [x] Remover só usuários e registros fictícios dos testes.
+- [x] Ativação única pronta (liga o aviso, encerra sessões uma vez, avisa no Telegram).
+- [ ] Publicar e, logo depois, ativar o aviso — aguarda autorização do usuário para publicar.
+- [x] Telegram ao Emanuel: ativação, desconectados por unidade, aceites, recusas, pendentes, acessos não autorizados, tentativas de contornar, extração suspeita (sem suspender ninguém).
+- [x] Nenhuma atualização futura repete o encerramento coletivo; sem prazo; texto do termo intacto.
+- [x] Repetir todos os testes de segurança e o do Telegram em modo teste; relatório; aguardar autorização para publicar.
