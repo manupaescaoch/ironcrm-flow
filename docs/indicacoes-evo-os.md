@@ -10,3 +10,7 @@ status_conciliacao (vinculada | pendente_conciliacao), vinculada_em.
 
 Pendências no EVO OS: consumir o tipo, cruzar com ABC EVO (o CRM não tem ID ABC EVO), regras de desconto.
 Aflitos/Santa Cruz ainda não estão no mapa de unidades dessa leitura (mesma limitação de cancelamento/NPS).
+
+## Retorno oficial dos benefícios
+
+O candidato do Clube de Indicações reutiliza esta mesma função e chave, com uma ação explícita separada. Contrato, etapas de ativação e limites em [clube-indicacoes/contrato.md](clube-indicacoes/contrato.md). A leitura histórica acima continua igual; o retorno não foi implantado.

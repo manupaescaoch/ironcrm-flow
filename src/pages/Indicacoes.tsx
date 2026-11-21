@@ -22,6 +22,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { Link2, Lock } from 'lucide-react';
 import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido } from '@/lib/indicacoes';
+import { ClubeIndicacoesBeneficios } from '@/components/ClubeIndicacoesBeneficios';
+import { useAuth } from '@/contexts/AuthContext';
 
 type PeriodFilter = 'all' | 'current_month' | 'previous_month' | 'custom';
 
@@ -54,6 +56,8 @@ export default function Indicacoes() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { unidadeAtual } = useUnidade();
+  const { user } = useAuth();
+  const [buscaAluno, setBuscaAluno] = useState('');
 
   // Calculate date range based on filter
   const dateRange = useMemo(() => {
@@ -78,25 +82,25 @@ export default function Indicacoes() {
 
   // Fetch ALL indicações for global total (not affected by filter)
   const { data: allIndicacoes = [] } = useQuery({
-    queryKey: ['indicacoes-total', unidadeAtual?.id],
+    queryKey: ['indicacoes-total', user?.id, unidadeAtual?.id],
     queryFn: async () => {
       if (!unidadeAtual) return [];
       const { data, error } = await supabase
         .from('interacoes')
-        .select('id, lead_id, quem_indicou, fechou_matricula')
+        .select('id, lead_id, quem_indicou, fechou_matricula, indicador_lead_id, leads!inner(nome)')
         .eq('unidade_id', unidadeAtual.id)
         .not('quem_indicou', 'is', null)
         .neq('quem_indicou', '');
 
       if (error) throw error;
-      return data || [];
+      return (data || []).map(item => ({ ...item, lead_nome: item.leads?.nome ?? 'Aluno vinculado', indicador_nome: null as string | null }));
     },
     enabled: !!unidadeAtual,
   });
 
   // Fetch indicações filtered by period (for table and period KPIs)
   const { data: indicacoes = [], isLoading } = useQuery({
-    queryKey: ['indicacoes-periodo', dateRange?.start, dateRange?.end, unidadeAtual?.id],
+    queryKey: ['indicacoes-periodo', user?.id, dateRange?.start, dateRange?.end, unidadeAtual?.id],
     queryFn: async () => {
       if (!unidadeAtual) return [];
       let query = supabase
@@ -132,7 +136,7 @@ export default function Indicacoes() {
       const idsIndicadores = Array.from(new Set((data || []).map((d: any) => d.indicador_lead_id).filter(Boolean)));
       const nomes: Record<string, string> = {};
       if (idsIndicadores.length) {
-        const { data: ls } = await supabase.from('leads').select('id, nome').in('id', idsIndicadores as string[]);
+        const { data: ls } = await supabase.from('leads').select('id, nome').eq('unidade_id', unidadeAtual.id).in('id', idsIndicadores as string[]);
         (ls || []).forEach((l: any) => { nomes[l.id] = l.nome; });
       }
 
@@ -154,6 +158,7 @@ export default function Indicacoes() {
 
   // Global metrics (not affected by filter) - count unique leads
   const totalIndicacoesCRM = allIndicacoes.length;
+  const indicacoesVisiveis = indicacoes.filter(i => !buscaAluno || [i.quem_indicou, i.lead_nome, i.indicador_nome ?? ''].some(n => n.toUpperCase().includes(buscaAluno)));
   const indicacoesConfirmadasCRM = new Set(allIndicacoes.filter(i => i.fechou_matricula).map(i => i.lead_id)).size;
 
   // Period metrics (affected by filter) - count unique leads
@@ -183,7 +188,7 @@ export default function Indicacoes() {
   const [buscaIndicador, setBuscaIndicador] = useState('');
   const [indicadorSel, setIndicadorSel] = useState<{ id: string; nome: string } | null>(null);
   const { data: candidatos = [] } = useQuery({
-    queryKey: ['indicacoes-candidatos', vinculando?.id, buscaIndicador.trim()],
+    queryKey: ['indicacoes-candidatos', user?.id, vinculando?.unidade_id, vinculando?.id, buscaIndicador.trim()],
     queryFn: async () => {
       if (!vinculando || buscaIndicador.trim().length < 2) return [];
       const { data, error } = await supabase
@@ -297,17 +302,15 @@ export default function Indicacoes() {
   return (
     <Layout>
       <Helmet>
-        <title>Indicações | EVO CLUB CRM</title>
-        <meta name="description" content="Visualize indicações de alunos por período" />
+        <title>Clube de Indicações | EVO CLUB CRM</title>
+        <meta name="description" content="Indicações comerciais e benefícios conferidos pelo EVO OS" />
       </Helmet>
 
       <div className="p-6 space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">Indicações por Período</h1>
-          <p className="text-muted-foreground mt-1">
-            Visualize as indicações de alunos filtradas por período
-          </p>
+          <h1 className="text-3xl font-bold">Clube de Indicações</h1>
+          <p className="text-muted-foreground mt-1">{unidadeAtual?.nome}</p>
         </div>
 
         {/* Info Alert */}
@@ -326,6 +329,10 @@ export default function Indicacoes() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-2 w-full sm:w-72">
+                <Label htmlFor="busca-aluno-indicacoes">Buscar aluno</Label>
+                <Input id="busca-aluno-indicacoes" value={buscaAluno} onChange={e => setBuscaAluno(e.target.value.toUpperCase())} placeholder="Indicador ou indicado" />
+              </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Período</label>
                 <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v as PeriodFilter)}>
@@ -414,6 +421,8 @@ export default function Indicacoes() {
           </CardContent>
         </Card>
 
+        {unidadeAtual && <ClubeIndicacoesBeneficios key={unidadeAtual.id} unidadeId={unidadeAtual.id} origens={allIndicacoes} busca={buscaAluno} />}
+
         {/* Total do CRM (Fixo) */}
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-muted-foreground">Total do CRM (Todo o Histórico)</h2>
@@ -501,7 +510,7 @@ export default function Indicacoes() {
               <div className="flex items-center justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               </div>
-            ) : indicacoes.length === 0 ? (
+            ) : indicacoesVisiveis.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 Nenhuma indicação encontrada no período selecionado.
               </div>
@@ -518,7 +527,7 @@ export default function Indicacoes() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {indicacoes.map((indicacao) => (
+                  {indicacoesVisiveis.map((indicacao) => (
                     <TableRow key={indicacao.id}>
                       <TableCell className="font-medium">
                         <div>{indicacao.quem_indicou}</div>

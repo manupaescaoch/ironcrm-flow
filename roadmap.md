@@ -1,5 +1,13 @@
 # Roadmap
 
+## Clube de Indicações — 21/11/2026
+- [x] Preparar candidato do retorno autenticado na função existente, histórico imutável e falhas centrais, sem alterar cobranças; SQL ainda não aplicado.
+- [x] Renomear página e mostrar benefícios somente leitura, busca e sincronização por unidade na prévia.
+- [x] Testar regras, isolamento e página: 37 testes, sessão real sem gravações e retorno fictício; sem publicação.
+- [ ] Conferir o projeto EVO OS e adequar contrato: snapshot recusado por falta de acesso neste workspace; não assumir contrato de retorno existente.
+- [ ] Cálculo e conferência ABC EVO no EVO OS — alterações precisam ser feitas no próprio projeto (snapshots são somente leitura).
+- [ ] Aplicar SQL/implantar candidato e homologar comunicação real — depende de confirmar contrato/identidades/sincronizador no EVO OS; não ativado.
+
 ## Aviso de propriedade intelectual — 20/11/2026
 - [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
 - [x] Encerramento coletivo das sessões (uma vez, auditado, sessões antigas sem acesso) e botão no painel; testado só com funcionário fictício.

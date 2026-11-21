@@ -1,11 +1,13 @@
 // Leitura dos formulários de Cancelamento e NPS pelo EVO OS (somente leitura).
 // Autenticação: header x-evo-token = secret EVO_FORMS_PAINEL_TOKEN (exclusivo; sem fallback).
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { safeEqual } from '../_shared/telegram.ts'
 import { montarPainel } from './resumo.ts'
+import { receberBeneficios } from './beneficios.ts'
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  ...sdkCorsHeaders,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-evo-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -103,12 +105,21 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
   if (!autorizado(req.headers.get('x-evo-token'), deps.secret)) return json({ error: 'unauthorized' }, 401)
 
   const body = await req.json().catch(() => ({}))
+  if (body?.acao === 'sincronizar_beneficios') {
+    try {
+      const client = deps.client ? deps.client() : clienteServidor()
+      const res = await receberBeneficios(body, client)
+      return new Response(res.body, { status: res.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    } catch {
+      return json({ error: 'erro_sincronizacao' }, 500)
+    }
+  }
   const v = validarPedido(body)
   if (!v.ok) return json({ error: v.erro }, 400)
   const { tipo, modo, unidades, unidade, inicio, fim } = v.pedido
 
   try {
-    const supabase = deps.client ? deps.client() : createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const supabase = deps.client ? deps.client() : clienteServidor()
     const startTs = new Date(`${inicio}T00:00:00-03:00`).toISOString()
     const endTs = new Date(Date.parse(`${fim}T00:00:00-03:00`) + 86_400_000 - 1).toISOString()
     const ler = (tabela: string, cols: string) => fetchAll(() =>
@@ -166,6 +177,33 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
   }
 }
 
+function clienteServidor() {
+  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) throw new Error('configuracao_indisponivel')
+  return createClient(url, key)
+}
+
+// Mesmo histórico central, sem armazenar corpo, cabeçalho ou mensagem livre de erro.
+export async function handleAuditado(req: Request, deps: { secret?: string; client?: () => any } = {}) {
+  const inicio = Date.now()
+  const body = await req.clone().json().catch(() => null)
+  const res = await handle(req, deps)
+  if (body?.acao === 'sincronizar_beneficios') {
+    try {
+      const client = deps.client ? deps.client() : clienteServidor()
+      const { error } = await client.from('integracao_requisicoes').insert({
+        requisicao_id: crypto.randomUUID(), integracao: 'clube_indicacoes', recebida_em: new Date(inicio).toISOString(),
+        metodo: req.method, token_presente: !!req.headers.get('x-evo-token')?.trim(),
+        autenticacao: autorizado(req.headers.get('x-evo-token'), deps.secret) ? 'autorizada' : deps.secret ? 'recusada' : 'nao_configurada', modo: 'sincronizar_beneficios',
+        status_http: res.status, motivo: res.status === 200 ? (body.status === 'falha' ? 'falha_origem' : 'sucesso') : res.status === 401 ? 'autenticacao_recusada' : res.status === 400 ? 'payload_ou_vinculo_invalido' : res.status === 409 ? 'conflito_id' : 'erro_interno',
+        duracao_ms: Date.now() - inicio,
+      })
+      if (error) console.warn('clube_indicacoes_auditoria_indisponivel')
+    } catch { console.warn('clube_indicacoes_auditoria_indisponivel') }
+  }
+  return res
+}
+
 if (import.meta.main) {
-  Deno.serve((req) => handle(req, { secret: Deno.env.get('EVO_FORMS_PAINEL_TOKEN') }))
+  Deno.serve((req) => handleAuditado(req, { secret: Deno.env.get('EVO_FORMS_PAINEL_TOKEN') }))
 }
