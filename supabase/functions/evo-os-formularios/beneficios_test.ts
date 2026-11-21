@@ -25,24 +25,24 @@ Deno.test('exige validade e aceita apenas motivos fechados de falha', () => {
   const base = { acao: 'sincronizar_beneficios', versao: 1, sincronizacao_id: ids[0], unidade_id: ids[1], status: 'falha', motivo: 'abc_indisponivel' }
   assert(validarBeneficios(base).success, 'falha conhecida'); assert(!validarBeneficios({ ...base, motivo: 'mensagem com dados privados' }).success, 'erro livre')
 })
-Deno.test('sem chave/chave errada não grava; chave válida usa só RPC e auditoria sem segredo', async () => {
+Deno.test('push aposentado: chave válida não ativa RPC; auditoria sem segredo', async () => {
   const secret = 'somente-teste'; let escritas = 0; const registros: any[] = []
   const client = () => ({ rpc: () => { escritas++; return { data: { ok: true }, error: null } }, from: (t: string) => ({ insert: (r: any) => { assert(t === 'integracao_requisicoes', 'auditoria central'); registros.push(r); return { error: null } } }) })
   for (const token of ['', 'errada', secret]) {
     const req = new Request('http://local', { method: 'POST', headers: { 'content-type': 'application/json', 'x-evo-token': token }, body: JSON.stringify(evento()) })
-    const res = await handleAuditado(req, { secret, client }); assert(res.status === (token === secret ? 200 : 401), 'autenticação')
+    const res = await handleAuditado(req, { secret, client }); assert(res.status === (token === secret ? 410 : 401), 'autenticação')
     assert(!!res.headers.get('access-control-allow-origin'), 'CORS'); await res.body?.cancel()
   }
-  assert(escritas === 1, 'só chave correta grava'); assert(registros.length === 3, 'audita todos')
+  assert(escritas === 0, 'push aposentado nunca grava'); assert(registros.length === 3, 'audita todos')
   assert(registros[0].autenticacao === 'recusada' && registros[2].autenticacao === 'autorizada', 'valores do histórico')
   assert(!JSON.stringify(registros).includes(secret) && !JSON.stringify(registros).includes(ids[2]), 'sem segredo ou alunos')
 })
-Deno.test('payload inválido não chama RPC; conflitos e falhas mantêm HTTP', async () => {
+Deno.test('qualquer payload do push aposentado não chama RPC', async () => {
   const secret = 'teste'; let calls = 0
   for (const [body, code, expected] of [[{ ...evento(), resultados: null }, null, 400], [evento(), '23505', 409], [evento(), '22023', 400], [evento(), 'XX000', 500]] as const) {
     const client = () => ({ rpc: () => { calls++; return { error: { code }, data: null } }, from: () => ({ insert: () => ({ error: null }) }) })
     const req = new Request('http://local', { method: 'POST', headers: { 'x-evo-token': secret }, body: JSON.stringify(body) })
-    const res = await handleAuditado(req, { secret, client }); assert(res.status === expected, 'status'); await res.body?.cancel()
+    const res = await handleAuditado(req, { secret, client }); assert(res.status === 410, 'ação aposentada'); await res.body?.cancel()
   }
-  assert(calls === 3, 'inválido não gravou')
+  assert(calls === 0, 'push aposentado não gravou')
 })

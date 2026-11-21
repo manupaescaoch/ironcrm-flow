@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Pedido 15:40: chave/escopo salvos pelo formulário seguro, configuração validada; implantada apenas evo-os-formularios; 46 testes locais e 11 verificações hospedadas, zero exportados nas três unidades e 150 pendentes intactos. Contrato em docs/clube-indicacoes/conexao-os.md; sem publicar frontend.
+- [ ] Conectar consumidor OS: copiar a chave pelo canal seguro para o servidor OS, configurar o endereço existente de evo-os-formularios e homologar consumo no OS; sem credencial de Marketing real disponível no CRM para teste cruzado hospedado.
 - [x] Pedido 15:34: sessão injetada é admin; 57 testes aprovados, tela real nas três unidades, falhas locais recuperáveis/mobile, zero mutações comerciais; exportação sem chave/escopo; resultado ainda não apto para publicação.
 - [ ] Homologação comercial do Clube: requer sessão comercial real previamente autorizada, sem criação/impersonação/elevação; somente admin disponível em 21/11 15:34 UTC.
 - [x] Pedido 15:26: progresso por unidade e evidência humana imutável com usuário/data do servidor; migração aditiva 0068 aplicada, 30 testes aprovados e consultas reais nas três unidades, diálogo/celular verificados sem salvar; 150 pendentes preservados e sem publicação.

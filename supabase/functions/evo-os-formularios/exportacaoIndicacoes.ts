@@ -1,7 +1,7 @@
 import { z } from 'npm:zod@3'
 import { safeEqual } from '../_shared/telegram.ts'
 
-// Prepared, not deployed: a distinct credential and server-owned unit scopes.
+// Server-to-server read only: distinct credential and server-owned unit scopes.
 export const ACAO_EXPORTAR = 'exportar_indicacoes_confirmadas'
 const unidades = {
   setubal: '00000000-0000-0000-0000-000000000000',
@@ -23,11 +23,17 @@ type Linha = {
   id: string; unidade_id: string; lead_id: string; indicador_lead_id: string | null;
   fechou_matricula: boolean; data_interacao: string; data_fechamento: string | null;
   indicacao_vinculada_em: string | null; indicacao_vinculada_por: string | null;
+  indicacao_evidencia: { confirmacao_expressa?: boolean; usuario_id?: string; unidade_id?: string; indicador_lead_id?: string; lead_indicado_id?: string } | null;
 }
 export function vinculosConfirmados(rows: Linha[], unidadeId: string, ids: Set<string>) {
   return rows.filter(r => r.unidade_id === unidadeId && r.fechou_matricula && r.data_fechamento &&
     r.indicador_lead_id && r.indicador_lead_id !== r.lead_id &&
     r.indicacao_vinculada_em && r.indicacao_vinculada_por &&
+    r.indicacao_evidencia?.confirmacao_expressa === true &&
+    r.indicacao_evidencia.usuario_id === r.indicacao_vinculada_por &&
+    r.indicacao_evidencia.unidade_id === r.unidade_id &&
+    r.indicacao_evidencia.indicador_lead_id === r.indicador_lead_id &&
+    r.indicacao_evidencia.lead_indicado_id === r.lead_id &&
     ids.has(r.lead_id) && ids.has(r.indicador_lead_id))
     .map(r => ({ interacao_id: r.id, unidade_id: r.unidade_id, lead_indicado_id: r.lead_id,
       indicador_lead_id: r.indicador_lead_id, data_interacao: r.data_interacao,
@@ -54,7 +60,7 @@ export async function exportarIndicacoes(body: unknown, header: string | null,
     const rows: Linha[] = []
     for (let from = 0; ; from += 1000) {
       const { data, error } = await client.from('interacoes')
-        .select('id,unidade_id,lead_id,indicador_lead_id,fechou_matricula,data_interacao,data_fechamento,indicacao_vinculada_em,indicacao_vinculada_por')
+        .select('id,unidade_id,lead_id,indicador_lead_id,fechou_matricula,data_interacao,data_fechamento,indicacao_vinculada_em,indicacao_vinculada_por,indicacao_evidencia')
         .eq('unidade_id', uid).eq('fechou_matricula', true).not('indicador_lead_id', 'is', null)
         .gte('data_interacao', `${p.periodo_inicio}T00:00:00-03:00`)
         .lt('data_interacao', new Date(Date.parse(`${p.periodo_fim}T00:00:00-03:00`) + 86400000).toISOString())

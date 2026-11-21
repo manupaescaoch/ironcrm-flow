@@ -26,7 +26,8 @@ Deno.test('exportação rejeita todas, URLs, datas impossíveis e períodos sem 
 })
 const base = { id: 'i', unidade_id: UNIDADES.boa_viagem, lead_id: 'a', indicador_lead_id: 'b',
   fechou_matricula: true, data_interacao: '2026-11-01', data_fechamento: '2026-11-01',
-  indicacao_vinculada_em: '2026-11-02', indicacao_vinculada_por: 'humano' }
+  indicacao_vinculada_em: '2026-11-02', indicacao_vinculada_por: 'humano',
+  indicacao_evidencia: { confirmacao_expressa: true, usuario_id: 'humano', unidade_id: UNIDADES.boa_viagem, indicador_lead_id: 'b', lead_indicado_id: 'a' } }
 Deno.test('exportação só retorna vínculo humano com matrícula e ambas as identidades na unidade', () => {
   const ids = new Set(['a', 'b'])
   const out = vinculosConfirmados([base, { ...base, indicador_lead_id: null }, { ...base, fechou_matricula: false },
@@ -35,6 +36,16 @@ Deno.test('exportação só retorna vínculo humano com matrícula e ambas as id
   assert(out.length === 1)
   assert(out[0].indicador_abc_id === null && out[0].indicado_abc_id === null && out[0].identidade_abc === 'nao_verificada')
   assert(!('nome' in out[0]) && !('telefone' in out[0]) && !('quem_indicou_texto' in out[0]))
+})
+Deno.test('150 legados por texto nunca são exportados, nem vínculo sem evidência expressa', () => {
+  const legados = Array.from({length:150}, (_,i) => ({...base,id:String(i),indicador_lead_id:null,indicacao_evidencia:null}))
+  const rows = [...legados, {...base,indicacao_evidencia:null}, {...base,indicacao_evidencia:{...base.indicacao_evidencia,usuario_id:'outro'}}]
+  assert(vinculosConfirmados(rows,UNIDADES.boa_viagem,new Set(['a','b'])).length===0)
+})
+Deno.test('tokens de Marketing e Benefícios não autorizam exportação', async () => {
+  for (const token of ['marketing-fixture', 'beneficios-fixture']) {
+    assert((await handle(request(token), { exportSecret: secret, exportScopes: 'setubal,boa_viagem,madalena', client: never })).status === 401)
+  }
 })
 Deno.test('consulta vazia preserva ausência e aplica escopo a todas as leituras', async () => {
   const reads: string[] = []

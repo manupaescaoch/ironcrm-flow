@@ -4,7 +4,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { safeEqual } from '../_shared/telegram.ts'
 import { montarPainel } from './resumo.ts'
-import { receberBeneficios } from './beneficios.ts'
 import { ACAO_EXPORTAR, exportarIndicacoes } from './exportacaoIndicacoes.ts'
 
 const corsHeaders = {
@@ -113,13 +112,8 @@ export async function handle(req: Request, deps: Dependencias = {}): Promise<Res
   }
   if (!autorizado(req.headers.get('x-evo-token'), deps.secret)) return json({ error: 'unauthorized' }, 401)
   if (body?.acao === 'sincronizar_beneficios') {
-    try {
-      const client = deps.client ? deps.client() : clienteServidor()
-      const res = await receberBeneficios(body, client)
-      return new Response(res.body, { status: res.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    } catch {
-      return json({ error: 'erro_sincronizacao' }, 500)
-    }
+    // Retired candidate: deploying the referral reader must never activate benefit writes.
+    return json({ error: 'acao_aposentada' }, 410)
   }
   const v = validarPedido(body)
   if (!v.ok) return json({ error: v.erro }, 400)
@@ -202,7 +196,7 @@ export async function handleAuditado(req: Request, deps: Dependencias = {}) {
         requisicao_id: crypto.randomUUID(), integracao: 'clube_indicacoes', recebida_em: new Date(inicio).toISOString(),
         metodo: req.method, token_presente: !!req.headers.get('x-evo-token')?.trim(),
         autenticacao: autorizado(req.headers.get('x-evo-token'), body?.acao === ACAO_EXPORTAR ? deps.exportSecret : deps.secret) ? 'autorizada' : (body?.acao === ACAO_EXPORTAR ? deps.exportSecret : deps.secret) ? 'recusada' : 'nao_configurada', modo: body.acao,
-        status_http: res.status, motivo: res.status === 200 ? (body.status === 'falha' ? 'falha_origem' : 'sucesso') : res.status === 401 ? 'autenticacao_recusada' : res.status === 400 ? 'payload_ou_vinculo_invalido' : res.status === 409 ? 'conflito_id' : 'erro_interno',
+        status_http: res.status, motivo: res.status === 200 ? (body.status === 'falha' ? 'falha_origem' : 'sucesso') : res.status === 401 ? 'autenticacao_recusada' : res.status === 403 ? 'unidade_nao_autorizada' : res.status === 400 ? 'payload_ou_vinculo_invalido' : res.status === 410 ? 'acao_aposentada' : res.status === 409 ? 'conflito_id' : 'erro_interno',
         duracao_ms: Date.now() - inicio,
       })
       if (error) console.warn('clube_indicacoes_auditoria_indisponivel')
