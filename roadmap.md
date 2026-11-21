@@ -1,5 +1,11 @@
 # Roadmap
 
+## Acompanhamento — adaptador de leitura — 21/11/2026
+- [x] Preparar limite interno de leitura, normalização e isolamento por usuário/unidade/aba/página, sem presumir o formato remoto ou habilitar E0.
+- [x] Conectar nove abas aos estados de leitura, atualização e paginação preparada; 14 testes locais/42 asserções, nove abas/atualização na UI indisponível em três tamanhos, zero erros JS e build OK. Transporte OS ausente; barreira bloqueou cinco chamadas externas da inicialização compartilhada.
+- [ ] Reutilizar E1–E5 e autenticação delegada reais: contrato v2.0 não localizado e snapshot EVO OS recusado; aguardando documento sem credenciais/dados pessoais. Não reutilizar chave de indicações nem ativar destino presumido.
+- [x] Entregar resultados e limites em docs/acompanhamento-alunos/adaptador-leitura-v2.md; sem gravações, publicação ou ampliação do laboratório operacional. Delegação, cobertura E1–E5 e E0 continuam não homologados; testes em memória não os comprovam.
+
 ## Continuidade no projeto atual — 21/11/2026
 - [x] Manter CRM 2.0 como identidade oficial; não criar Remix/rascunhos/ambientes nem ampliar laboratório. Orientação anterior de criar cópia retirada.
 - [x] Consolidar correções seguras já entregues e separar pendências de homologação real em docs/gestao-operacional/continuidade-projeto-atual.md; sem testes remotos, alterações funcionais ou publicação nesta etapa.
