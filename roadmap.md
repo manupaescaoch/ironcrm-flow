@@ -1,8 +1,8 @@
 # Roadmap
 
 ## CRM 2.0 — identidade oficial — 21/11/2026
-- [ ] Preservar restauração anterior; tornar tokens/layout globais, remover alternância e parâmetros sem alterar regras/serviços.
-- [ ] Validar regressões, páginas autenticadas/públicas e tamanhos; incorporar na principal sem publicação externa.
+- [x] Restauração anterior 7f15b785 preservada; tokens/layout globais, alternância removida e parâmetros sem efeito, regras/serviços intactos.
+- [x] 247 testes ativos aprovados; build automático OK; 26 páginas × três tamanhos, login desconectado/menu móvel, zero erros JS/escritas; docs/crm2-identidade-oficial.md. Incorporado na principal sem publicação externa.
 
 ## Gestão Operacional — Fase 3 — 21/11/2026
 - [x] Prioridade hospedada: inventário/documentação auditados; três rascunhos com banco próprio, mas secrets/serviços reais compartilhados inviabilizam homologação segura. Sem expandir laboratório/criar cópia/publicar; docs/gestao-operacional/ambiente-hospedado-isolamento.md.
