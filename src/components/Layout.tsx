@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { assetUrl } from '@/lib/assetUrl';
+import { manterPaginaAcompanhamento } from '@/lib/acompanhamentoAlunosTeste';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -311,7 +312,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
                 setUnidadeAtual(unidade);
                 if (isMobile) setSidebarOpen(false);
                 // Escala reloads in place with a unit-keyed scope; other pages keep the legacy destination.
-                if (location.pathname !== '/escala') navigate('/dashboard');
+                if (location.pathname !== '/escala' && !manterPaginaAcompanhamento(location.pathname, import.meta.env.DEV)) navigate('/dashboard');
               }
             }}
           >

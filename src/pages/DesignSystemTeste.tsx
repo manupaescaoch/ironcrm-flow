@@ -30,6 +30,9 @@ export default function DesignSystemTeste() {
         {import.meta.env.DEV && <Button asChild variant="outline" className="mb-3">
           <Link to="/design-system-teste/gestao-operacional?visual=crm2">Gestão Operacional · Teste <ArrowRight className="h-4 w-4" /></Link>
         </Button>}
+        {import.meta.env.DEV && <Button asChild variant="outline" className="mb-3 ml-2">
+          <Link to="/design-system-teste/acompanhamento-alunos?visual=crm2">Acompanhamento de Alunos · Teste <ArrowRight className="h-4 w-4" /></Link>
+        </Button>}
         <Button asChild variant="link" className="px-0">
           <Link to="/dashboard">Abrir CRM <ArrowRight className="h-4 w-4" /></Link>
         </Button>

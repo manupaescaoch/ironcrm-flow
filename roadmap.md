@@ -1,5 +1,11 @@
 # Roadmap
 
+## Acompanhamento de Alunos — 21/11/2026
+- [x] Auditar fontes locais e acesso ao EVO OS: snapshot e busca recusados; contrato de indicações existente não cobre acompanhamento.
+- [x] Preparar estrutura isolada das nove abas, vinculada ao seletor global, sem dados fictícios, chamadas não contratadas ou gravações.
+- [x] Validar nove abas, troca real de BV/Madalena/Setúbal (sessão admin), teclado, desktop/tablet/celular e retorno ao original; 34 testes aprovados, zero erros JS/chamadas OS/ABC, build OK. Relatório docs/acompanhamento-alunos/auditoria-e-lacunas.md; sem publicação.
+- [ ] Consumir dados reais/homologar ações e permissões: depende dos contratos oficiais EVO OS (identidades, unidades, campos, indicadores, paginação e autenticação) e persistência de contatos aprovada; não adaptar o OS neste projeto.
+
 ## Gestão Operacional — Fase 2 — 21/11/2026
 - [x] Correção de compatibilidade: arquivos do engine em public/wasm, carregados por URL somente após montagem no navegador; sem importação de binários WASM no código-fonte.
 - [x] Preparar laboratório PostgreSQL local descartável, com dados fictícios e sem adaptador de gravação de produção; consulta e páginas originais preservadas.
