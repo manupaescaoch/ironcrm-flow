@@ -44,3 +44,32 @@ export function leituraBeneficiosBloqueada(): LeituraBeneficios {
 export function podeConsultarUnidade(usuarioId: string | undefined, papelConfirmado: boolean, unidadeId: string, unidadesPermitidas: { id: string }[]): boolean {
   return !!usuarioId && papelConfirmado && unidadesPermitidas.some(u => u.id === unidadeId);
 }
+
+// Contrato de apresentação da leitura oficial confirmada; sem cálculo de benefícios.
+export interface IndicadorOS {
+  indicador_id: string | number;
+  nome: string;
+  indicador_ativo?: boolean | null;
+  beneficio_vigente?: boolean | string | number | null;
+  percentual_vigente?: number | null;
+  percentual_futuro?: number | null;
+  indicados: {
+    indicado_id: string | number; nome: string;
+    status: 'pendente' | 'carencia' | 'elegivel' | 'cancelado' | 'nao_verificado';
+    motivo?: string | null; percentual?: number | null; percentual_em_carencia?: number | null;
+    data_indicacao?: string | null; segundo_debito?: string | boolean | number | null; crm_lead_id?: string | null;
+  }[];
+}
+export interface PublicacaoOS {
+  ultima_conferencia: string | null; desatualizado: boolean;
+  estado: 'ok' | 'abc_nao_verificado' | 'sem_conferencia'; sync_abc?: unknown;
+  indicadores: IndicadorOS[];
+}
+export interface ConsultaOS {
+  estado: 'ok' | 'sem_chave' | 'chave_invalida' | 'chave_sem_unidade' | 'sem_conferencia' | 'indisponivel' | 'resposta_invalida' | 'sem_acesso';
+  publicacao: PublicacaoOS | null;
+}
+export function publicacaoDesatualizada(p: PublicacaoOS, agora = Date.now()) {
+  const data = Date.parse(p.ultima_conferencia ?? '');
+  return p.desatualizado || p.estado !== 'ok' || !Number.isFinite(data) || agora - data > LIMITE_CONFERENCIA_MS;
+}

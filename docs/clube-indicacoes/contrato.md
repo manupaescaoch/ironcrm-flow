@@ -1,5 +1,21 @@
 # Clube de Indicações — leitura oficial CRM → EVO OS
 
+## Integração oficial — pedido 14:57 UTC (substitui os bloqueios de contrato anteriores)
+
+Contrato fornecido pelo usuário: GET no endpoint oficial de indicações do OS, cabeçalho `x-api-key`, secret **EVO_OS_INDICACOES_KEY** exclusivo de indicações. O endereço é fixo apenas no servidor. Mapeamento explícito dos UUIDs CRM para `setubal`, `boa_viagem`, `madalena`; Aflitos/Santa Cruz não têm correspondência contratada e são recusadas sem rede externa.
+
+Implementado e implantado somente `clube-indicacoes-consulta`: autenticação real do usuário, papel persistido, unidade ativa visível pelas políticas existentes, restrição opcional da página e bloqueio do termo/sessão. Falha de qualquer leitura de autorização fecha o acesso. Sem token de Marketing, formulário ou financeiro, sem redirects, sem destino fornecido pelo navegador, prazo de 12s e corpo limitado a 2 MB. Resposta validada e campos desconhecidos descartados; `sync_abc` não repassa objetos livres ao navegador. Auditoria reutiliza `integracao_requisicoes` com resultado categorizado, sem chave, resposta pessoal ou texto do provedor.
+
+Interface existente adaptada sem duplicação: consulta por usuário/unidade, atualização manual, cartões por identidade OS (sem associação por nome), percentuais oficiais vigente/futuro, carência individual sem somar ou subtrair, lista de indicados/situação/motivo, data e qualidade ABC, alerta >48h/desatualizado/ABC não verificado. Nenhuma conferência retorna nenhum percentual, mesmo que a origem envie valores. Registro comercial, vínculos e proteções preservados; consulta real confirmou 150 pendentes.
+
+Estados: chave ausente → “Integração aguardando chave”; OS 401 → “Chave inválida ou revogada”; OS 403 → “Unidade não autorizada para esta chave”; falha/503 → “EVO OS indisponível”; `sem_conferencia` → “Sem conferência”, sem falso 0%. Nenhuma tela calcula descontos, altera regras/cobranças ou conecta ABC EVO.
+
+Validação: 10 testes Deno (sem chave, 401/403/503, sem conferência, falha, destino/SSRF, escopo e payload inválido) + 20 testes Bun (origens, proteção, páginas e stale) aprovados. Transporte substituído **somente em testes isolados**, nunca na aplicação. Hospedado: sem autorização e JWT inválido recusados com 401; sessão admin real chegou ao OS e recebeu 401 da chave. Browser confirmou estado de chave rejeitada, atualização manual, recusa de Aflitos, cinco unidades autorizadas, busca real 43→1, celular sem overflow e zero erros de execução. Políticas reais revisadas; perfil não-admin hospedado não impersonado, escopo testado isoladamente. Build automático OK.
+
+**Bloqueios atuais:** a chave passou a constar na listagem durante esta execução, mas o OS a rejeitou com 401. Reentrar a chave exclusiva válida no campo seguro de Secrets; não enviar seu valor no chat. Não alterar outras credenciais. Depois disso falta importar a planilha e “Registrar conferência e publicar no CRM” **no EVO OS**, conforme informado pelo usuário. Sem publicação oficial não se pode homologar cartões preenchidos ou percentuais reais. O contrato escrito foi usado; snapshot do OS ainda não está acessível. Divergências de tipos do retorno real falham fechado e exigirão confirmação do OS, nunca coerção ou inventar valores.
+
+Nenhum banco financeiro ou dado comercial modificado, nem frontend publicado; só o novo leitor server-side foi implantado para validação. A proposta push anterior continua aposentada.
+
 ## Revalidação do pedido de 21/11/2026 às 14:51 UTC
 
 - Reaproveitada a interface existente; único ajuste visual pendente: ausência de data e estado sem resultado usam “Sem conferência”. Nenhum percentual calculado, conexão duplicada ou chamada remota adicionada.

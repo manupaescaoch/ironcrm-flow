@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { estadoConferencia, resultadoDaUnidade, percentualOficial, leituraBeneficiosBloqueada, podeConsultarUnidade, type ConferenciaIndicacoes } from './clubeIndicacoes';
+import { estadoConferencia, resultadoDaUnidade, percentualOficial, leituraBeneficiosBloqueada, podeConsultarUnidade, publicacaoDesatualizada, type ConferenciaIndicacoes } from './clubeIndicacoes';
 // Somente modelo interno de apresentação: não é exemplo nem mock do payload EVO OS.
 const agora = Date.parse('2026-11-21T14:00:00Z');
 const atual: ConferenciaIndicacoes = {
@@ -9,6 +9,13 @@ const atual: ConferenciaIndicacoes = {
   ] }],
 };
 describe('apresentação oficial, fechada até confirmar contrato', () => {
+  it('contrato OS: stale após 48h, ABC não verificado e alerta da origem', () => {
+    const p = {ultima_conferencia:'2026-11-19T14:00:00Z',desatualizado:false,estado:'ok' as const,indicadores:[]};
+    expect(publicacaoDesatualizada(p,agora)).toBe(false);
+    expect(publicacaoDesatualizada(p,agora+1)).toBe(true);
+    expect(publicacaoDesatualizada({...p,estado:'abc_nao_verificado'},agora)).toBe(true);
+    expect(publicacaoDesatualizada({...p,desatualizado:true},agora)).toBe(true);
+  });
   it('não chama OS ou banco candidato sem contrato/chave e não fornece dados', () => {
     expect(leituraBeneficiosBloqueada()).toEqual({ estado: 'sem_chave', conferencia: null });
   });

@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Pedido 14:57: contrato oficial fornecido; implementar leitor único autenticado com chave exclusiva EVO_OS_INDICACOES_KEY, destino fixo e escopo validado, reaproveitando a seção comercial.
+- [ ] Homologar retorno oficial positivo: EVO_OS_INDICACOES_KEY agora configurada, mas OS retorna 401; depende de corrigir chave exclusiva pelo campo seguro e importar/publicar conferência no EVO OS.
 - [x] Revalidar pedido de 14:51 UTC sem retrabalho: OS segue inacessível e secret exclusivo não localizado; ajustar ausência de conferência, confirmar 150 legados, RLS, 19 testes e tela real admin/celular sem mock/publicação.
 - [x] Auditar disponibilidade do OS/Marketing: snapshot OS recusado; nenhuma conexão CRM→OS Marketing localizada no código ou nomes de secrets disponíveis.
 - [x] Substituir leitura do espelho candidato por apresentação bloqueada, sem chave própria criada nem chamadas/mock; estados, carência explícita e stale >48h/ABC não confirmado.
@@ -8,9 +10,9 @@
 - [x] Preparar candidato do retorno autenticado na função existente, histórico imutável e falhas centrais, sem alterar cobranças; SQL ainda não aplicado.
 - [x] Renomear página e mostrar benefícios somente leitura, busca e sincronização por unidade na prévia.
 - [x] Testar regras, isolamento e página: 37 testes, sessão real sem gravações e retorno fictício; sem publicação.
-- [ ] Conferir o projeto EVO OS e adequar contrato: snapshot recusado por falta de acesso neste workspace; não assumir contrato de retorno existente.
+- [x] Adequar ao contrato confirmado pelo usuário às 14:57; snapshot OS continua inacessível, sem alegar inspeção do código remoto.
 - [x] Cálculo e conferência ABC EVO no EVO OS informados como implementados pelo usuário; não verificados neste workspace.
-- [ ] Habilitar leitor server-to-server e homologar retorno oficial — depende do endpoint/payload/autorização/mapeamento reais e chave exclusiva read-only por unidade; candidato push/SQL anterior aposentado, não implantar.
+- [x] Leitor server-to-server habilitado e implantado; validar recusa real 401, unidades não mapeadas e tela admin/celular; candidato push/SQL anterior continua aposentado.
 
 ## Aviso de propriedade intelectual — 20/11/2026
 - [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
