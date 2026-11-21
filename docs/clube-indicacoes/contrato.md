@@ -1,82 +1,47 @@
-# Clube de Indicações — retorno EVO OS → CRM
+# Clube de Indicações — leitura oficial CRM → EVO OS
 
-## Estado da entrega
+## Auditoria de 21/11/2026
 
-CRM preparado na prévia. Nenhuma função implantada, SQL aplicado, credencial alterada ou publicação realizada nesta solicitação. O projeto EVO OS informado não está acessível às ferramentas deste workspace; consulta do snapshot recusada. Não foi possível verificar seu cálculo, fonte ABC EVO, sincronizador ou contrato atual de retorno. As etapas do EVO OS e a ativação real permanecem pendentes; isto não é uma integração ponta a ponta concluída.
+O usuário informa que o EVO OS já implementou endpoint próprio, separado de Marketing, autenticado com chave exclusiva read-only por unidade. Consulta do projeto informado pelas ferramentas deste workspace foi recusada por falta de acesso. Não foi possível inspecionar código, endpoint, método, cabeçalho, schema do payload, paginação, identidades ou autorização da origem.
 
-## Responsabilidades
+A busca no CRM em `supabase/functions`, `src` e documentação encontrou apenas investimentos de marketing locais e integrações de formulários/transações/comercial: nenhuma conexão server-side CRM→OS de Marketing foi localizada. A listagem de 40 nomes de secrets não contém configuração de Marketing nem configuração reconhecível de leitura do Clube. Nenhum valor foi lido ou exposto. Portanto, não se afirma que a conexão Marketing foi reaproveitada ou que o contrato oficial foi confirmado.
 
-- EVO OS calcula 5% acumulativos por indicação elegível, verifica o segundo débito e a permanência ativa do indicado na ABC EVO, preserva seu histórico e comunica falhas. Não alterar cobranças como consequência deste contrato.
-- CRM preserva nomes legados e vínculo manual por UUID, mostra apenas os percentuais oficiais recebidos e não calcula elegibilidade ou benefícios. Nenhum novo acesso administrativo ao OS é concedido.
-- Indicações sem vínculo ficam pendentes; não resolver identidade pelo nome. O OS deve conciliar identidade ABC EVO no próprio projeto.
+## Implementado na interface
 
-## Transporte candidato
+- Título/menu Clube de Indicações; busca por indicador/indicado e filtro de unidade na página, reutilizando a lista autorizada do contexto. Trocar unidade nesse filtro mantém `/indicacoes` (o seletor global conserva seu comportamento anterior).
+- Registro comercial preservado. Consulta real confirmou 150 registros com nome de indicador e 150 sem vínculo fixo; nenhum registro alterado. Boa Viagem exibe 43 pendentes; indicadores não são unificados automaticamente por nome.
+- Lista por identidade fixa do indicador, com detalhes expansíveis de seus indicados. Como todos os registros atuais estão pendentes, nenhuma identidade ou lista de benefícios é inventada.
+- Campos somente leitura para vigente, futuro, em carência, situação individual, percentual e data de conferência. Valores ausentes aparecem como “Não disponível”, nunca como 0% estimado; carência não é obtida por subtração de totais.
+- Estados preparados: sem chave, contrato pendente, sem conferência publicada, desatualizado, erro, atualizado e sem acesso. Estado real nesta entrega: sem chave/consulta não habilitada. Não simular os demais estados no app.
+- Regra de apresentação stale: conferência com mais de 48h (exatamente 48h não vence), flag stale da origem, ou ABC EVO não confirmado. ABC desconhecido não significa confirmado. Datas inválidas/futuras são erro.
+- Modelos em `src/lib/clubeIndicacoes.ts` são **internos de apresentação**, não declaração do schema remoto. Não existe adaptador remoto até confirmar o contrato.
+- Chamada bloqueada: nenhuma URL, token, `fetch`, invocação de função, mock de resposta ou leitura da tabela candidata. Botão de consulta desabilitado. Não acrescentado segredo nem novo endpoint nesta entrega.
 
-Reusar a função existente `evo-os-formularios`, POST, com o mesmo `x-evo-token` / secret `EVO_FORMS_PAINEL_TOKEN`, apenas entre servidores. Não adicionar endpoint, URL inventada, novo segredo ou chamada do navegador ao EVO OS. A ação abaixo é independente de `tipo: indicacoes`; Cancelamento, NPS, `todos` e leitura comercial permanecem compatíveis.
+## Arquitetura preparada, mas não habilitada
 
-```json
-{
-  "acao": "sincronizar_beneficios",
-  "versao": 1,
-  "sincronizacao_id": "UUID_NOVO_POR_EVENTO",
-  "unidade_id": "UUID_DA_UNIDADE_NO_CRM",
-  "status": "sucesso",
-  "conferido_em": "2026-11-21T10:00:00-03:00",
-  "valido_ate": "2026-11-22T10:00:00-03:00",
-  "resultados": [{
-    "indicador_lead_id": "UUID_DO_INDICADOR_NO_CRM",
-    "percentual_vigente": 5,
-    "percentual_futuro": 10,
-    "indicados": [{
-      "interacao_id": "UUID_DA_MATRICULA_COM_INDICACAO",
-      "lead_indicado_id": "UUID_DO_INDICADO_NO_CRM",
-      "status": "carencia",
-      "percentual": 5
-    }]
-  }]
-}
-```
+Fluxo pretendido: navegador autenticado → função do CRM que valida usuário/papel/unidade no servidor → endpoint oficial read-only do OS → validação e adaptação de resposta → apenas dados comerciais permitidos no navegador.
 
-O exemplo é estrutural, não uma conferência real: totais vêm do OS e não são recalculados pelo CRM. `percentual_futuro` deve ser o total projetado oficial (vigente + benefícios em carência), não um incremento a somar na tela; confirmar essa semântica no OS antes da ativação. Totais não negativos em múltiplos de 5, sem teto comercial inventado. Situações: `elegivel` e `carencia` correspondem a 5%; `inativo` e `pendente_conferencia` a 0%. A carência não é comprovada pelo CRM: cabe ao OS verificar os débitos. `valido_ate` é obrigatório e definido pela origem, sem prazo de desatualização presumido no CRM.
+Somente após acesso ao OS, reutilizar a arquitetura real de Marketing se disponível (não seu token). A futura função do CRM deverá verificar JWT, papel persistido e unidade via permissões existentes, inclusive aceite/sessão revogada; não aceitar autorização baseada apenas no filtro ou em metadados locais. Credencial read-only da unidade fica só no servidor. Falhar fechado antes da rede se endpoint, contrato ou chave estiverem ausentes. Um erro de acesso nunca vira lista vazia “confirmada” ou desconto 0%.
 
-Snapshot de sucesso deve ser completo por unidade e incluir todas as matrículas com vínculo consolidado. Limites: 500 indicadores, 500 indicados por indicador, 2000 indicações por evento. Unidade acima dos limites exige discutir paginação transacional antes de ativar — não dividir o snapshot arbitrariamente. Até lá, enviar falha `conferencia_incompleta`.
+Transporte futuro com prazo limitado e espera progressiva, sem loops automáticos de envio. Auditoria na tabela central existente, sem credenciais, payload pessoal ou mensagem livre do provedor. Não alterar finanças, cron, cobrança ou conceder permissões administrativas do OS. Consulta futura não deve invocar operação de cálculo ou publicação no OS.
 
-Falha da origem, com outro UUID de evento:
+## Bloqueios exatos
 
-```json
-{
-  "acao": "sincronizar_beneficios",
-  "versao": 1,
-  "sincronizacao_id": "UUID_DO_EVENTO_DE_FALHA",
-  "unidade_id": "UUID_DA_UNIDADE_NO_CRM",
-  "status": "falha",
-  "motivo": "abc_indisponivel"
-}
-```
+1. **Acesso ao projeto EVO OS:** indisponível às ferramentas deste workspace. Disponibilizar o projeto para inspeção ou trazer daqui do OS os arquivos de contrato e da conexão de Marketing, sem secrets.
+2. **Contrato real:** faltam endpoint HTTPS real, método, formato da autenticação, parâmetros de unidade, resposta publicada, esquema de carência, situações, stale/ABC, datas, paginação e erros. Não inventar esses campos como contrato.
+3. **Identidade/autorização:** confirmar mapeamento de unidade e indicador/indicado no OS para os UUIDs locais; nenhuma conciliação por nome. Confirmar acesso read-only para cada unidade autorizada.
+4. **Chave necessária:** a chave exclusiva de leitura do Clube de Indicações emitida/configurada no EVO OS, com escopo de unidade; não token Marketing, formulários ou financeiro. Ainda não criada/salva no CRM. Nome de armazenamento sugerido, NÃO confirmado pela origem: `EVO_OS_INDICACOES_READ_TOKEN`. Se o OS emitir uma por unidade, guardar separadamente conforme o contrato real. Não criar segredo aleatório substituto ou solicitar chave no chat; após confirmar contrato/escopo, salvar pelo campo seguro em Project Settings → Secrets.
+5. **Homologação real:** retorno oficial positivo, sem chave, chave recusada, sem conferência, stale >48h/ABC, erro, dois perfis e duas unidades. Ainda bloqueada; não alegar validação ponta a ponta ou permissões de endpoint inexistente no CRM.
 
-Motivos aceitos: `abc_indisponivel`, `identidade_pendente`, `conferencia_incompleta`, `erro_sincronizacao`. Não enviar erros livres, dados bancários, documentos ou chaves. Uma falha preserva o último sucesso. Se a comunicação nem chegar ao CRM, registrar a falha no OS e manter o evento para retry. O CRM identifica vencimento pela validade do último sucesso.
+## Candidato anterior
 
-## Persistência e segurança
+`candidato-push-aposentado.md`, `recebimento.sql` e os arquivos de recebimento da função `evo-os-formularios` pertencem à proposta anterior nunca implantada. Não aplicar esse SQL ou implantar a ação de benefícios com a chave de formulários. O frontend deixou de consultar esse espelho. Arquivos preservados para histórico, sem alterar a função hospedada ou os consumidores legados. O presente documento substitui a proposta anterior para ativação.
 
-- Candidato SQL em `recebimento.sql`, fora do histórico automático de migrations: tabela de snapshots append-only, leitura por vínculo de unidade ou papel admin do servidor, restrição adicional do aceite/sessão e nenhuma escrita por funcionários ou admins.
-- RPC executável somente pelo serviço, valida unidade ativa, matrícula/indicado/indicador por identidade e unidade, snapshot completo, datas e ordem. Serialização por unidade; ID idêntico+conteúdo idêntico responde `duplicada: true`; ID reaproveitado com outro conteúdo dá 409. Conferência antiga/mesmo horário novo ID recusada (400), sem substituir a atual.
-- Função valida schema fechado, autentica antes de escrever e registra cada tentativa na tabela central `integracao_requisicoes` (retenção já existente de 90 dias), sem payload, chave ou dados dos alunos. Snapshots de benefícios não são apagados por essa limpeza.
-- Retries da origem devem manter UUID, datas e corpo original, com espera progressiva. Não repetir 400/409 sem corrigir a causa. Não criar outro job no CRM.
-- Navegador consulta apenas o banco do CRM; chave por usuário/unidade; último sucesso e última tentativa lidos separadamente; período comercial não recorta benefício vigente. Botão consulta somente o espelho, sem disparar ABC EVO, mensagens ou cobrança.
+## Testes desta revisão
 
-## Ativação pendente
-
-1. No projeto EVO OS, inspecionar o Clube existente e adequar este candidato ao contrato real, confirmar identidade das unidades e semântica dos totais, regras de segundo débito/ativo e validade. Reusar sincronizador existente se houver.
-2. Resolver cobertura comercial de Aflitos/Santa Cruz: leitura atual só mapeia Boa Viagem/Madalena/Setúbal. Não alterar o legado de Cancelamento/NPS incidentalmente. O recebimento candidato aceita UUID de qualquer unidade ativa, mas isso não fornece ao OS a origem ausente.
-3. Aplicar SQL pelo fluxo de migração, implantar somente a atualização da função existente e ativar retorno no OS de forma coordenada. Nunca implantar função antes do SQL.
-4. Homologar chave correta/ausente/errada, UUIDs reais conciliados, carência, ativo/inativo, reenvio, falha, dados vencidos, dois perfis e duas unidades; conferir leitura de volta no CRM. Não usar cobrança ou mensagens como teste.
-5. Publicar a página apenas após essa homologação e autorização.
-
-## Verificação realizada
-
-- 10 testes Bun: origem preservada, consulta dos percentuais oficiais, isolamento, ausência, vencimento e falha.
-- 18 testes Deno: autenticação, payload/status/5%, auditoria sem dados privados, erros e regressões Cancelamento/NPS/indicações.
-- 9 testes PostgreSQL isolado (PGlite): persistência real local, idempotência, conflitos, eventos antigos, vínculo/unidade, snapshot completo, falha sem apagar sucesso, RLS/aceite e histórico imutável.
-- Navegador com sessão real: página em Aflitos e Boa Viagem (43 registros comerciais na última), busca, consulta, computador/celular sem overflow e sem erros de execução observados. Trocar unidade mantém a navegação existente para Dashboard; voltar a `/indicacoes` exibe a unidade selecionada.
-- Retorno oficial ensaiado com transporte fictício somente no navegador: 5% vigente, 10% futuro, indicação em carência 5%. Sem gravação real. Não comprova ABC EVO nem integração real OS→CRM.
-- Compilação automática sem erros. Logo do cabeçalho não resolveu no ambiente de teste; preexistente e fora do escopo.
+- 19 testes Bun aprovados: 48h, ABC não confirmado, stale explícito, ausências/zero oficial, erro de datas, isolamento, role confirmado, páginas restritas e proteções de indicação já existentes.
+- Políticas reais de `interacoes`, `leads`, `user_unidades`, `unidades` consultadas: admin pelo papel do servidor, demais usuários pelas unidades vinculadas, restrição adicional de aceite/sessão nas tabelas de alunos/atendimentos. Nenhuma política alterada.
+- Navegador com sessão admin real, sem mock/interceptação: cinco unidades autorizadas; seleção de Boa Viagem sem sair da página, 43 registros reais, busca por nome retorna duas indicações, busca sem resultado e campos indisponíveis. Sem consultas ao espelho candidato ou benefícios OS, sem falso 0%, botão bloqueado.
+- Computador e celular sem overflow; zero erros de execução observados. Logo preexistente não resolve no ambiente; não alterado nesta solicitação.
+- Usuário não-admin real não foi impersonado; bloqueios da interface testados em funções puras e políticas revisadas, sem alegar ensaio autenticado desse perfil.
+- Nenhum mock inserido na tela, chave criada, banco modificado, cobrança alterada, função implantada ou app publicado.

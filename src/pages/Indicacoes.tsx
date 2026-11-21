@@ -24,6 +24,7 @@ import { Link2, Lock } from 'lucide-react';
 import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido } from '@/lib/indicacoes';
 import { ClubeIndicacoesBeneficios } from '@/components/ClubeIndicacoesBeneficios';
 import { useAuth } from '@/contexts/AuthContext';
+import { podeConsultarUnidade } from '@/lib/clubeIndicacoes';
 
 type PeriodFilter = 'all' | 'current_month' | 'previous_month' | 'custom';
 
@@ -55,8 +56,9 @@ export default function Indicacoes() {
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { unidadeAtual } = useUnidade();
-  const { user } = useAuth();
+  const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, loading: unidadesLoading } = useUnidade();
+  const { user, papelStatus } = useAuth();
+  const autorizado = !!unidadeAtual && podeConsultarUnidade(user?.id, papelStatus === 'ok', unidadeAtual.id, unidadesPermitidas);
   const [buscaAluno, setBuscaAluno] = useState('');
 
   // Calculate date range based on filter
@@ -84,7 +86,7 @@ export default function Indicacoes() {
   const { data: allIndicacoes = [] } = useQuery({
     queryKey: ['indicacoes-total', user?.id, unidadeAtual?.id],
     queryFn: async () => {
-      if (!unidadeAtual) return [];
+      if (!unidadeAtual || !autorizado) return [];
       const { data, error } = await supabase
         .from('interacoes')
         .select('id, lead_id, quem_indicou, fechou_matricula, indicador_lead_id, leads!inner(nome)')
@@ -95,14 +97,14 @@ export default function Indicacoes() {
       if (error) throw error;
       return (data || []).map(item => ({ ...item, lead_nome: item.leads?.nome ?? 'Aluno vinculado', indicador_nome: null as string | null }));
     },
-    enabled: !!unidadeAtual,
+    enabled: autorizado,
   });
 
   // Fetch indicações filtered by period (for table and period KPIs)
   const { data: indicacoes = [], isLoading } = useQuery({
     queryKey: ['indicacoes-periodo', user?.id, dateRange?.start, dateRange?.end, unidadeAtual?.id],
     queryFn: async () => {
-      if (!unidadeAtual) return [];
+      if (!unidadeAtual || !autorizado) return [];
       let query = supabase
         .from('interacoes')
         .select(`
@@ -153,7 +155,7 @@ export default function Indicacoes() {
         fechou_matricula: item.fechou_matricula || false,
       })) as Indicacao[];
     },
-    enabled: !!unidadeAtual,
+    enabled: autorizado,
   });
 
   // Global metrics (not affected by filter) - count unique leads
@@ -329,6 +331,16 @@ export default function Indicacoes() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-2 w-full sm:w-60">
+                <Label htmlFor="unidade-clube-indicacoes">Unidade</Label>
+                <Select value={autorizado ? unidadeAtual?.id : ''} disabled={unidadesLoading} onValueChange={id => {
+                  const unidade = unidadesPermitidas.find(u => u.id === id);
+                  if (unidade) setUnidadeAtual(unidade);
+                }}>
+                  <SelectTrigger id="unidade-clube-indicacoes"><SelectValue placeholder="Selecione a unidade" /></SelectTrigger>
+                  <SelectContent>{unidadesPermitidas.map(u => <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2 w-full sm:w-72">
                 <Label htmlFor="busca-aluno-indicacoes">Buscar aluno</Label>
                 <Input id="busca-aluno-indicacoes" value={buscaAluno} onChange={e => setBuscaAluno(e.target.value.toUpperCase())} placeholder="Indicador ou indicado" />

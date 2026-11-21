@@ -10,7 +10,7 @@ describe('paginas permitidas por usuário', () => {
     expect(paginaPermitida('/operacao', soCrmOperacao)).toBe(true);
   });
   test('usuário restrito não abre as outras páginas', () => {
-    for (const p of ['/dashboard', '/tarefas', '/contas-pagar', '/estoque', '/comissoes', '/crmx'])
+    for (const p of ['/dashboard', '/tarefas', '/contas-pagar', '/estoque', '/comissoes', '/indicacoes', '/crmx'])
       expect(paginaPermitida(p, soCrmOperacao)).toBe(false);
   });
   test('troca de senha sempre liberada', () => {

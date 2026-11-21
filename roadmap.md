@@ -1,12 +1,15 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Auditar disponibilidade do OS/Marketing: snapshot OS recusado; nenhuma conexão CRM→OS Marketing localizada no código ou nomes de secrets disponíveis.
+- [x] Substituir leitura do espelho candidato por apresentação bloqueada, sem chave própria criada nem chamadas/mock; estados, carência explícita e stale >48h/ABC não confirmado.
+- [x] Validar tela real admin, filtro local de unidade, busca, computador/celular e 150 legados; 19 testes e RLS real consultada. Nenhuma gravação/publicação.
 - [x] Preparar candidato do retorno autenticado na função existente, histórico imutável e falhas centrais, sem alterar cobranças; SQL ainda não aplicado.
 - [x] Renomear página e mostrar benefícios somente leitura, busca e sincronização por unidade na prévia.
 - [x] Testar regras, isolamento e página: 37 testes, sessão real sem gravações e retorno fictício; sem publicação.
 - [ ] Conferir o projeto EVO OS e adequar contrato: snapshot recusado por falta de acesso neste workspace; não assumir contrato de retorno existente.
-- [ ] Cálculo e conferência ABC EVO no EVO OS — alterações precisam ser feitas no próprio projeto (snapshots são somente leitura).
-- [ ] Aplicar SQL/implantar candidato e homologar comunicação real — depende de confirmar contrato/identidades/sincronizador no EVO OS; não ativado.
+- [x] Cálculo e conferência ABC EVO no EVO OS informados como implementados pelo usuário; não verificados neste workspace.
+- [ ] Habilitar leitor server-to-server e homologar retorno oficial — depende do endpoint/payload/autorização/mapeamento reais e chave exclusiva read-only por unidade; candidato push/SQL anterior aposentado, não implantar.
 
 ## Aviso de propriedade intelectual — 20/11/2026
 - [x] Aviso obrigatório (Boa Viagem e Madalena), aceite registrado no servidor, bloqueio no backend por unidade, painel do administrador geral (só Emanuel), testes na prévia.
