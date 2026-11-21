@@ -79,7 +79,7 @@ export function DateRangeFilter({
       <span className="text-sm text-muted-foreground">Período:</span>
       
       <Select value={periodType} onValueChange={(v) => handlePeriodChange(v as PeriodType)}>
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger aria-label="Período" className="w-[180px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

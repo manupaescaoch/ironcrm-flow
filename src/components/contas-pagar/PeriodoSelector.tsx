@@ -101,14 +101,14 @@ export function PeriodoSelector(props: Props) {
       {modo === 'semana' && (
         <div className="flex items-center gap-2 max-w-xs">
           <span className="text-sm text-muted-foreground whitespace-nowrap">Semana de</span>
-          <Input type="date" value={semanaRef} onChange={(e) => setSemanaRef(e.target.value)} />
+          <Input aria-label="Semana de referência" type="date" value={semanaRef} onChange={(e) => setSemanaRef(e.target.value)} />
         </div>
       )}
 
       {modo === 'personalizado' && (
         <div className="flex flex-col sm:flex-row gap-2 max-w-md">
-          <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
-          <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+          <Input aria-label="Data inicial" type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+          <Input aria-label="Data final" type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
         </div>
       )}
 
@@ -136,7 +136,7 @@ export function MesAnoSelect({
   return (
     <div className="flex gap-2">
       <Select value={mes} onValueChange={setMes}>
-        <SelectTrigger className="w-28">
+        <SelectTrigger aria-label="Mês" className="w-28">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -148,7 +148,7 @@ export function MesAnoSelect({
         </SelectContent>
       </Select>
       <Select value={ano} onValueChange={setAno}>
-        <SelectTrigger className="w-28">
+        <SelectTrigger aria-label="Ano" className="w-28">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -1171,7 +1171,7 @@ export default function EstoqueInterno() {
                 
                 {/* Filtro Categoria */}
                 <Select value={filtroCategoria} onValueChange={setFiltroCategoria}>
-                  <SelectTrigger className="w-full lg:w-[220px]">
+                  <SelectTrigger aria-label="Categoria" className="w-full lg:w-[220px]">
                     <SelectValue placeholder="Categoria" />
                   </SelectTrigger>
                   <SelectContent>

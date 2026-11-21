@@ -138,7 +138,7 @@ export function TarefasLista({
       {/* Filters */}
       <div className="flex flex-wrap gap-3 p-4 bg-muted/30 rounded-lg border">
         <Select value={filterResponsavel} onValueChange={setFilterResponsavel}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Responsável" className="w-[180px]">
             <SelectValue placeholder="Responsável" />
           </SelectTrigger>
           <SelectContent>
@@ -153,7 +153,7 @@ export function TarefasLista({
 
 
         <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Prioridade" className="w-[160px]">
             <SelectValue placeholder="Prioridade" />
           </SelectTrigger>
           <SelectContent>
@@ -167,7 +167,7 @@ export function TarefasLista({
         </Select>
 
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Status" className="w-[160px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -186,50 +186,30 @@ export function TarefasLista({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => handleSort('titulo')}
-              >
-                <div className="flex items-center gap-2">
-                  Título
-                  <ArrowUpDown className="w-4 h-4" />
-                </div>
+              <TableHead aria-sort={sortField === 'titulo' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} className="hover:bg-muted/50">
+                <Button variant="ghost" className="h-auto p-0 justify-start text-inherit" onClick={() => handleSort('titulo')}>
+                  Título<ArrowUpDown className="w-4 h-4" />
+                </Button>
               </TableHead>
-              <TableHead
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => handleSort('responsavel')}
-              >
-                <div className="flex items-center gap-2">
-                  Responsável
-                  <ArrowUpDown className="w-4 h-4" />
-                </div>
+              <TableHead aria-sort={sortField === 'responsavel' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} className="hover:bg-muted/50">
+                <Button variant="ghost" className="h-auto p-0 justify-start text-inherit" onClick={() => handleSort('responsavel')}>
+                  Responsável<ArrowUpDown className="w-4 h-4" />
+                </Button>
               </TableHead>
-              <TableHead
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => handleSort('prioridade')}
-              >
-                <div className="flex items-center gap-2">
-                  Prioridade
-                  <ArrowUpDown className="w-4 h-4" />
-                </div>
+              <TableHead aria-sort={sortField === 'prioridade' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} className="hover:bg-muted/50">
+                <Button variant="ghost" className="h-auto p-0 justify-start text-inherit" onClick={() => handleSort('prioridade')}>
+                  Prioridade<ArrowUpDown className="w-4 h-4" />
+                </Button>
               </TableHead>
-              <TableHead
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => handleSort('prazo')}
-              >
-                <div className="flex items-center gap-2">
-                  Prazo
-                  <ArrowUpDown className="w-4 h-4" />
-                </div>
+              <TableHead aria-sort={sortField === 'prazo' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} className="hover:bg-muted/50">
+                <Button variant="ghost" className="h-auto p-0 justify-start text-inherit" onClick={() => handleSort('prazo')}>
+                  Prazo<ArrowUpDown className="w-4 h-4" />
+                </Button>
               </TableHead>
-              <TableHead
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => handleSort('status')}
-              >
-                <div className="flex items-center gap-2">
-                  Status
-                  <ArrowUpDown className="w-4 h-4" />
-                </div>
+              <TableHead aria-sort={sortField === 'status' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} className="hover:bg-muted/50">
+                <Button variant="ghost" className="h-auto p-0 justify-start text-inherit" onClick={() => handleSort('status')}>
+                  Status<ArrowUpDown className="w-4 h-4" />
+                </Button>
               </TableHead>
               <TableHead className="w-[100px]">Ações</TableHead>
             </TableRow>

@@ -72,7 +72,7 @@ export function TarefasFilters({
           onFiltersChange({ ...filters, responsavel: value === 'all' ? '' : value })
         }
       >
-        <SelectTrigger className="w-[130px] h-9 text-sm">
+        <SelectTrigger aria-label="Responsável" className="w-[130px] h-9 text-sm">
           <SelectValue placeholder="Responsável" />
         </SelectTrigger>
         <SelectContent>
@@ -92,7 +92,7 @@ export function TarefasFilters({
           onFiltersChange({ ...filters, prioridade: value === 'all' ? '' : value })
         }
       >
-        <SelectTrigger className="w-[110px] h-9 text-sm">
+        <SelectTrigger aria-label="Prioridade" className="w-[110px] h-9 text-sm">
           <SelectValue placeholder="Prioridade" />
         </SelectTrigger>
         <SelectContent>
@@ -112,7 +112,7 @@ export function TarefasFilters({
           onFiltersChange({ ...filters, recorrencia: value === 'all' ? '' : value })
         }
       >
-        <SelectTrigger className="w-[120px] h-9 text-sm">
+        <SelectTrigger aria-label="Recorrência" className="w-[120px] h-9 text-sm">
           <SelectValue placeholder="Recorrência" />
         </SelectTrigger>
         <SelectContent>

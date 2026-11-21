@@ -329,7 +329,7 @@ export default function Kanban() {
               <div className="space-y-2">
                 <Label>Origem</Label>
                 <Select value={filterOrigem} onValueChange={setFilterOrigem}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Origem">
                     <SelectValue placeholder="Todas" />
                   </SelectTrigger>
                   <SelectContent>
@@ -347,7 +347,7 @@ export default function Kanban() {
               <div className="space-y-2">
                 <Label>Atendido Por</Label>
                 <Select value={filterAtendidoPor} onValueChange={setFilterAtendidoPor}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Atendido por">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>

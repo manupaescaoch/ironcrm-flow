@@ -146,7 +146,7 @@ export default function Anamneses() {
           <CardContent className="flex flex-wrap gap-3">
             <div className="min-w-[220px]">
               <Select value={unidade} onValueChange={setUnidade}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Unidade">
                   <SelectValue placeholder="Unidade" />
                 </SelectTrigger>
                 <SelectContent>
@@ -171,12 +171,13 @@ export default function Anamneses() {
             <div className="flex items-center gap-2">
               <Input
                 type="date"
+                aria-label="Data inicial"
                 className="w-[150px]"
                 value={de}
                 onChange={(e) => setDe(e.target.value)}
               />
               <span className="text-sm text-muted-foreground">até</span>
-              <Input
+              <Input aria-label="Data final"
                 type="date"
                 className="w-[150px]"
                 value={ate}

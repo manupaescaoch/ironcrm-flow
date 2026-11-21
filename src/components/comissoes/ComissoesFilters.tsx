@@ -38,7 +38,7 @@ export const ComissoesFilters = memo(function ComissoesFilters({
           <div className="space-y-2">
             <Label>Mês</Label>
             <Select value={mes} onValueChange={onMesChange}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Mês">
                 <SelectValue placeholder="Selecione o mês" />
               </SelectTrigger>
               <SelectContent>
@@ -53,7 +53,7 @@ export const ComissoesFilters = memo(function ComissoesFilters({
           <div className="space-y-2">
             <Label>Ano</Label>
             <Select value={ano} onValueChange={onAnoChange}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Ano">
                 <SelectValue placeholder="Selecione o ano" />
               </SelectTrigger>
               <SelectContent>

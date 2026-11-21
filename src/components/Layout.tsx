@@ -45,6 +45,8 @@ import { exigeAdminGeral } from '@/lib/paginasAdminGeral';
 import { useAdminGeral } from '@/hooks/useAdminGeral';
 
 import logo from '@/assets/evo-logo.png.asset.json';
+import logoRestaurado from '@/assets/evo-logo-original-restaurado.png.asset.json';
+import { useVisualTeste } from '@/contexts/VisualTesteContext';
 import {
   Tooltip,
   TooltipContent,
@@ -95,6 +97,11 @@ const gerencialItems = [
 
 
 export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ children }, ref) {
+  const { visual } = useVisualTeste();
+  const logoAtual = visual === 'crm2' ? logoRestaurado : logo;
+  // The local preview server cannot resolve hosted asset paths; use the existing app asset host only in DEV.
+  const logoSrc = visual === 'crm2' && import.meta.env.DEV
+    ? new URL(logoAtual.url, 'https://ironcrm-flow.lovable.app').href : logoAtual.url;
   const { signOut, user, userRole, paginasPermitidas } = useAuth();
   const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading, erro: unidadeErro, tentarNovamente: tentarUnidadesNovamente } = useUnidade();
   const location = useLocation();
@@ -216,7 +223,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
           financeiroOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
         )}
       >
-        <div className="pl-4 mt-0.5 space-y-0.5 border-l border-sidebar-border/50 ml-4">
+        <div {...(!financeiroOpen ? { inert: '' } : {})} className="pl-4 mt-0.5 space-y-0.5 border-l border-sidebar-border/50 ml-4">
           {financeiroVisible.map((sub) => renderNavItem(sub as any))}
         </div>
       </div>
@@ -246,7 +253,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
           gerencialOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
         )}
       >
-        <div className="pl-4 mt-0.5 space-y-0.5 border-l border-sidebar-border/50 ml-4">
+        <div {...(!gerencialOpen ? { inert: '' } : {})} className="pl-4 mt-0.5 space-y-0.5 border-l border-sidebar-border/50 ml-4">
           {gerencialVisible.map((sub) => renderNavItem(sub))}
         </div>
       </div>
@@ -263,7 +270,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       <div className="px-4 py-4 border-b border-sidebar-border/60">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src={logo.url} alt="EVO CLUB" className="w-9 h-9 rounded-lg" />
+            <img src={logoSrc} alt="EVO CLUB" className="w-9 h-9 rounded-lg" />
             <div className="leading-tight">
               <h1 className="font-bold text-[13px] tracking-tight whitespace-nowrap">
                 <span className="text-[#2563EB]">EVO</span>{' '}
@@ -316,7 +323,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
               }
             }}
           >
-            <SelectTrigger className="w-full h-9 bg-sidebar border-sidebar-border/60 text-sidebar-foreground hover:bg-sidebar-accent/50 focus:ring-primary/20 [&>svg]:text-sidebar-foreground/70">
+            <SelectTrigger aria-label="Unidade global" className="w-full h-9 bg-sidebar border-sidebar-border/60 text-sidebar-foreground hover:bg-sidebar-accent/50 focus:ring-primary/20 [&>svg]:text-sidebar-foreground/70">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-6 h-6 rounded bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
                   {getUnidadeSigla(unidadeAtual.nome)}
@@ -426,7 +433,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-2">
-            <img src={logo.url} alt="EVO CLUB" className="w-8 h-8 rounded-lg" />
+            <img src={logoSrc} alt="EVO CLUB" className="w-8 h-8 rounded-lg" />
             <span className="font-bold">
               <span className="text-[#2563EB]">EVO</span>{' '}
               <span className="text-sidebar-foreground">CLUB</span>

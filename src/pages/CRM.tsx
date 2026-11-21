@@ -1137,7 +1137,7 @@ export default function CRM() {
           <div className="flex items-center gap-2 flex-wrap">
             {/* Period Filter */}
             <Select value={periodType} onValueChange={handlePeriodChange}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger aria-label="Período" className="w-[140px]">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
               <SelectContent>
@@ -1351,7 +1351,7 @@ export default function CRM() {
                 <div className="space-y-4 mt-4">
                   <div className="space-y-2">
                     <Label>Nome *</Label>
-                    <Input
+                    <Input aria-label="Nome"
                       value={formData.nome}
                       onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                       placeholder="Nome completo do lead"
@@ -1359,7 +1359,7 @@ export default function CRM() {
                   </div>
                   <div className="space-y-2">
                     <Label>Email</Label>
-                    <Input
+                    <Input aria-label="Email"
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -1368,7 +1368,7 @@ export default function CRM() {
                   </div>
                   <div className="space-y-2">
                     <Label>Telefone *</Label>
-                    <Input
+                    <Input aria-label="Telefone"
                       type="tel"
                       inputMode="numeric"
                       pattern="[0-9]*"
@@ -1381,7 +1381,7 @@ export default function CRM() {
                   </div>
                   <div className="space-y-2">
                     <Label>CEP</Label>
-                    <Input
+                    <Input aria-label="CEP"
                       inputMode="numeric"
                       maxLength={9}
                       value={formatCep(formData.cep)}
@@ -1395,7 +1395,7 @@ export default function CRM() {
                       value={formData.origem}
                       onValueChange={(value) => setFormData({ ...formData, origem: value })}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Origem">
                         <SelectValue placeholder="Selecione a origem" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
@@ -1411,7 +1411,7 @@ export default function CRM() {
                   </div>
                   <div className="space-y-2">
                     <Label>Cadastrado Por</Label>
-                    <Input
+                    <Input aria-label="Cadastrado Por"
                       value={getUserDisplayName()}
                       disabled
                       className="bg-muted"
@@ -1423,7 +1423,7 @@ export default function CRM() {
                       value={formData.status_funil}
                       onValueChange={(v) => setFormData({ ...formData, status_funil: v as StatusFunil })}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Status do lead">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1440,7 +1440,7 @@ export default function CRM() {
                     <>
                       <div className="space-y-2">
                         <Label>Data da Experimental *</Label>
-                        <Input
+                        <Input aria-label="Data da Experimental"
                           type="date"
                           value={formData.data_aula_experimental}
                           onChange={(e) => setFormData({ ...formData, data_aula_experimental: e.target.value })}
@@ -1448,7 +1448,7 @@ export default function CRM() {
                       </div>
                       <div className="space-y-2">
                         <Label>Hora da Experimental</Label>
-                        <Input
+                        <Input aria-label="Hora da Experimental"
                           type="time"
                           value={formData.hora_aula_experimental}
                           onChange={(e) => setFormData({ ...formData, hora_aula_experimental: e.target.value })}
@@ -1743,7 +1743,7 @@ export default function CRM() {
                 </PopoverContent>
               </Popover>
               <Select value={filterCadastradoPor} onValueChange={setFilterCadastradoPor}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Cadastrador">
                   <SelectValue placeholder="Filtrar por cadastrador" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1842,7 +1842,7 @@ export default function CRM() {
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => navigate(`/lead/${lead.id}`)}
                       >
-                        <TableCell className="font-medium">{lead.nome?.toUpperCase()}</TableCell>
+                        <TableCell className="font-medium"><Link to={`/lead/${lead.id}`}>{lead.nome?.toUpperCase()}</Link></TableCell>
                         <TableCell><WhatsAppLink phone={lead.telefone} /></TableCell>
                         <TableCell>{normalizeOrigem(lead.origem)}</TableCell>
                         <TableCell>
@@ -1880,18 +1880,19 @@ export default function CRM() {
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                             <Button variant="ghost" size="icon" asChild>
-                              <Link to={`/lead/${lead.id}`}>
+                              <Link aria-label={`Consultar lead ${lead.nome}`} to={`/lead/${lead.id}`}>
                                 <Eye className="w-4 h-4" />
                               </Link>
                             </Button>
                             <Button variant="ghost" size="icon" asChild>
-                              <Link to={`/lead/${lead.id}`}>
+                              <Link aria-label={`Editar lead ${lead.nome}`} to={`/lead/${lead.id}`}>
                                 <Pencil className="w-4 h-4" />
                               </Link>
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
+                              aria-label={`Excluir lead ${lead.nome}`}
                               onClick={() => {
                                 setLeadToDelete(lead.id);
                                 setDeleteDialogOpen(true);

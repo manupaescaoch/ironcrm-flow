@@ -932,7 +932,7 @@ export default function AdminUsers() {
                           onValueChange={(value) => handleRoleChange(user.id, value)}
                           disabled={updatingUserId === user.id}
                         >
-                          <SelectTrigger className="w-32 h-8 text-xs">
+                          <SelectTrigger aria-label="Permissão do usuário" className="w-32 h-8 text-xs">
                             {updatingUserId === user.id ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
                             ) : (
@@ -1045,7 +1045,7 @@ export default function AdminUsers() {
             <div className="space-y-2">
               <Label htmlFor="role">Permissão</Label>
               <Select value={newUserRole} onValueChange={setNewUserRole}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Permissão do novo usuário">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

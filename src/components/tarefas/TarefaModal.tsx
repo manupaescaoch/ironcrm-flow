@@ -284,7 +284,7 @@ export function TarefaModal({
                     value={selectedResponsavel}
                     onValueChange={(value) => form.setValue('responsavel', value)}
                   >
-                    <SelectTrigger className={cn(form.formState.errors.responsavel && 'border-destructive')}>
+                    <SelectTrigger aria-label="Responsável" className={cn(form.formState.errors.responsavel && 'border-destructive')}>
                       <SelectValue placeholder="Selecione o responsável" />
                     </SelectTrigger>
                     <SelectContent className="max-h-60 overflow-y-auto">
@@ -317,7 +317,7 @@ export function TarefaModal({
                     form.setValue('prioridade', value)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Prioridade">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent>
@@ -347,7 +347,7 @@ export function TarefaModal({
                     value={selectedStatus}
                     onValueChange={(value: Task['status']) => setSelectedStatus(value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Status">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
@@ -398,7 +398,7 @@ export function TarefaModal({
                   <div className="relative">
                     <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      type="time"
+                      aria-label="Horário do prazo" type="time"
                       className="pl-9"
                       value={form.watch('hora_prazo') || ''}
                       onChange={(e) => form.setValue('hora_prazo', e.target.value || null)}
@@ -420,7 +420,7 @@ export function TarefaModal({
                     if (value !== 'semanal') setRecorrenciaDias([]);
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Recorrência">
                     <SelectValue placeholder="Nenhuma" />
                   </SelectTrigger>
                   <SelectContent>

@@ -76,16 +76,16 @@ export function FuncionariosTab() {
             <div className="space-y-3">
               <div>
                 <Label>Nome *</Label>
-                <Input value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} placeholder="Nome completo" />
+                <Input aria-label="Nome do funcionário" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} placeholder="Nome completo" />
               </div>
               <div>
                 <Label>Telefone</Label>
-                <Input value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} placeholder="(11) 99999-9999" />
+                <Input aria-label="Telefone do funcionário" value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} placeholder="(11) 99999-9999" />
               </div>
               <div>
                 <Label>Setor</Label>
                 <Select value={form.setor} onValueChange={v => setForm(f => ({ ...f, setor: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Setor"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SETORES.map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
                   </SelectContent>
@@ -94,7 +94,7 @@ export function FuncionariosTab() {
               <div>
                 <Label>Cargo (define qual formulário recebe)</Label>
                 <Select value={form.cargo || 'none'} onValueChange={v => setForm(f => ({ ...f, cargo: v === 'none' ? '' : v as any }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o cargo" /></SelectTrigger>
+                  <SelectTrigger aria-label="Cargo"><SelectValue placeholder="Selecione o cargo" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Não definido</SelectItem>
                     {CARGOS.map(c => (
@@ -112,7 +112,7 @@ export function FuncionariosTab() {
               <div>
                 <Label>Turno</Label>
                 <Select value={form.turno} onValueChange={v => setForm(f => ({ ...f, turno: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Turno"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TURNOS.map(t => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}
                   </SelectContent>
@@ -168,16 +168,17 @@ export function FuncionariosTab() {
                     <TableCell><Badge variant="secondary">{f.turno}</Badge></TableCell>
                     <TableCell>
                       <Switch
+                        aria-label={`Ativo: ${f.nome}`}
                         checked={f.ativo}
                         onCheckedChange={checked => updateFuncionario.mutate({ id: f.id, ativo: checked })}
                       />
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(f)}>
+                        <Button variant="ghost" size="icon" aria-label={`Editar ${f.nome}`} onClick={() => handleEdit(f)}>
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(f)}>
+                        <Button variant="ghost" size="icon" aria-label={`Remover ${f.nome}`} onClick={() => setDeleteTarget(f)}>
                           <Trash2 className="w-4 h-4 text-destructive" />
                         </Button>
                       </div>

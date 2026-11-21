@@ -194,7 +194,7 @@ export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRe
           <div>
             <Label>Vencimento *</Label>
             <Input
-              type="date"
+              aria-label="Vencimento" type="date"
               value={form.data_vencimento}
               onChange={(e) => set('data_vencimento')(e.target.value)}
               className={cn('mt-1', errClass('data_vencimento'))}
@@ -230,7 +230,7 @@ export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRe
                 Cadastra automaticamente as próximas parcelas com o mesmo valor e dados de pagamento.
               </p>
             </div>
-            <Switch
+            <Switch aria-label="Conta recorrente"
               checked={form.recorrente}
               onCheckedChange={(v) => setForm((prev) => ({ ...prev, recorrente: v }))}
             />
@@ -244,7 +244,7 @@ export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRe
                   value={form.recorrencia_freq}
                   onValueChange={(v) => setForm((prev) => ({ ...prev, recorrencia_freq: v as RecorrenciaFreq }))}
                 >
-                  <SelectTrigger className="mt-1">
+                  <SelectTrigger aria-label="Frequência" className="mt-1">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent>
@@ -341,7 +341,7 @@ function DadosPagamentoSelector({
       <div>
         <Label>Tipo de dado</Label>
         <Select value={tipo} onValueChange={(v) => trocarTipo(v as PagamentoKey)}>
-          <SelectTrigger className="mt-1">
+          <SelectTrigger aria-label="Tipo de dado de pagamento" className="mt-1">
             <SelectValue placeholder="Selecione" />
           </SelectTrigger>
           <SelectContent>

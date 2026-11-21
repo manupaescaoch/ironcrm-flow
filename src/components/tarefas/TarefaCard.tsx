@@ -113,6 +113,9 @@ export function TarefaCard({ task, onClick, isDragging, compact = false, readOnl
           prioridadeConfig?.color
         )}
         onClick={onClick}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        onKeyDown={onClick ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
         title={task.titulo}
       >
         {task.titulo}
@@ -131,10 +134,10 @@ export function TarefaCard({ task, onClick, isDragging, compact = false, readOnl
       draggable={!readOnly}
       onDragStart={handleDragStart}
       onClick={onClick}
-      role={readOnly ? 'button' : undefined}
-      tabIndex={readOnly ? 0 : undefined}
-      aria-label={readOnly ? `Consultar ${task.titulo}` : undefined}
-      onKeyDown={readOnly ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `Consultar ${task.titulo}` : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
     >
       <CardContent className="p-3 space-y-2">
         {/* Overdue badge */}

@@ -370,7 +370,7 @@ export default function Indicacoes() {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Período</label>
                 <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v as PeriodFilter)}>
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger aria-label="Período" className="w-[180px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -614,6 +614,7 @@ export default function Indicacoes() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label="Editar indicação"
                             onClick={() => handleEdit(indicacao)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -621,6 +622,7 @@ export default function Indicacoes() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label="Excluir indicação"
                             onClick={() => setDeletingIndicacao(indicacao)}
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />

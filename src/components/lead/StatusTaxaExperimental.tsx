@@ -52,7 +52,7 @@ export function StatusTaxaSelect({
         }
         disabled={disabled}
       >
-        <SelectTrigger>
+        <SelectTrigger aria-label={label}>
           <SelectValue placeholder="Não informado" />
         </SelectTrigger>
         <SelectContent>

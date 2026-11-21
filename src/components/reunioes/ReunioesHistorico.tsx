@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -79,14 +80,14 @@ export function ReunioesHistorico() {
             <Input placeholder="Buscar..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
           </div>
           <Select value={tipo} onValueChange={setTipo}>
-            <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
+            <SelectTrigger aria-label="Tipo de reunião"><SelectValue placeholder="Tipo" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os tipos</SelectItem>
               {TIPOS_REUNIAO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger aria-label="Status da reunião"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os status</SelectItem>
               {STATUS_REUNIAO.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
@@ -94,7 +95,7 @@ export function ReunioesHistorico() {
           </Select>
           {showUnidadeFilter && (
             <Select value={unidadeFilter} onValueChange={setUnidadeFilter}>
-              <SelectTrigger><SelectValue placeholder="Unidade" /></SelectTrigger>
+              <SelectTrigger aria-label="Unidade"><SelectValue placeholder="Unidade" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as unidades</SelectItem>
                 {unidadesFiltro.map((u) => <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>)}
@@ -105,11 +106,11 @@ export function ReunioesHistorico() {
         <div className="grid grid-cols-2 gap-2 md:max-w-md">
           <div>
             <label className="text-xs text-muted-foreground">De</label>
-            <Input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+            <Input aria-label="Data inicial" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Até</label>
-            <Input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
+            <Input aria-label="Data final" type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
           </div>
         </div>
       </Card>
@@ -142,7 +143,7 @@ export function ReunioesHistorico() {
                 const unidadeNome = unidades.find((u) => u.id === r.unidade_id)?.nome ?? '—';
                 return (
                   <TableRow key={r.id} onClick={() => openDetalhe(r)} className="cursor-pointer">
-                    <TableCell className="font-medium">{r.tipo}</TableCell>
+                    <TableCell className="font-medium"><Button variant="link" className="h-auto p-0 text-inherit" onClick={e => { e.stopPropagation(); openDetalhe(r); }}>{r.tipo}</Button></TableCell>
                     <TableCell>{formatDate(r.data)}</TableCell>
                     <TableCell>{unidadeNome}</TableCell>
                     <TableCell className="text-sm">{r.responsavel ?? '—'}</TableCell>

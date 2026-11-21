@@ -51,6 +51,14 @@ export const KPICard = memo(function KPICard({
   color = 'default',
 }: KPICardProps) {
   const isClickable = !!onClick;
+  const interacao = onClick ? {
+    role: 'button', tabIndex: 0, 'aria-label': title,
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault(); onClick();
+      }
+    },
+  } : {};
 
   const activeRingClass = {
     primary: 'ring-2 ring-primary border-primary',
@@ -97,7 +105,7 @@ export const KPICard = memo(function KPICard({
   // Detailed variant (for relatorio gerencial)
   if (variant === 'detailed') {
     return (
-      <Card className={cn(isClickable && 'cursor-pointer', className)} onClick={onClick}>
+      <Card {...interacao} className={cn(isClickable && 'cursor-pointer', className)} onClick={onClick}>
         <CardContent className="pt-6">
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -128,7 +136,7 @@ export const KPICard = memo(function KPICard({
           isActive && activeRingClass,
           className
         )}
-        onClick={onClick}
+        {...interacao} onClick={onClick}
       >
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
@@ -176,7 +184,7 @@ export const KPICard = memo(function KPICard({
           isActive && activeRingClass,
           className
         )}
-        onClick={onClick}
+        {...interacao} onClick={onClick}
       >
         <CardContent className="pt-6">
           <div className="flex items-center gap-3">
@@ -226,7 +234,7 @@ export const KPICard = memo(function KPICard({
           isActive && activeRingClass,
           className
         )}
-        onClick={onClick}
+        {...interacao} onClick={onClick}
       >
         <CardContent className="p-2.5">
           <div className="flex items-center gap-1.5 mb-1">
@@ -260,7 +268,7 @@ export const KPICard = memo(function KPICard({
         isActive && activeRingClass,
         className
       )}
-      onClick={onClick}
+      {...interacao} onClick={onClick}
     >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">

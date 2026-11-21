@@ -365,10 +365,10 @@ export function CronogramaTab() {
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>Hoje</Button>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setWeekOffset(w => w - 1)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Semana anterior" onClick={() => setWeekOffset(w => w - 1)}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setWeekOffset(w => w + 1)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Próxima semana" onClick={() => setWeekOffset(w => w + 1)}>
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>

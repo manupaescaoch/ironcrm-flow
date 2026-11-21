@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { memo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -63,7 +64,7 @@ export const ComissaoTable = memo(function ComissaoTable({
                   onClick={() => onPersonClick(item.responsavel, type)}
                 >
                   <TableCell className={`font-medium ${linkColor} underline underline-offset-2`}>
-                    {item.responsavel}
+                    <Button variant="link" className="h-auto p-0 text-inherit" onClick={e => { e.stopPropagation(); onPersonClick(item.responsavel, type); }}>{item.responsavel}</Button>
                   </TableCell>
                   <TableCell className="text-center">{item.matriculas}</TableCell>
                   <TableCell className={`text-right font-semibold ${textColor}`}>

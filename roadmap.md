@@ -1,5 +1,10 @@
 # Roadmap
 
+## CRM 2.0 — conclusão das pendências — 21/11/2026
+- [x] Auditar relatório e capturar 26 páginas: contraste sem apontamentos; nomes acessíveis, campos de data e rolagem com teclado ainda pendentes.
+- [ ] Corrigir semântica dos controles, foco e logomarca oficial, preservando modo original e isolamento visual.
+- [ ] Validar modais, menus, filtros e estados sem gravações; executar regressões e entregar relatório final sem publicação.
+
 ## Escala — isolamento pelo seletor global — 21/11/2026
 - [x] Diagnosticar filtro local “Todas”, leituras sem unidade e corridas; RLS atual já restringe pelas unidades autorizadas e preserva acesso admin.
 - [x] Corrigir consultas, exportação, formulários e importações para a unidade global; descartar retornos antigos; troca permanece em /escala; sem alteração de registros/permissões.

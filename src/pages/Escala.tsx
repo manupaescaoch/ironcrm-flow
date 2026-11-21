@@ -465,7 +465,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
               <div>
                 <label className="text-sm font-medium mb-2 block">Unidade</label>
                 <Select value={filterUnidade} disabled>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Unidade">
                     <SelectValue placeholder="Selecione no topo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -478,7 +478,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
               <div>
                 <label className="text-sm font-medium mb-2 block">Mês</label>
                 <Select value={filterMes} onValueChange={setFilterMes}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Mês">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -492,7 +492,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
               <div>
                 <label className="text-sm font-medium mb-2 block">Ano</label>
                 <Select value={filterAno} onValueChange={setFilterAno}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Ano">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -506,7 +506,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
               <div>
                 <label className="text-sm font-medium mb-2 block">Feriado</label>
                 <Select value={filterFeriado} onValueChange={setFilterFeriado}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Feriado">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -645,7 +645,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
                     value={formData.unidade_id} 
                     disabled
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Unidade da escala">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
@@ -671,7 +671,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
                     value={formData.mes.toString()} 
                     onValueChange={(v) => setFormData(prev => ({ ...prev, mes: parseInt(v) }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Mês da escala">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -687,7 +687,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
                     value={formData.ano.toString()} 
                     onValueChange={(v) => setFormData(prev => ({ ...prev, ano: parseInt(v) }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Ano da escala">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

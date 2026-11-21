@@ -56,7 +56,7 @@ export function TarefasKanban({
   };
 
   return (
-    <div className="flex gap-3 h-[calc(100vh-340px)] min-h-[400px] overflow-x-auto pb-2">
+    <div tabIndex={0} role="region" aria-label="Quadro de tarefas com rolagem horizontal" className="flex gap-3 h-[calc(100vh-340px)] min-h-[400px] overflow-x-auto pb-2">
       {STATUS_CONFIG.map((statusConfig) => {
         const columnTasks = getTasksByStatus(statusConfig.value);
         const isDropTarget = dragOverColumn === statusConfig.value;

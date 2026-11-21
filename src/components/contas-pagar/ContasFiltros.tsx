@@ -25,7 +25,7 @@ export function ContasFiltros({ busca, setBusca, status, setStatus }: Props) {
 
       <div className="grid grid-cols-2 lg:flex gap-2">
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="lg:w-40">
+          <SelectTrigger aria-label="Status" className="lg:w-40">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>

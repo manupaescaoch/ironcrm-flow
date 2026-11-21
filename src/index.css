@@ -366,6 +366,7 @@ html[data-visual="crm2"] [data-crm-nav][aria-current="page"] {
 html[data-visual="crm2"] [data-crm-nav][aria-current="page"] svg { color: inherit !important; }
 html[data-visual="crm2"] [data-crm-layout] aside svg,
 html[data-visual="crm2"] [data-crm-mobile-header] svg { color: hsl(var(--sidebar-foreground)); }
+html[data-visual="crm2"] :is(aside, [data-crm-mobile-header], [role="dialog"].bg-sidebar) :is([class*="text-primary"], [class*="text-amber-"], [class*="text-[#2563EB]"]) { color: hsl(var(--sidebar-foreground)); }
 html[data-visual="crm2"] [data-crm-nav] > span[class*="text-[9px]"] { display: none; }
 html[data-visual="crm2"] [data-crm-layout] aside [class*="text-muted-foreground"] { color: hsl(var(--sidebar-foreground) / 0.7); }
 html[data-visual="crm2"] [data-crm-mobile-header] [class*="text-xs"] { color: hsl(var(--sidebar-foreground)); font-size: 10px; max-width: 110px; overflow-wrap: anywhere; white-space: normal; }
@@ -390,7 +391,7 @@ html[data-visual="crm2"] [data-crm-card] [data-crm-card] { background: transpare
 html[data-visual="crm2"] :is(th, td) { padding: 8px 12px; font-size: 12px; line-height: 1.5; }
 html[data-visual="crm2"] th { font-weight: 600; color: hsl(var(--muted-foreground)); }
 html[data-visual="crm2"] :is(input, textarea, [role="combobox"]) { font-size: 13px; }
-html[data-visual="crm2"] [role="dialog"] { max-width: 96vw; }
+html[data-visual="crm2"] [role="dialog"] { max-width: 96vw; max-height: 90dvh; overflow-y: auto; }
 html[data-visual="crm2"] [role="tablist"] { background: transparent; border-bottom: 1px solid hsl(var(--border)); padding: 0; }
 html[data-visual="crm2"] [role="tab"][data-state="active"] { color: hsl(var(--primary)); background: hsl(var(--card)); border-bottom: 2px solid hsl(var(--primary)); }
 
@@ -470,8 +471,8 @@ html[data-visual="crm2"] [data-crm-content] h1 { font-size: 26px; line-height: 1
   html[data-visual="crm2"] [data-crm-page-header] h1 { overflow-wrap: normal; }
   html[data-visual="crm2"] [data-crm-leads-header] > div { flex-basis: 100%; }
   html[data-visual="crm2"] [data-crm-leads-header] h1 { overflow-wrap: normal; }
-  html[data-visual="crm2"] :is(button:not([role="checkbox"]):not([role="switch"]), [role="combobox"]) { min-height: 40px; }
-  html[data-visual="crm2"] button:has(> svg):not(:has(> span)):empty { min-width: 40px; }
+  html[data-visual="crm2"] :is(button:not([role="checkbox"]):not([role="switch"]), [role="combobox"]) { min-height: 44px; }
+  html[data-visual="crm2"] :is(button, a):has(> svg):not(:has(> span)) { min-width: 44px; }
   html[data-visual="crm2"] [data-crm-content] > :is(div, section) { padding: 16px 12px; }
   html[data-visual="crm2"] .crm2-toolbar { gap: 8px; padding-inline: 12px; }
   html[data-visual="crm2"] .crm2-toolbar > span { max-width: 120px; }

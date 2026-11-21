@@ -194,7 +194,7 @@ export function CancelamentosDashboard({ data, unidades, ativosPorUnidade, unida
         <div className="space-y-1">
           <p className="text-xs font-medium uppercase text-muted-foreground">Unidade</p>
           <Select value={unidade} onValueChange={setUnidade}>
-            <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Unidade" className="w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todas as unidades</SelectItem>
               {unidades.map((u) => <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>)}

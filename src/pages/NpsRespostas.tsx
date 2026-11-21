@@ -196,7 +196,7 @@ export default function NpsRespostas() {
           <CardContent className="flex flex-wrap gap-3">
             <div className="min-w-[200px]">
               <Select value={unidade} onValueChange={setUnidade}>
-                <SelectTrigger><SelectValue placeholder="Unidade" /></SelectTrigger>
+                <SelectTrigger aria-label="Unidade"><SelectValue placeholder="Unidade" /></SelectTrigger>
                 <SelectContent>
                   {unidades.map((u) => <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>)}
                 </SelectContent>
@@ -204,7 +204,7 @@ export default function NpsRespostas() {
             </div>
             <div className="min-w-[160px]">
               <Select value={periodo} onValueChange={(v) => setPeriodo(v as typeof periodo)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Período"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="7">Últimos 7 dias</SelectItem>
                   <SelectItem value="30">Últimos 30 dias</SelectItem>
@@ -235,7 +235,7 @@ export default function NpsRespostas() {
             )}
             <div className="min-w-[160px]">
               <Select value={categoria} onValueChange={setCategoria}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Categoria"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todas">Todas categorias</SelectItem>
                   <SelectItem value="promotor">Promotores</SelectItem>

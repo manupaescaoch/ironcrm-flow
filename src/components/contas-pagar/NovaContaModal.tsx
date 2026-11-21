@@ -356,7 +356,7 @@ export function NovaContaModal({
                     onValueChange={(v) => setUnidadeSel(v)}
                     disabled={saving || unidadesPermitidas.length <= 1}
                   >
-                    <SelectTrigger className={cn(!unidadeSel && 'border-destructive')}>
+                    <SelectTrigger aria-label="Unidade da conta" className={cn(!unidadeSel && 'border-destructive')}>
                       <SelectValue placeholder="Escolha a unidade" />
                     </SelectTrigger>
                     <SelectContent>
@@ -383,6 +383,9 @@ export function NovaContaModal({
                     <TabsTrigger value="documento" className="whitespace-normal">Importar documento</TabsTrigger>
                     <TabsTrigger value="texto" className="whitespace-normal">Importar por texto</TabsTrigger>
                   </TabsList>
+                  <TabsContent value="manual" forceMount hidden aria-label="Preencher manualmente" />
+                  <TabsContent value="documento" forceMount hidden aria-label="Importar documento" />
+                  <TabsContent value="texto" forceMount hidden aria-label="Importar por texto" />
                 </Tabs>
               )}
 

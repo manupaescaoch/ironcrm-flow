@@ -128,7 +128,7 @@ export function NovaReuniao({ onSaved }: Props) {
         <div className="space-y-1.5">
           <Label>Tipo de reunião *</Label>
           <Select value={tipo} onValueChange={setTipo}>
-            <SelectTrigger><SelectValue placeholder="Selecionar" /></SelectTrigger>
+            <SelectTrigger aria-label="Tipo de reunião"><SelectValue placeholder="Selecionar" /></SelectTrigger>
             <SelectContent>
               {TIPOS_REUNIAO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
@@ -136,7 +136,7 @@ export function NovaReuniao({ onSaved }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label>Data *</Label>
-          <Input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <Input aria-label="Data da reunião" type="date" value={data} onChange={(e) => setData(e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label>Unidade *</Label>
@@ -194,7 +194,7 @@ export function NovaReuniao({ onSaved }: Props) {
         <Label>Responsável pela reunião *</Label>
         {users.length > 0 ? (
           <Select value={responsavel} onValueChange={setResponsavel}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Responsável pela reunião">
               <SelectValue placeholder={loadingUsers ? 'Carregando...' : 'Selecione o responsável'} />
             </SelectTrigger>
             <SelectContent className="max-h-[280px]">
@@ -204,7 +204,7 @@ export function NovaReuniao({ onSaved }: Props) {
             </SelectContent>
           </Select>
         ) : (
-          <Input
+          <Input aria-label="Responsável pela reunião"
             value={responsavel}
             onChange={(e) => setResponsavel(e.target.value.toUpperCase())}
             placeholder={loadingUsers ? 'Carregando usuários...' : 'Nome do responsável'}
@@ -215,7 +215,7 @@ export function NovaReuniao({ onSaved }: Props) {
       <div className="space-y-1.5">
         <Label>Participantes *</Label>
         <div className="flex gap-2">
-          <Input
+          <Input aria-label="Adicionar participante"
             value={participanteInput}
             onChange={(e) => setParticipanteInput(e.target.value)}
             onKeyDown={(e) => {
@@ -233,7 +233,7 @@ export function NovaReuniao({ onSaved }: Props) {
             {participantes.map((p, i) => (
               <Badge key={i} variant="secondary" className="font-normal gap-1">
                 {p}
-                <button onClick={() => setParticipantes(participantes.filter((_, idx) => idx !== i))} className="hover:text-destructive">
+                <button aria-label={`Remover participante ${p}`} onClick={() => setParticipantes(participantes.filter((_, idx) => idx !== i))} className="hover:text-destructive">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
@@ -244,7 +244,7 @@ export function NovaReuniao({ onSaved }: Props) {
 
       <div className="space-y-1.5">
         <Label>Pauta da reunião *</Label>
-        <RichTextEditor
+        <RichTextEditor ariaLabel="Pauta da reunião"
           value={pauta}
           onChange={setPauta}
           placeholder="Digite a pauta. Use a barra de ferramentas para formatar e inserir tabelas..."
@@ -254,7 +254,7 @@ export function NovaReuniao({ onSaved }: Props) {
 
       <div className="space-y-1.5">
         <Label>Feedback da reunião</Label>
-        <Textarea rows={5} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+        <Textarea aria-label="Feedback da reunião" rows={5} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
       </div>
 
       <div className="space-y-1.5">
@@ -274,6 +274,7 @@ export function NovaReuniao({ onSaved }: Props) {
           <input
             ref={fileInputRef}
             type="file"
+            aria-label="Anexos da reunião"
             accept={ACCEPTED_ANEXO_ATTR}
             multiple
             className="hidden"

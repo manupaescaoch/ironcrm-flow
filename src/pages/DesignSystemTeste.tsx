@@ -2,14 +2,14 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, RotateCcw, Paintbrush } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useVisualTeste } from '@/contexts/VisualTesteContext';
-import logo from '@/assets/evo-logo.png.asset.json';
+import logo from '@/assets/evo-logo-original-restaurado.png.asset.json';
 
 export default function DesignSystemTeste() {
   const { visual, escolher } = useVisualTeste();
   return (
     <main className="crm2-test-page mx-auto w-full max-w-4xl px-5 py-10 space-y-5">
       <div className="flex items-center gap-3">
-        <img src={logo.url} alt="EVO CLUB" className="h-12 w-12" />
+        <img src={import.meta.env.DEV ? new URL(logo.url, 'https://ironcrm-flow.lovable.app').href : logo.url} alt="EVO CLUB" className="h-12 w-12" />
         <div>
           <h1 className="text-2xl font-bold text-foreground">EVO CLUB CRM 2.0</h1>
           <p className="text-sm text-muted-foreground">{visual === 'crm2' ? 'Visual de teste ativo' : 'Visual original ativo'}</p>

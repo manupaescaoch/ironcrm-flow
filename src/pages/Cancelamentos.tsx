@@ -156,7 +156,7 @@ export default function Cancelamentos() {
     <div className="space-y-1">
       <p className="text-xs font-medium uppercase text-muted-foreground">{label}</p>
       <Select value={valor} onValueChange={set}>
-        <SelectTrigger className={w}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label} className={w}><SelectValue /></SelectTrigger>
         <SelectContent>{opts.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
       </Select>
     </div>
@@ -246,7 +246,7 @@ export default function Cancelamentos() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">Gestão do cancelamento</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Select value={sel.status} onValueChange={(v) => mudarStatus(sel.id, v)}>
-                    <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Status do cancelamento" className="w-56"><SelectValue /></SelectTrigger>
                     <SelectContent>{[...new Set([...STATUS, sel.status])].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
                   <Button size="sm" variant="outline" asChild>

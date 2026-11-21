@@ -24,6 +24,7 @@ interface Props {
   placeholder?: string;
   minHeight?: number;
   className?: string;
+  ariaLabel?: string;
 }
 
 function ToolbarButton({
@@ -137,7 +138,7 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
-export function RichTextEditor({ value, onChange, placeholder, minHeight = 200, className }: Props) {
+export function RichTextEditor({ value, onChange, placeholder, minHeight = 200, className, ariaLabel = 'Texto formatado' }: Props) {
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -153,6 +154,9 @@ export function RichTextEditor({ value, onChange, placeholder, minHeight = 200, 
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
+        role: 'textbox',
+        'aria-label': ariaLabel,
+        'aria-multiline': 'true',
         class: cn(
           'tiptap-editor prose prose-sm max-w-none focus:outline-none px-4 py-3',
           'prose-headings:font-semibold prose-p:my-2 prose-ul:my-2 prose-ol:my-2',
