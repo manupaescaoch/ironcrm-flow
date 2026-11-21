@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Target, Trophy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { EditarMetasUnidadeDialog } from './EditarMetasUnidadeDialog';
 
 interface Props {
   unidadeId: string | undefined;
@@ -13,6 +15,8 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
   const [ativos, setAtivos] = useState(0);
   const [metaMinima, setMetaMinima] = useState(0);
   const [supermeta, setSupermeta] = useState(0);
+  const [recarregar, setRecarregar] = useState(0);
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
     if (!unidadeId) return;
@@ -26,7 +30,7 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
         setMetaMinima(data?.meta_alunos_mes ?? 0);
         setSupermeta(data?.supermeta_alunos_mes ?? 0);
       });
-  }, [unidadeId, refreshKey]);
+  }, [unidadeId, refreshKey, recarregar]);
 
   if (!unidadeId) return null;
 
@@ -75,6 +79,7 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
           <span className="text-xs font-semibold truncate">
             Meta Mínima e Supermeta{unidadeNome ? ` — ${unidadeNome}` : ''}
           </span>
+          {isAdmin && <EditarMetasUnidadeDialog unidadeId={unidadeId} unidadeNome={unidadeNome} onSaved={() => setRecarregar((n) => n + 1)} />}
         </div>
 
         <div className="flex items-end gap-2 mb-2">

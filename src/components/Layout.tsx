@@ -73,8 +73,6 @@ const allNavItems = [
   { href: '/crm', label: 'CRM', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/indicacoes', label: 'Indicações', icon: Gift, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isGroup: true },
-  { href: '/dashboard-executivo', label: 'Executivo', icon: BarChart3, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/gestao-operacional', label: 'Gestão da Rede', icon: Building2, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/backups', label: 'Backups', icon: Database, roles: ['admin'], masterOnly: false },
   { href: '/admin/automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
@@ -152,7 +150,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
 
   // Onde o grupo Gerencial é inserido: antes do primeiro item "de gestão" visível
   const gerencialAnchor =
-    navItems.find((i) => ['/dashboard-executivo', '/gestao-operacional', '/backups', '/admin/automacoes', '/admin-users'].includes(i.href))?.href ?? null;
+    navItems.find((i) => ['/backups', '/admin/automacoes', '/admin-users'].includes(i.href))?.href ?? null;
 
   const renderNavItem = (item: (typeof allNavItems)[number]) => {
     const Icon = item.icon;

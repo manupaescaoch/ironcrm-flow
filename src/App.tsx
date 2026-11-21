@@ -17,7 +17,6 @@ import ResetPassword from "./pages/ResetPassword";
 import TrocarSenha from "./pages/TrocarSenha";
 import Dashboard from "./pages/Dashboard";
 import Operacao from "./pages/Operacao";
-import DashboardExecutivo from "./pages/DashboardExecutivo";
 import CRM from "./pages/CRM";
 import LeadDetail from "./pages/LeadDetail";
 import Kanban from "./pages/Kanban";
@@ -63,7 +62,6 @@ import OpsCronograma from "./pages/ops/OpsCronograma";
 import OpsTarefas from "./pages/ops/OpsTarefas";
 import OpsAlertas from "./pages/ops/OpsAlertas";
 
-import GestaoOperacional from "./pages/GestaoOperacional";
 import Reunioes from "./pages/Reunioes";
 import NpsPublico from "./pages/NpsPublico";
 import CancelamentoPublico from "./pages/CancelamentoPublico";
@@ -337,14 +335,7 @@ const AppRoutes = () => (
         </ProtectedRoute>
       }
     />
-    <Route
-      path="/dashboard-executivo"
-      element={
-        <AdminOrCoordenadorRoute>
-          <DashboardExecutivo />
-        </AdminOrCoordenadorRoute>
-      }
-    />
+    <Route path="/dashboard-executivo" element={<Navigate to="/dashboard" replace />} />
     <Route
       path="/crm"
       element={
@@ -518,14 +509,7 @@ const AppRoutes = () => (
         </AdminOrComercialRoute>
       }
     />
-    <Route
-      path="/gestao-operacional"
-      element={
-        <AdminGeralRoute>
-          <GestaoOperacional />
-        </AdminGeralRoute>
-      }
-    />
+    <Route path="/gestao-operacional" element={<Navigate to="/dashboard" replace />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
