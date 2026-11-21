@@ -2,6 +2,8 @@
 
 21/11/2026. **Resultado: isolamento completo ainda não comprovado; comandos originais não executados.** Nenhuma expansão do laboratório, publicação, criação de ambiente, alteração de produção, cópia de pessoas ou credenciais realizada.
 
+**Atualização de escopo — 21/11/2026:** manter o CRM 2.0 no projeto atual. A proposta anterior de criar Remix foi retirada por orientação do usuário; nenhum ambiente adicional será criado. A homologação que exige isolamento independente fica registrada como pendência específica, sem bloquear correções seguras ou o restante do desenvolvimento. Ver [continuidade no projeto atual](continuidade-projeto-atual.md).
+
 ## Resultado verificado
 
 - Inventário da plataforma: existem três rascunhos anteriores com banco próprio de teste, mas estão desatualizados. Não foram atualizados, abertos para operações nem reutilizados como homologação segura.
@@ -28,7 +30,9 @@
 3. Sem esse limite seguro, não se pode criar fixtures, sessões operacionais, executar uploads, comandos originais ou chamadas reais de integração.
 4. Paridade de formulários dinâmicos, campos completos, equipe, arquivos privados, permissões e integrações permanece pendente; resultados locais anteriores não são reapresentados como autorização real.
 
-## Próximos passos indispensáveis
+## Proposta anterior — retirada, não executar
+
+Os passos abaixo documentam a alternativa estudada antes da decisão de manter somente o projeto atual; não são tarefas autorizadas nem próximos passos vigentes.
 
 1. Criar **Remix project** em **Project settings → Project actions**, nome sugerido **Gestão Operacional — Homologação**, sem histórico do chat e sem copiar arquivos de Files, mantendo-o não publicado. Não abrir telas operacionais ou acionar integrações antes da revisão. Não usar export do banco nem preencher chaves reais.
 2. Abrir o chat da cópia e solicitar primeiro inspeção somente leitura: confirmar que o destino é outro backend; conferir ausência de registros pessoais, contas vivas, arquivos, valores dos secrets, conexões e jobs; identificar triggers/webhooks/destinos fixos sem imprimir valores. Se houver credencial real em código/objetos, interromper antes dos testes.

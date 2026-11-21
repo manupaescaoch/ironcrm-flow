@@ -1,12 +1,17 @@
 # Roadmap
 
+## Continuidade no projeto atual — 21/11/2026
+- [x] Manter CRM 2.0 como identidade oficial; não criar Remix/rascunhos/ambientes nem ampliar laboratório. Orientação anterior de criar cópia retirada.
+- [x] Consolidar correções seguras já entregues e separar pendências de homologação real em docs/gestao-operacional/continuidade-projeto-atual.md; sem testes remotos, alterações funcionais ou publicação nesta etapa.
+- [ ] Homologação real de comandos, perfis, arquivos e integrações: suspensa por ausência de isolamento comprovado/sessões autorizadas; não bloqueia desenvolvimento seguro no projeto atual e não autoriza criar ambiente.
+
 ## CRM 2.0 — identidade oficial — 21/11/2026
 - [x] Restauração anterior 7f15b785 preservada; tokens/layout globais, alternância removida e parâmetros sem efeito, regras/serviços intactos.
 - [x] 247 testes ativos aprovados; build automático OK; 26 páginas × três tamanhos, login desconectado/menu móvel, zero erros JS/escritas; docs/crm2-identidade-oficial.md. Incorporado na principal sem publicação externa.
 
 ## Gestão Operacional — Fase 3 — 21/11/2026
 - [x] Prioridade hospedada: inventário/documentação auditados; três rascunhos com banco próprio, mas secrets/serviços reais compartilhados inviabilizam homologação segura. Sem expandir laboratório/criar cópia/publicar; docs/gestao-operacional/ambiente-hospedado-isolamento.md.
-- [ ] Comprovar cinco limites e testar originais: depende de Remix independente criado pela interface e aberto no chat da cópia; nenhuma ferramenta disponível cria Remix, e rascunhos não isolam credenciais. Após inspeção, bloquear saídas/agendas apenas na cópia e usar contas autorizadas/dados sintéticos.
+- [ ] Comprovar cinco limites e testar originais: homologação suspensa, sem ambiente independente comprovadamente isolado. Criar Remix ou ambiente adicional está fora do escopo por decisão de 21/11/2026; essa pendência não bloqueia correções seguras no projeto atual.
 - [x] Continuação local: arquivos binários por ocorrência, campos/validadores técnico/gerencial e lote transacional; 61 testes e duas rodadas de navegador aprovados, zero envios/escritas remotas/erros JS; relatório docs/gestao-operacional/fase3-paridade-complementar.md. Sem publicação.
 - [x] Reproduzir e unificar conclusão modal/Kanban somente no laboratório, com recorrência atômica e idempotente; confirmação com alvo explícito.
 - [x] Separar evidências/histórico por ocorrência local; consulta por execução existente e contexto geral sem atribuir datas presumidas.
@@ -31,7 +36,8 @@
 
 ## CRM 2.0 — conclusão das pendências — 21/11/2026
 - [x] Auditar relatório e capturar 26 páginas: contraste sem apontamentos; nomes acessíveis, campos de data e rolagem com teclado ainda pendentes.
-- [ ] Corrigir semântica dos controles, foco e logomarca oficial, preservando modo original e isolamento visual.
+- [x] Logomarca oficial substituída e identidade global aprovada/incorporada; preservadas melhorias de foco e responsividade. O modo original foi aposentado conforme aprovação posterior; ver docs/crm2-identidade-oficial.md.
+- [ ] Revisão semântica dos controles/estados ainda não exercitados: não declarada integralmente homologada pelo scan amostrado; somente apresentação, sem operações remotas.
 - [ ] Validar modais, menus, filtros e estados sem gravações; executar regressões e entregar relatório final sem publicação.
 
 ## Escala — isolamento pelo seletor global — 21/11/2026
@@ -47,11 +53,11 @@
 
 ## Visual CRM 2.0 — 21/11/2026
 - [x] Revisão final 18:53: 26 páginas × dois visuais × três tamanhos; corrigidos cabeçalhos móveis, funil e contraste; 179 testes aprovados, zero escritas/erros nas rodadas concluídas; relatório docs/crm2-revisao-final.md; sem publicar.
-- [ ] Homologação final: acessibilidade semântica preexistente, logo original indisponível e rodada adicional de modais/estados não concluída; último ajuste de sete badges aguarda scan. Aprovação do usuário ainda necessária.
+- [x] Aprovação visual e troca de logo concluídas em etapas posteriores; CRM 2.0 oficial incorporado, imagens decodificadas sem falhas e Axe sem violações no conteúdo amostrado. Homologação exaustiva de modais/estados continua pendente, sem bloquear identidade aprovada.
 - [x] Tema isolado por sessão, entrada /design-system-teste, ?visual=crm2 e retorno ao original; componentes reaproveitados sem alterações de dados/regras.
 - [x] Tokens, fonte local, densidade e hierarquia globais; preservados dashboards descontinuados e funções existentes.
 - [x] 26 caminhos × 390px/768px/desktop sem overflow; sessão admin real, navegação/menu/janela/retorno, zero escritas/erros; 179 testes ativos aprovados, compilação OK; relatório docs/crm2-validacao.md; sem publicar.
-- [ ] Aprovação visual final: depende de revisão do usuário e homologação de subpáginas/estados não exercitados; logo preexistente falha também no original. Não incorporar como padrão nem publicar sem aprovação.
+- [x] Aprovação visual final recebida e incorporação como padrão concluída; sem autorização de publicação externa. Registros anteriores de tema isolado são históricos, não instruções atuais.
 
 ## Clube de Indicações — 21/11/2026
 - [x] Pedido 15:40: chave/escopo salvos pelo formulário seguro, configuração validada; implantada apenas evo-os-formularios; 46 testes locais e 11 verificações hospedadas, zero exportados nas três unidades e 150 pendentes intactos. Contrato em docs/clube-indicacoes/conexao-os.md; sem publicar frontend.
