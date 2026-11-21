@@ -470,6 +470,13 @@
       "when": 1795202372499,
       "tag": "0066_paginas_somente_admin_geral",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795270263059,
+      "tag": "0067_migration",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 import { Helmet } from 'react-helmet';
 import { useToast } from '@/hooks/use-toast';
 import { useUnidade } from '@/contexts/UnidadeContext';
+import { Link2, Lock } from 'lucide-react';
+import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido } from '@/lib/indicacoes';
 
 type PeriodFilter = 'all' | 'current_month' | 'previous_month' | 'custom';
 
@@ -31,6 +33,9 @@ interface Indicacao {
   data_fechamento: string | null;
   data_interacao: string;
   fechou_matricula: boolean;
+  unidade_id: string;
+  indicador_lead_id: string | null;
+  indicador_nome: string | null;
 }
 
 export default function Indicacoes() {
@@ -103,6 +108,8 @@ export default function Indicacoes() {
           data_fechamento,
           data_interacao,
           fechou_matricula,
+          unidade_id,
+          indicador_lead_id,
           leads!inner(nome)
         `)
         .eq('unidade_id', unidadeAtual.id)
@@ -122,7 +129,17 @@ export default function Indicacoes() {
 
       if (error) throw error;
 
+      const idsIndicadores = Array.from(new Set((data || []).map((d: any) => d.indicador_lead_id).filter(Boolean)));
+      const nomes: Record<string, string> = {};
+      if (idsIndicadores.length) {
+        const { data: ls } = await supabase.from('leads').select('id, nome').in('id', idsIndicadores as string[]);
+        (ls || []).forEach((l: any) => { nomes[l.id] = l.nome; });
+      }
+
       return (data || []).map((item: any) => ({
+        unidade_id: item.unidade_id,
+        indicador_lead_id: item.indicador_lead_id ?? null,
+        indicador_nome: item.indicador_lead_id ? (nomes[item.indicador_lead_id] ?? null) : null,
         id: item.id,
         quem_indicou: item.quem_indicou,
         lead_id: item.lead_id,
@@ -160,6 +177,51 @@ export default function Indicacoes() {
       .sort((a, b) => b[1].total - a[1].total)
       .slice(0, 5);
   }, [indicacoes]);
+
+  // Vínculo do aluno indicador por identidade estável (leads.id)
+  const [vinculando, setVinculando] = useState<Indicacao | null>(null);
+  const [buscaIndicador, setBuscaIndicador] = useState('');
+  const [indicadorSel, setIndicadorSel] = useState<{ id: string; nome: string } | null>(null);
+  const { data: candidatos = [] } = useQuery({
+    queryKey: ['indicacoes-candidatos', vinculando?.id, buscaIndicador.trim()],
+    queryFn: async () => {
+      if (!vinculando || buscaIndicador.trim().length < 2) return [];
+      const { data, error } = await supabase
+        .from('leads')
+        .select('id, nome, unidade_id, telefone')
+        .eq('unidade_id', vinculando.unidade_id)
+        .eq('is_matriculado', true)
+        .ilike('nome', `%${buscaIndicador.trim()}%`)
+        .order('nome')
+        .limit(15);
+      if (error) throw error;
+      return (data || []).filter((c: any) => candidatoIndicadorValido(vinculando, c));
+    },
+    enabled: !!vinculando && buscaIndicador.trim().length >= 2,
+  });
+
+  const abrirVinculo = (i: Indicacao) => { setVinculando(i); setBuscaIndicador(''); setIndicadorSel(null); };
+
+  const handleVincular = async () => {
+    if (!vinculando || !indicadorSel) return;
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('interacoes')
+        .update({ indicador_lead_id: indicadorSel.id } as any)
+        .eq('id', vinculando.id)
+        .is('indicador_lead_id', null);
+      if (error) throw error;
+      toast({ title: 'Indicador vinculado', description: `${indicadorSel.nome} vinculado a ${vinculando.lead_nome}.` });
+      queryClient.invalidateQueries({ queryKey: ['indicacoes-periodo'] });
+      queryClient.invalidateQueries({ queryKey: ['indicacoes-total'] });
+      setVinculando(null);
+    } catch (error: any) {
+      toast({ title: 'Não foi possível vincular', description: error?.message || 'Tente novamente.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   // Edit handler
   const handleEdit = (indicacao: Indicacao) => {
@@ -458,7 +520,16 @@ export default function Indicacoes() {
                 <TableBody>
                   {indicacoes.map((indicacao) => (
                     <TableRow key={indicacao.id}>
-                      <TableCell className="font-medium">{indicacao.quem_indicou}</TableCell>
+                      <TableCell className="font-medium">
+                        <div>{indicacao.quem_indicou}</div>
+                        {statusIndicacao(indicacao) === 'vinculada' ? (
+                          <Badge variant="outline" className="mt-1 text-xs font-normal">
+                            <Lock className="h-3 w-3 mr-1" />Vinculado: {indicacao.indicador_nome ?? 'aluno'}
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="mt-1 text-xs font-normal">Pendente de conciliação</Badge>
+                        )}
+                      </TableCell>
                       <TableCell>{indicacao.lead_nome}</TableCell>
                       <TableCell>
                         {format(parseISO(indicacao.data_interacao), "dd/MM/yyyy", { locale: ptBR })}
@@ -476,6 +547,16 @@ export default function Indicacoes() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
+                          {podeEditarIndicacao(indicacao) && (
+                          <>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Vincular aluno indicador"
+                            onClick={() => abrirVinculo(indicacao)}
+                          >
+                            <Link2 className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -490,6 +571,8 @@ export default function Indicacoes() {
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
+                          </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -528,6 +611,55 @@ export default function Indicacoes() {
             </Button>
             <Button onClick={handleSaveEdit} disabled={isSubmitting}>
               {isSubmitting ? 'Salvando...' : 'Salvar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Vincular indicador */}
+      <Dialog open={!!vinculando} onOpenChange={(open) => !open && setVinculando(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Vincular aluno indicador</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1 text-sm">
+              <div><span className="text-muted-foreground">Aluno indicado:</span> {vinculando?.lead_nome}</div>
+              <div><span className="text-muted-foreground">Registrado como:</span> {vinculando?.quem_indicou}</div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="busca_indicador">Buscar aluno matriculado da unidade</Label>
+              <Input
+                id="busca_indicador"
+                value={buscaIndicador}
+                onChange={(e) => { setBuscaIndicador(e.target.value.toUpperCase()); setIndicadorSel(null); }}
+                placeholder="Digite ao menos 2 letras do nome"
+              />
+              <div className="max-h-56 overflow-y-auto rounded-md border divide-y">
+                {buscaIndicador.trim().length < 2 ? (
+                  <p className="p-3 text-sm text-muted-foreground">Confira o nome e o telefone antes de vincular.</p>
+                ) : candidatos.length === 0 ? (
+                  <p className="p-3 text-sm text-muted-foreground">Nenhum aluno encontrado.</p>
+                ) : candidatos.map((c: any) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setIndicadorSel({ id: c.id, nome: c.nome })}
+                    className={cn('w-full text-left p-2 text-sm hover:bg-muted', indicadorSel?.id === c.id && 'bg-muted font-medium')}
+                  >
+                    {c.nome} <span className="text-muted-foreground">· {c.telefone ? `final ${String(c.telefone).replace(/\D/g, '').slice(-4)}` : 'sem telefone'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Após vincular, a indicação fica consolidada: não pode ser trocada nem removida. Descontos e conferência são feitos no EVO OS.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVinculando(null)}>Cancelar</Button>
+            <Button onClick={handleVincular} disabled={!indicadorSel || isSubmitting}>
+              {isSubmitting ? 'Vinculando...' : 'Confirmar vínculo'}
             </Button>
           </DialogFooter>
         </DialogContent>

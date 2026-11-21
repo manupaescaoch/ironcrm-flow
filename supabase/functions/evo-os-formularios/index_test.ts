@@ -58,3 +58,23 @@ Deno.test('token correto lê só as tabelas pedidas', async () => {
   assert(lidas2.sort().join() === 'cancelamento_solicitacoes,nps_respostas', 'todos lê as duas')
   assert(j2.total_cancelamentos === 1 && j2.total_nps === 1, 'totais')
 })
+
+Deno.test('indicacoes: opt-in, só registros, status sem vínculo por nome', async () => {
+  const { validarPedido: v, montarIndicacoes: m } = await import('./index.ts')
+  const base = { periodo_inicio: '2026-11-01', periodo_fim: '2026-11-21' }
+  if (!v({ ...base, tipo: 'indicacoes' }).ok) throw new Error('deveria aceitar')
+  if (v({ ...base, tipo: 'indicacoes', modo: 'painel' }).ok) throw new Error('painel não permitido')
+  const out = m([
+    { id: '1', unidade_id: 'x', lead_id: 'a', quem_indicou: 'JOÃO', indicador_lead_id: null },
+    { id: '2', unidade_id: 'x', lead_id: 'b', quem_indicou: 'MARIA', indicador_lead_id: 'c' },
+  ], { a: 'ANA', b: 'BIA', c: 'MARIA SILVA' })
+  if (out[0].status_conciliacao !== 'pendente_conciliacao' || out[0].indicador_lead_id !== null) throw new Error('legado deve ficar pendente')
+  if (out[1].status_conciliacao !== 'vinculada' || out[1].indicador_nome !== 'MARIA SILVA') throw new Error('vínculo')
+})
+
+Deno.test('indicacoes: sem token = 401', async () => {
+  const { handle: h } = await import('./index.ts')
+  const res = await h(new Request('http://x', { method: 'POST', body: JSON.stringify({ tipo: 'indicacoes' }) }), { secret: 's' })
+  if (res.status !== 401) throw new Error(String(res.status))
+  await res.body?.cancel()
+})

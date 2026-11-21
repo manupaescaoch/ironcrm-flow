@@ -19,7 +19,8 @@ const NOME_UNIDADE: Record<string, string> = Object.fromEntries(Object.entries(U
 
 const PAGE = 1000
 const MAX_DIAS = 366
-const TIPOS = ['cancelamento', 'nps', 'todos'] as const
+// 'indicacoes' é opt-in explícito: não entra em 'todos', preservando o payload legado.
+const TIPOS = ['cancelamento', 'nps', 'todos', 'indicacoes'] as const
 type Tipo = typeof TIPOS[number]
 
 const COLS_CANCELAMENTO = [
@@ -44,6 +45,7 @@ export function validarPedido(body: any): { ok: true; pedido: Pedido } | { ok: f
   if (!TIPOS.includes(tipo)) return { ok: false, erro: 'tipo inválido (cancelamento, nps ou todos)' }
   const modo = body?.modo ?? 'registros'
   if (modo !== 'registros' && modo !== 'painel') return { ok: false, erro: 'modo inválido (registros ou painel)' }
+  if (tipo === 'indicacoes' && modo !== 'registros') return { ok: false, erro: 'indicacoes aceita apenas modo registros' }
   const unidade = String(body?.unidade ?? 'todas')
   if (unidade !== 'todas' && !UNIDADES[unidade]) return { ok: false, erro: 'unidade inválida (madalena, boa_viagem, setubal ou todas)' }
   const re = /^\d{4}-\d{2}-\d{2}$/
@@ -74,6 +76,25 @@ async function fetchAll(build: () => any): Promise<any[]> {
   return out
 }
 
+// Dados mínimos da origem comercial; status derivado, sem vínculo por nome.
+export function montarIndicacoes(rows: any[], nomes: Record<string, string>) {
+  return rows.map((r) => ({
+    interacao_id: r.id,
+    unidade_id: r.unidade_id,
+    unidade: NOME_UNIDADE[r.unidade_id] ?? null,
+    lead_indicado_id: r.lead_id,
+    lead_indicado_nome: nomes[r.lead_id] ?? null,
+    fechou_matricula: !!r.fechou_matricula,
+    data_interacao: r.data_interacao,
+    data_matricula: r.data_fechamento ?? null,
+    indicador_lead_id: r.indicador_lead_id ?? null,
+    indicador_nome: r.indicador_lead_id ? (nomes[r.indicador_lead_id] ?? null) : null,
+    quem_indicou_texto: r.quem_indicou,
+    status_conciliacao: r.indicador_lead_id ? 'vinculada' : 'pendente_conciliacao',
+    vinculada_em: r.indicacao_vinculada_em ?? null,
+  }))
+}
+
 const comUnidade = (r: any) => ({ ...r, unidade: NOME_UNIDADE[r.unidade_id] ?? null })
 
 export async function handle(req: Request, deps: { secret?: string; client?: () => any } = {}): Promise<Response> {
@@ -94,6 +115,29 @@ export async function handle(req: Request, deps: { secret?: string; client?: () 
       supabase.from(tabela).select(cols).in('unidade_id', unidades)
         .gte('created_at', startTs).lte('created_at', endTs)
         .order('created_at', { ascending: true }).order('id', { ascending: true }))
+
+    if (tipo === 'indicacoes') {
+      const rows = (await fetchAll(() =>
+        supabase.from('interacoes')
+          .select('id, unidade_id, lead_id, fechou_matricula, data_interacao, data_fechamento, quem_indicou, indicador_lead_id, indicacao_vinculada_em')
+          .in('unidade_id', unidades).not('quem_indicou', 'is', null).neq('quem_indicou', '')
+          .gte('data_interacao', inicio).lte('data_interacao', `${fim}T23:59:59`)
+          .order('data_interacao', { ascending: true }).order('id', { ascending: true })))
+      const ids = Array.from(new Set(rows.flatMap((r: any) => [r.lead_id, r.indicador_lead_id]).filter(Boolean)))
+      const nomes: Record<string, string> = {}
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data, error } = await supabase.from('leads').select('id, nome').in('id', ids.slice(i, i + 200))
+        if (error) throw error
+        for (const l of data || []) nomes[l.id] = l.nome
+      }
+      const indicacoes = montarIndicacoes(rows, nomes)
+      return json({
+        modo, tipo, unidade, periodo_inicio: inicio, periodo_fim: fim, fuso: 'America/Recife',
+        indicacoes, total_indicacoes: indicacoes.length,
+        pendentes_conciliacao: indicacoes.filter((i) => i.status_conciliacao === 'pendente_conciliacao').length,
+        atualizado_em: new Date().toISOString(),
+      })
+    }
 
     const [cancelamentos, nps] = await Promise.all([
       tipo === 'nps' ? null : ler('cancelamento_solicitacoes', COLS_CANCELAMENTO),
