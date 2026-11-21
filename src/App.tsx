@@ -12,6 +12,8 @@ import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNeg
 import { VisualTesteProvider } from '@/contexts/VisualTesteContext';
 import DesignSystemTeste from './pages/DesignSystemTeste';
 import GestaoOperacionalTeste from './pages/GestaoOperacionalTeste';
+import { lazy, Suspense } from 'react';
+const GestaoOperacionalLaboratorio = lazy(() => import('./pages/GestaoOperacionalLaboratorio'));
 import { escopoGestaoTeste } from '@/lib/gestaoOperacionalTeste';
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
@@ -124,11 +126,11 @@ function ProtectedRoute({ children, permissionPath }: { children: React.ReactNod
   return <>{children}</>;
 }
 
-function GestaoOperacionalTesteRoute() {
+function GestaoOperacionalTesteRoute({ laboratorio = false }: { laboratorio?: boolean }) {
   const { paginasPermitidas, userRole } = useAuth();
   const scope = escopoGestaoTeste(paginasPermitidas, userRole);
   if (!import.meta.env.DEV) return <NotFound />;
-  return <ProtectedRoute permissionPath={scope.tarefas ? '/tarefas' : '/operacional'}><GestaoOperacionalTeste /></ProtectedRoute>;
+  return <ProtectedRoute permissionPath={scope.tarefas ? '/tarefas' : '/operacional'}>{laboratorio ? <Suspense fallback={<p role="status">Abrindo laboratório…</p>}><GestaoOperacionalLaboratorio /></Suspense> : <GestaoOperacionalTeste />}</ProtectedRoute>;
 }
 
 
@@ -290,6 +292,7 @@ const AppRoutes = () => (
   <Routes>
     <Route path="/design-system-teste" element={<DesignSystemTeste />} />
     <Route path="/design-system-teste/gestao-operacional" element={<GestaoOperacionalTesteRoute />} />
+    <Route path="/design-system-teste/gestao-operacional/homologacao" element={<GestaoOperacionalTesteRoute laboratorio />} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
     <Route path="/anamnese" element={<AnamnesePublicaUniversal />} />
 

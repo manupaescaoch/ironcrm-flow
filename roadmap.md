@@ -1,5 +1,13 @@
 # Roadmap
 
+## Gestão Operacional — Fase 2 — 21/11/2026
+- [x] Preparar laboratório PostgreSQL local descartável, com dados fictícios e sem adaptador de gravação de produção; consulta e páginas originais preservadas.
+- [x] Validar ciclo local completo, checklist independente, evidência textual, histórico e recorrência manual idempotente; sem chamadas de notificação/automação.
+- [x] Auditar cinco unidades/paridade; desktop/tablet/celular, Axe dos estados amostrados sem apontamentos, 87 testes e build OK; zero erros JS/chamadas proibidas na rodada final.
+- [x] Entregar docs/gestao-operacional/fase2-homologacao-funcional.md; consulta aprovada continua funcional, sem publicar.
+- [ ] Homologar perfis operacionais reais e comandos hospedados: bloqueado por sessões legítimas indisponíveis e ambiente hospedado independente com esquema/políticas/storage/agendas verificados ainda ausente; laboratório não comprova RLS real.
+- [ ] Homologar paridade integral: depende de contrato aprovado de conclusão/recorrência e evidências por ocorrência, além de mapeamentos oficiais de Aflitos/Santa Cruz; grupos ausentes descritos no relatório.
+
 ## CRM 2.0 — conclusão das pendências — 21/11/2026
 - [x] Auditar relatório e capturar 26 páginas: contraste sem apontamentos; nomes acessíveis, campos de data e rolagem com teclado ainda pendentes.
 - [ ] Corrigir semântica dos controles, foco e logomarca oficial, preservando modo original e isolamento visual.
