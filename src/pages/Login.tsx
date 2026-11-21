@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { assetUrl } from '@/lib/assetUrl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
-import evoLogo from '@/assets/evo-logo.png.asset.json';
+import evoLogo from '@/assets/evo-crm-logo-novo.png.asset.json';
 
 
 
@@ -75,8 +76,8 @@ export default function Login() {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto w-20 h-20 rounded-xl overflow-hidden mb-4 shadow-md">
-            <img src={evoLogo.url} alt="EVO Club CRM" className="w-full h-full object-cover" />
+          <div className="mx-auto w-44 h-16 rounded-xl overflow-hidden mb-4 shadow-md bg-[#0A0F1E] flex items-center justify-center px-3">
+            <img src={assetUrl(evoLogo.url)} alt="EVO Club CRM" className="w-full h-full object-contain" />
           </div>
           <CardTitle className="text-2xl font-bold">EVO CLUB CRM</CardTitle>
           <CardDescription>Sistema de CRM para gestão de leads</CardDescription>

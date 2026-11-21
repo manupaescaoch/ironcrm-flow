@@ -11,7 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { cacheRetratos } from '@/lib/cacheConsultas';
 import { chamarSegurancaTermo, ErroSegurancaTermo, registrarEventoSeguranca, sairDesteAparelho, type StatusTermo } from '@/lib/segurancaTermo';
 import { useToast } from '@/hooks/use-toast';
-import logo from '@/assets/evo-logo.png.asset.json';
+import logo from '@/assets/evo-crm-logo-novo.png.asset.json';
+import { assetUrl } from '@/lib/assetUrl';
 
 export const CHAVE_STATUS_TERMO = 'termo-propriedade-status';
 
@@ -152,7 +153,9 @@ export function TermoPropriedadeGate() {
       >
         <div className="relative border-b border-border bg-gradient-to-br from-primary/15 via-primary/5 to-transparent px-5 pb-5 pt-6 sm:px-8">
           <div className="flex items-center gap-3">
-            <img src={logo.url} alt="EVO CLUB" className="h-10 w-10 rounded-lg shadow-sm" />
+            <div className="h-10 w-28 rounded-lg shadow-sm bg-[#0A0F1E] flex items-center justify-center px-1.5 shrink-0">
+              <img src={assetUrl(logo.url)} alt="EVO Club CRM" className="h-full w-full object-contain" />
+            </div>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">EVO CLUB CRM</p>
               <AlertDialogTitle className="mt-0.5 text-base font-bold leading-snug text-foreground sm:text-lg">

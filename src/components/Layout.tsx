@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { assetUrl } from '@/lib/assetUrl';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -44,8 +45,8 @@ import { paginaPermitida } from '@/lib/paginasPermitidas';
 import { exigeAdminGeral } from '@/lib/paginasAdminGeral';
 import { useAdminGeral } from '@/hooks/useAdminGeral';
 
-import logo from '@/assets/evo-logo.png.asset.json';
-import logoRestaurado from '@/assets/evo-logo-original-restaurado.png.asset.json';
+import logo from '@/assets/evo-crm-logo-novo.png.asset.json';
+import logoRestaurado from '@/assets/evo-crm-logo-novo.png.asset.json';
 import { useVisualTeste } from '@/contexts/VisualTesteContext';
 import {
   Tooltip,
@@ -99,9 +100,7 @@ const gerencialItems = [
 export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ children }, ref) {
   const { visual } = useVisualTeste();
   const logoAtual = visual === 'crm2' ? logoRestaurado : logo;
-  // The local preview server cannot resolve hosted asset paths; use the existing app asset host only in DEV.
-  const logoSrc = visual === 'crm2' && import.meta.env.DEV
-    ? new URL(logoAtual.url, 'https://ironcrm-flow.lovable.app').href : logoAtual.url;
+  const logoSrc = assetUrl(logoAtual.url);
   const { signOut, user, userRole, paginasPermitidas } = useAuth();
   const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading, erro: unidadeErro, tentarNovamente: tentarUnidadesNovamente } = useUnidade();
   const location = useLocation();
@@ -270,14 +269,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       <div className="px-4 py-4 border-b border-sidebar-border/60">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src={logoSrc} alt="EVO CLUB" className="w-9 h-9 rounded-lg" />
-            <div className="leading-tight">
-              <h1 className="font-bold text-[13px] tracking-tight whitespace-nowrap">
-                <span className="text-[#2563EB]">EVO</span>{' '}
-                <span className="text-sidebar-foreground">CLUB</span>
-              </h1>
-              <p className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">CRM</p>
-            </div>
+            <img src={logoSrc} alt="EVO CLUB CRM" className="h-9 w-auto max-w-[140px] object-contain" />
           </div>
           <NotificationBell className="text-sidebar-foreground hover:bg-sidebar-accent/50" />
         </div>
@@ -433,11 +425,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-2">
-            <img src={logoSrc} alt="EVO CLUB" className="w-8 h-8 rounded-lg" />
-            <span className="font-bold">
-              <span className="text-[#2563EB]">EVO</span>{' '}
-              <span className="text-sidebar-foreground">CLUB</span>
-            </span>
+            <img src={logoSrc} alt="EVO CLUB CRM" className="h-8 w-auto max-w-[120px] object-contain" />
           </div>
           <div className="ml-auto flex items-center gap-2">
             {unidadeAtual && (
