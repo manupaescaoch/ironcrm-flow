@@ -263,10 +263,10 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
   // o menu inteiro e relia os avisos sempre que a página mudava qualquer filtro.
   const SidebarContent = () => (
     <>
-      <div className="px-4 py-4 border-b border-sidebar-border/60">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src={logoSrc} alt="EVO CLUB CRM" className="h-9 w-auto max-w-[140px] object-contain" />
+      <div className="px-3 py-3 border-b border-sidebar-border/60">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <img src={logoSrc} alt="EVO CLUB CRM" className="h-10 w-full max-w-[200px] object-cover" />
           </div>
           <NotificationBell className="text-sidebar-foreground hover:bg-sidebar-accent/50" />
         </div>
