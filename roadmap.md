@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Gestão Operacional — Fase 2 — 21/11/2026
+- [x] Correção de compatibilidade: arquivos do engine em public/wasm, carregados por URL somente após montagem no navegador; sem importação de binários WASM no código-fonte.
 - [x] Preparar laboratório PostgreSQL local descartável, com dados fictícios e sem adaptador de gravação de produção; consulta e páginas originais preservadas.
 - [x] Validar ciclo local completo, checklist independente, evidência textual, histórico e recorrência manual idempotente; sem chamadas de notificação/automação.
 - [x] Auditar cinco unidades/paridade; desktop/tablet/celular, Axe dos estados amostrados sem apontamentos, 87 testes e build OK; zero erros JS/chamadas proibidas na rodada final.
