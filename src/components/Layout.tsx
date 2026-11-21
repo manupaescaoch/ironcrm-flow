@@ -160,6 +160,8 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       <Link
         key={item.href}
         to={item.href}
+        data-crm-nav="true"
+        aria-current={isActive ? 'page' : undefined}
         onClick={() => isMobile && setSidebarOpen(false)}
         className={cn(
           'flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] transition-colors',
@@ -406,10 +408,10 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
   );
 
   return (
-    <div ref={ref} className="min-h-screen bg-background flex">
+    <div ref={ref} data-crm-layout className="min-h-screen bg-background flex">
       {/* Mobile Header */}
       {isMobile && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-sidebar border-b border-sidebar-border px-4 py-3 flex items-center gap-3">
+        <div data-crm-mobile-header className="fixed top-0 left-0 right-0 z-50 bg-sidebar border-b border-sidebar-border px-4 py-3 flex items-center gap-3">
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Abrir menu" className="text-sidebar-foreground">
@@ -448,7 +450,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       )}
 
       {/* Main content */}
-      <main className={cn("flex-1 overflow-auto", isMobile && "pt-16")}>
+      <main data-crm-content className={cn("flex-1 overflow-auto", isMobile && "pt-16")}>
         {children}
       </main>
 

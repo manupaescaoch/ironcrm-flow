@@ -219,6 +219,7 @@ export const KPICard = memo(function KPICard({
 
     return (
       <Card
+        data-crm-kpi="dashboard"
         className={cn(
           'border shadow-sm rounded-2xl',
           isClickable && `cursor-pointer transition-all hover:shadow-md ${hoverClass}`,

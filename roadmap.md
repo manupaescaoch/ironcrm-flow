@@ -1,5 +1,11 @@
 # Roadmap
 
+## Visual CRM 2.0 — 21/11/2026
+- [x] Tema isolado por sessão, entrada /design-system-teste, ?visual=crm2 e retorno ao original; componentes reaproveitados sem alterações de dados/regras.
+- [x] Tokens, fonte local, densidade e hierarquia globais; preservados dashboards descontinuados e funções existentes.
+- [x] 26 caminhos × 390px/768px/desktop sem overflow; sessão admin real, navegação/menu/janela/retorno, zero escritas/erros; 179 testes ativos aprovados, compilação OK; relatório docs/crm2-validacao.md; sem publicar.
+- [ ] Aprovação visual final: depende de revisão do usuário e homologação de subpáginas/estados não exercitados; logo preexistente falha também no original. Não incorporar como padrão nem publicar sem aprovação.
+
 ## Clube de Indicações — 21/11/2026
 - [x] Pedido 15:40: chave/escopo salvos pelo formulário seguro, configuração validada; implantada apenas evo-os-formularios; 46 testes locais e 11 verificações hospedadas, zero exportados nas três unidades e 150 pendentes intactos. Contrato em docs/clube-indicacoes/conexao-os.md; sem publicar frontend.
 - [ ] Conectar consumidor OS: copiar a chave pelo canal seguro para o servidor OS, configurar o endereço existente de evo-os-formularios e homologar consumo no OS; sem credencial de Marketing real disponível no CRM para teste cruzado hospedado.

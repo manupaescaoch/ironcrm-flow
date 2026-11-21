@@ -9,6 +9,8 @@ import { UnidadeProvider } from "@/contexts/UnidadeContext";
 import { LimparCacheAoTrocarUsuario } from "@/components/cache/LimparCacheAoTrocarUsuario";
 import { TermoPropriedadeGate } from "@/components/seguranca/TermoPropriedadeGate";
 import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNegado";
+import { VisualTesteProvider } from '@/contexts/VisualTesteContext';
+import DesignSystemTeste from './pages/DesignSystemTeste';
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
 
@@ -277,6 +279,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 
 const AppRoutes = () => (
   <Routes>
+    <Route path="/design-system-teste" element={<DesignSystemTeste />} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
     <Route path="/anamnese" element={<AnamnesePublicaUniversal />} />
 
@@ -520,6 +523,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <VisualTesteProvider>
         <AuthProvider>
           <LimparCacheAoTrocarUsuario />
           <UnidadeProvider>
@@ -527,6 +531,7 @@ const App = () => (
             <AppRoutes />
           </UnidadeProvider>
         </AuthProvider>
+        </VisualTesteProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

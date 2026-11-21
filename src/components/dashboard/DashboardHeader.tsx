@@ -22,7 +22,7 @@ export const DashboardHeader = memo(function DashboardHeader({
   onPeriodTypeChange,
 }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div data-crm-dashboard-header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
       <div className="flex items-center gap-3">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         {unidadeNome && (
