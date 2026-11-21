@@ -48,13 +48,32 @@ function useRawOperacional(start: string, end: string, escopoTeste?: EscopoRelat
     queryFn: async () => {
       const fromTs = `${prevStart}T00:00:00-03:00`;
       const toTs = `${end}T23:59:59.999999-03:00`;
-      const porUnidade = <T extends { in: (column: string, values: string[]) => T }>(query: T): T => escopoTeste ? query.in('unidade', escopoTeste.unidades) : query;
       const [h, c, t, a, p] = await Promise.all([
-        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_horario_respostas').select('*', { count: 'exact' })).gte('data', prevStart).lte('data', end).order('id').range(from, to)),
-        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_coordenador_respostas').select('*', { count: 'exact' })).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
-        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_turno_respostas').select('*', { count: 'exact' })).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
-        fetchAllRows((from, to) => porUnidade(supabase.from('v_operacional_atendimentos').select('*', { count: 'exact' })).gte('data', prevStart).lte('data', end).order('formulario_id').order('origem').order('treinador').order('responsavel').range(from, to)),
-        fetchAllRows((from, to) => porUnidade(supabase.from('operacional_pendencias').select('*', { count: 'exact' })).order('id').range(from, to)),
+        fetchAllRows((from, to) => {
+          let q = supabase.from('encerramento_horario_respostas').select('*', { count: 'exact' });
+          if (escopoTeste) q = q.in('unidade', escopoTeste.unidades);
+          return q.gte('data', prevStart).lte('data', end).order('id').range(from, to);
+        }),
+        fetchAllRows((from, to) => {
+          let q = supabase.from('encerramento_coordenador_respostas').select('*', { count: 'exact' });
+          if (escopoTeste) q = q.in('unidade', escopoTeste.unidades);
+          return q.gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to);
+        }),
+        fetchAllRows((from, to) => {
+          let q = supabase.from('encerramento_turno_respostas').select('*', { count: 'exact' });
+          if (escopoTeste) q = q.in('unidade', escopoTeste.unidades);
+          return q.gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to);
+        }),
+        fetchAllRows((from, to) => {
+          let q = supabase.from('v_operacional_atendimentos').select('*', { count: 'exact' });
+          if (escopoTeste) q = q.in('unidade', escopoTeste.unidades);
+          return q.gte('data', prevStart).lte('data', end).order('formulario_id').order('origem').order('treinador').order('responsavel').range(from, to);
+        }),
+        fetchAllRows((from, to) => {
+          let q = supabase.from('operacional_pendencias').select('*', { count: 'exact' });
+          if (escopoTeste) q = q.in('unidade', escopoTeste.unidades);
+          return q.order('id').range(from, to);
+        }),
       ]);
       const err = h.error || c.error || t.error || a.error || p.error;
       if (err) throw err;

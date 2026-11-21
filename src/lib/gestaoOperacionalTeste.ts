@@ -90,12 +90,13 @@ export function consolidarOperacional(input: {
         titulo: a.titulo, setor: a.setor || null, responsavel: a.cronograma_funcionarios?.nome || null,
         colaborador_id: a.responsavel_id, dia, horario: a.prazo || a.horario,
         status: statusComPrazo(e?.status || 'pendente', dia, a.prazo || a.horario, now),
-        prioridade: a.prioridade || 'normal', turno: a.turno || null, programacaoVerificada: true,
+        prioridade: a.prioridade || 'normal', turno: a.turno || null,
+        programacaoVerificada: dia >= getTodayInBrasilia(now) || !!e,
         descricao: a.descricao || a.instrucao || a.mensagem });
     }
     for (const r of input.rotinas.filter(r => permitidas.has(r.unidade_id) && r.ativo && !r.arquivada && rotinaAplicaNoDia(r.frequencia, dayKeys[date.getDay()]))) {
       const rows = globalRotina.get(`${r.id}:${dia}`) || [];
-      const verificada = (!r.frequencia || r.frequencia === 'diaria' || r.frequencia.startsWith('semanal:')) && rows.length <= 1;
+      const verificada = (!r.frequencia || r.frequencia === 'diaria' || r.frequencia.startsWith('semanal:')) && rows.length <= 1 && (dia >= getTodayInBrasilia(now) || rows.length === 1);
       itens.push({ chave: `rotina:${r.id}:${dia}`, origem: 'rotina', id: r.id, unidade_id: r.unidade_id,
         titulo: r.nome, setor: r.setor, responsavel: r.responsavel_principal, colaborador_id: null,
         dia, horario: r.horario_esperado, prioridade: prioridadeRotina(r.prioridade), turno: null,
@@ -104,10 +105,10 @@ export function consolidarOperacional(input: {
     }
   }
   const refs = new Set(itens.map(i => `${({ tarefa: 'tasks', atividade: 'cronograma_atividades', rotina: 'rotinas', pendencia: 'operacional_pendencias' })[i.origem]}:${i.id}`));
-  const alertas = input.pendencias.filter(p => p.unidade_id && permitidas.has(p.unidade_id) && p.status !== 'resolvida').map(p => ({
+  const alertas = input.pendencias.filter(p => p.unidade_id && permitidas.has(p.unidade_id) && !['resolvido', 'resolvida'].includes(p.status)).map(p => ({
     chave: `pendencia:${p.source_tabela}:${p.source_id}:${p.categoria}`, origem: 'pendencia' as const,
     id: p.id, unidade_id: p.unidade_id || '', titulo: p.descricao, setor: null, responsavel: null,
-    colaborador_id: null, dia: p.prazo || p.data, horario: null, status: p.status,
+    colaborador_id: null, dia: p.prazo || p.data, horario: null, status: p.status === 'vencido' ? 'atrasada' : p.status,
     prioridade: 'normal', turno: null, programacaoVerificada: true, source_tabela: p.source_tabela, source_id: p.source_id,
   }));
   for (const a of alertas) if (!refs.has(`${a.source_tabela}:${a.source_id}`)) itens.push(a);

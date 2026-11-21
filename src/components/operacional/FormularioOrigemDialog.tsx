@@ -44,7 +44,7 @@ export function FormularioOrigemDialog({
     enabled: !!origem && origem.tabela !== 'formulario_previsto',
     queryFn: async () => {
       if (!origem) return null;
-      if (escopoTeste && (!escopoTeste.userId || !escopoTeste.unidades.length || !Object.hasOwn(TABELA_LABEL, origem.tabela))) throw new Error('Origem fora do escopo de consulta.');
+      if (escopoTeste && (!escopoTeste.userId || !escopoTeste.unidades.length || !Object.prototype.hasOwnProperty.call(TABELA_LABEL, origem.tabela))) throw new Error('Origem fora do escopo de consulta.');
       const query = (supabase as any)
         .from(origem.tabela)
         .select('*')

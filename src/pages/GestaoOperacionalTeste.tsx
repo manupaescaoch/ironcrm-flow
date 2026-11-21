@@ -15,7 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useGestaoOperacionalTeste } from '@/hooks/useGestaoOperacionalTeste';
 import { consolidarOperacional, escopoGestaoTeste, itemDeTarefa, periodoValido, resumirItens, type ItemOperacional } from '@/lib/gestaoOperacionalTeste';
-import { getTodayInBrasilia, parseDateOnly, formatDateLocal, formatTimestampInBrasilia } from '@/lib/brasilia';
+import { getTodayInBrasilia, parseDateOnly, formatDateLocal, formatDateOnly, formatTimestampInBrasilia } from '@/lib/brasilia';
 import { startOfWeek, endOfWeek } from 'date-fns';
 import { TarefasKanban } from '@/components/tarefas/TarefasKanban';
 import { TarefasLista } from '@/components/tarefas/TarefasLista';
@@ -123,7 +123,7 @@ export default function GestaoOperacionalTeste() {
     {!valid && <p role="alert" className="text-sm text-destructive">Período inválido. Selecione até 93 dias, com início anterior ou igual ao fim.</p>}
     {data.errors.length > 0 && alerta}
     {unidadeLoading || data.isLoading ? <div role="status" aria-label="Carregando Gestão Operacional" className="space-y-3"><Skeleton className="h-24" /><Skeleton className="h-96" /></div> : !unidadeAlvo ? <p className="py-12 text-center text-muted-foreground">Nenhuma unidade selecionada.</p> : <Tabs value={aba} onValueChange={setAba} className="min-w-0 space-y-5">
-      <div className="max-w-full overflow-x-auto"><TabsList className="h-10 w-max min-w-full justify-start gap-1 bg-transparent p-0">
+      <div className="max-w-full"><TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
         <TabsTrigger value="hoje" className="gap-1.5"><CalendarDays className="h-4 w-4" />Hoje</TabsTrigger>
         {scope.tarefas && <TabsTrigger value="tarefas" className="gap-1.5"><ClipboardList className="h-4 w-4" />Tarefas</TabsTrigger>}
         {scope.operacional && <><TabsTrigger value="cronograma" className="gap-1.5"><Calendar className="h-4 w-4" />Cronograma</TabsTrigger><TabsTrigger value="rotinas" className="gap-1.5"><Repeat className="h-4 w-4" />Rotinas</TabsTrigger><TabsTrigger value="relatorios" className="gap-1.5"><BarChart3 className="h-4 w-4" />Relatórios</TabsTrigger></>}
@@ -149,14 +149,20 @@ export default function GestaoOperacionalTeste() {
       {scope.operacional && <>
         <TabsContent value="cronograma" className="min-w-0">{operacaoFalhou || !valid ? vazioFonte : <CronogramaSemanaConsulta itens={filtrados} inicio={inicio} fim={fim} onSelect={setSelecionado} />}</TabsContent>
         <TabsContent value="rotinas" className="min-w-0 space-y-4"><h2 className="text-base font-semibold">Rotinas e checklists</h2>{fonteFalhou(['Rotinas']) ? vazioFonte : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.rotinas.filter(r => r.ativo && !r.arquivada).map(r => {
-          const i = consolidado.itens.find(i => i.origem === 'rotina' && i.id === r.id && i.dia === hoje) || consolidado.itens.find(i => i.origem === 'rotina' && i.id === r.id);
-          if (!i || !match(i)) return null;
+          const i: ItemOperacional = consolidado.itens.find(i => i.origem === 'rotina' && i.id === r.id && i.dia === hoje) || consolidado.itens.find(i => i.origem === 'rotina' && i.id === r.id) || {
+            chave: `rotina:${r.id}:modelo`, id: r.id, origem: 'rotina', unidade_id: r.unidade_id, titulo: r.nome,
+            setor: r.setor, responsavel: r.responsavel_principal, colaborador_id: null, dia: null,
+            horario: r.horario_esperado, status: 'fora_do_periodo', prioridade: r.prioridade, turno: null,
+            programacaoVerificada: false, descricao: r.descricao,
+          };
+          if (!match(i)) return null;
           const checklist = data.checklist.filter(c => c.rotina_id === r.id);
-          return <Button key={r.id} variant="outline" className="h-auto min-h-[150px] w-full justify-start whitespace-normal p-4 text-left" onClick={() => setSelecionado(i)}><span className="flex min-w-0 flex-1 flex-col gap-3"><span className="flex items-center justify-between gap-2"><Repeat className="h-4 w-4 text-primary" /><Eye className="h-4 w-4 text-muted-foreground" /></span><span className="break-words font-semibold">{r.nome}</span><span className="break-words text-xs text-muted-foreground">{r.responsavel_principal || 'Sem responsável'} · {r.setor || 'Sem setor'}</span><span className="flex flex-wrap items-center gap-2"><Badge variant="secondary">{r.frequencia}</Badge><StatusConsulta status={i.status} /><span className="text-xs text-muted-foreground">{checklist.length} itens</span></span></span></Button>;
+          return <Button key={r.id} variant="outline" className="h-auto min-h-[150px] w-full justify-start whitespace-normal p-4 text-left" onClick={() => setSelecionado(i)}><span className="flex min-w-0 flex-1 flex-col gap-3"><span className="flex items-center justify-between gap-2"><Repeat className="h-4 w-4 text-primary" /><Eye className="h-4 w-4 text-muted-foreground" /></span><span className="break-words font-semibold">{r.nome}</span><span className="break-words text-xs text-muted-foreground">{r.responsavel_principal || 'Sem responsável'} · {r.setor || 'Sem setor'}</span><span className="text-xs text-muted-foreground">{i.dia ? formatDateOnly(i.dia) : 'Sem ocorrência no período'}</span><span className="flex flex-wrap items-center gap-2"><Badge variant="secondary">{r.frequencia}</Badge><StatusConsulta status={i.status} /><span className="text-xs text-muted-foreground">{data.errors.includes('Checklist de rotinas') ? 'Checklist indisponível' : `${checklist.length} itens`}</span></span></span></Button>;
         })}{!data.rotinas.some(r => r.ativo && !r.arquivada) && <p className="py-10 text-sm text-muted-foreground">Nenhuma rotina ativa nesta unidade.</p>}</div>}</TabsContent>
         <TabsContent value="relatorios" className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">Indicadores do período</h2>{scope.relatorios && <Button asChild variant="outline" size="sm"><Link to="/operacional">Formulários e indicadores originais <ArrowUpRight className="h-4 w-4" /></Link></Button>}</div>
           <Indicadores itens={relatorio} parcial={data.errors.length > 0 || !valid} />
+          <p className="text-xs text-muted-foreground">Programação atual no período; ocorrências passadas sem execução registrada ficam a verificar, fora dos totais confirmados.</p>
           {!data.errors.length && valid && <><ResumoAgrupado title="Por unidade" itens={relatorio} chave={i => i.unidade_id} nome={k => nomes.get(k) || '—'} /><ResumoAgrupado title="Por setor" itens={relatorio} chave={i => i.setor || 'Sem setor'} nome={k => k} /><ResumoAgrupado title="Por colaborador vinculado" itens={relatorio.filter(i => i.colaborador_id)} chave={i => i.colaborador_id || ''} nome={k => data.funcionarios.find(f => f.id === k)?.nome || 'Vínculo cadastrado'} /><p className="text-xs text-muted-foreground">{relatorio.filter(i => !i.colaborador_id).length} registros sem identidade individual vinculada · {filtrados.filter(i => !i.dia).length} tarefas sem prazo fora dos indicadores do período.</p></>}
           {scope.relatorios && user && valid && valoresUnidadesOperacionais(data.unidadeIds).length > 0 && <section className="min-w-0 space-y-4 border-t border-border pt-5"><h3 className="text-base font-semibold">Formulários · indicadores de origem</h3><OperacionalDashboard key={`${user.id}:${data.unidadeIds.join(',')}`} escopoTeste={{ userId: user.id, unidades: valoresUnidadesOperacionais(data.unidadeIds) }} periodoTeste={{ start: inicio, end: fim }} /></section>}
         </TabsContent>

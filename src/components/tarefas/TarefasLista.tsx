@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { Task, PRIORIDADES, STATUS_CONFIG } from '@/hooks/useTarefasData';
 import { useAuth } from '@/contexts/AuthContext';
 import { isPast, isToday } from 'date-fns';
+import { parseDateOnly } from '@/lib/brasilia';
 
 interface TarefasListaProps {
   tasks: Task[];
@@ -128,7 +129,7 @@ export function TarefasLista({
 
   const isOverdue = (task: Task) => {
     if (!task.prazo || task.status === 'concluida') return false;
-    const prazoDate = new Date(task.prazo);
+    const prazoDate = (readOnly ? parseDateOnly(task.prazo) : null) || new Date(task.prazo);
     return isPast(prazoDate) && !isToday(prazoDate);
   };
 
@@ -281,7 +282,7 @@ export function TarefasLista({
                     <TableCell>
                       <span className={cn(taskIsOverdue && 'text-red-500 font-medium')}>
                         {task.prazo
-                          ? format(new Date(task.prazo), 'dd/MM/yyyy', {
+                          ? format((readOnly ? parseDateOnly(task.prazo) : null) || new Date(task.prazo), 'dd/MM/yyyy', {
                               locale: ptBR,
                             })
                           : '-'}

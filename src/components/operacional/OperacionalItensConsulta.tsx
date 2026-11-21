@@ -6,7 +6,7 @@ import { formatDateOnly } from '@/lib/brasilia';
 import type { ItemOperacional } from '@/lib/gestaoOperacionalTeste';
 
 export const ORIGEM_LABEL = { tarefa: 'Tarefa', atividade: 'Atividade', rotina: 'Rotina', pendencia: 'Pendência' };
-const STATUS_LABEL: Record<string, string> = { a_fazer: 'A fazer', pendente: 'Pendente', em_andamento: 'Em andamento', aguardando: 'Aguardando', concluida: 'Concluída', atrasada: 'Atrasada', cancelada: 'Cancelada', a_verificar: 'A verificar', aberta: 'Aberta', resolvida: 'Resolvida' };
+const STATUS_LABEL: Record<string, string> = { a_fazer: 'A fazer', pendente: 'Pendente', em_andamento: 'Em andamento', aguardando: 'Aguardando', concluida: 'Concluída', atrasada: 'Atrasada', cancelada: 'Cancelada', a_verificar: 'A verificar', aberta: 'Aberta', resolvida: 'Resolvida', fora_do_periodo: 'Fora do período' };
 export function StatusConsulta({ status }: { status: string }) {
   return <Badge variant={status === 'atrasada' ? 'destructive' : 'outline'} className="whitespace-nowrap">{STATUS_LABEL[status] || status}</Badge>;
 }

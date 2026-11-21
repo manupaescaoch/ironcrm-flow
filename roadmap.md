@@ -3,7 +3,8 @@
 ## Gestão Operacional unificada — 21/11/2026
 - [x] Auditar /tarefas e /operacional: componentes, fontes, relações, permissões instaladas, automações e consumidores; diagnóstico e plano preparados antes da implementação, sem mutações ou disparos.
 - [x] Plano aprovado; preparada rota de teste de consulta em CRM 2.0 com Hoje, Tarefas, Cronograma, Rotinas e Relatórios, preservando páginas originais e bloqueando mutações.
-- [ ] Homologar escopos, paridade sem duplicidade, navegação e estados em desktop/tablet/celular; sem publicação, migração, remoção de rotas ou mutações reais.
+- [x] Validar consulta: 46 testes, sessão admin real, cinco abas desktop/tablet/celular, três unidades, detalhes, relatórios e falha 503 recuperável; zero escritas/erros JS, build OK; relatório docs/gestao-operacional/validacao-versao-isolada.md.
+- [ ] Homologação de perfis limitados e comandos: depende de sessões reais autorizadas e banco de teste comprovadamente isolado para gravações; versão entregue somente consulta, sem publicar ou substituir rotas.
 
 ## Visual CRM 2.0 — 21/11/2026
 - [x] Revisão final 18:53: 26 páginas × dois visuais × três tamanhos; corrigidos cabeçalhos móveis, funil e contraste; 179 testes aprovados, zero escritas/erros nas rodadas concluídas; relatório docs/crm2-revisao-final.md; sem publicar.

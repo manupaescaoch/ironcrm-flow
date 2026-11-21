@@ -27,6 +27,11 @@ describe('Gestão Operacional isolada: identidade e cobertura', () => {
     expect(out.itens).toHaveLength(3);
     expect(out.alertas).toHaveLength(1);
   });
+  test('pendência resolvida na origem não permanece aberta no consolidado', () => {
+    const out = consolidarOperacional({ ...entrada(), pendencias: [{ id: 'p1', unidade_id: 'a', descricao: 'PENDÊNCIA RESOLVIDA', categoria: 'prazo', status: 'resolvido', prazo: null, data: '2026-11-21', source_tabela: 'formulario', source_id: 'f1' }] });
+    expect(out.alertas).toHaveLength(0);
+    expect(out.itens).toHaveLength(3);
+  });
   test('homônimos de tarefa e rotina não viram identidade de funcionário', () => {
     const out = consolidarOperacional(entrada());
     expect(out.itens.filter(i => i.responsavel === 'RESPONSÁVEL TEXTUAL').every(i => i.colaborador_id === null)).toBe(true);
@@ -40,6 +45,11 @@ describe('Gestão Operacional isolada: identidade e cobertura', () => {
     const e = { id: 'e1', rotina_id: 'r1', atividade_id: null, data_execucao: '2026-11-21', concluida: true, concluida_em: now.toISOString() };
     const out = consolidarOperacional({ ...entrada(), rotinaExecucoes: [e, { ...e, id: 'e2', concluida: false }] });
     expect(out.itens.find(i => i.origem === 'rotina')?.status).toBe('a_verificar');
+  });
+  test('programação atual não prova atraso histórico sem execução persistida', () => {
+    const out = consolidarOperacional({ ...entrada(), tasks: [], inicio: '2026-11-20', fim: '2026-11-20', atividades: [{ ...atividade, dia_semana: 5 }] });
+    expect(resumirItens(out.itens).total).toBe(0);
+    expect(resumirItens(out.itens).aVerificar).toBe(2);
   });
   test('estado aguardando continua na origem; atraso é apenas apresentação', () => {
     expect(itemDeTarefa(task, now).status).toBe('atrasada');
