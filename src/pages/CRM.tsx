@@ -1125,7 +1125,7 @@ export default function CRM() {
   return (
     <Layout>
       <div className="p-8">
-        <div className="flex items-center justify-between mb-8">
+        <div data-crm-leads-header className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold">CRM - Leads</h1>
             {unidadeAtual && (

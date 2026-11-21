@@ -283,17 +283,17 @@ html[data-visual="crm2"] .ops-theme {
   --secondary: 48 10% 91%;
   --secondary-foreground: 225 44.44444% 3.52941%;
   --muted: 48 10% 91%;
-  --muted-foreground: 220 7% 40%;
+  --muted-foreground: 220 7% 34%;
   --accent: 227 100% 96%;
   --accent-foreground: 227 75% 42%;
   --border: 48 7% 82%;
   --input: 48 7% 78%;
   --ring: 227.47573 100% 59.60784%;
-  --success: 151 65% 30%;
+  --success: 151 65% 24%;
   --success-foreground: 0 0% 100%;
-  --warning: 38 90% 35%;
+  --warning: 38 90% 23%;
   --warning-foreground: 0 0% 100%;
-  --destructive: 0 72% 44%;
+  --destructive: 0 72% 36%;
   --destructive-foreground: 0 0% 100%;
   --sidebar-background: 225 44.44444% 3.52941%;
   --sidebar-foreground: 0 0% 92%;
@@ -395,7 +395,7 @@ html[data-visual="crm2"] [role="tablist"] { background: transparent; border-bott
 html[data-visual="crm2"] [role="tab"][data-state="active"] { color: hsl(var(--primary)); background: hsl(var(--card)); border-bottom: 2px solid hsl(var(--primary)); }
 
 /* Legacy decorative palettes now resolve to semantic tokens inside the test. */
-html[data-visual="crm2"] :is([class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"], [class*="text-purple-"], [class*="text-violet-"]) { color: hsl(var(--primary)); }
+html[data-visual="crm2"] :is([class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"], [class*="text-purple-"], [class*="text-violet-"]) { color: hsl(var(--accent-foreground)); }
 html[data-visual="crm2"] :is([class*="text-slate-"], [class*="text-gray-"], [class*="text-zinc-"], [class*="text-pink-"]) { color: hsl(var(--muted-foreground)); }
 html[data-visual="crm2"] :is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"]) { color: hsl(var(--success)); }
 html[data-visual="crm2"] :is([class*="text-red-"], [class*="text-rose-"]) { color: hsl(var(--destructive)); }
@@ -405,8 +405,39 @@ html[data-visual="crm2"] :is([class*="bg-slate-"], [class*="bg-gray-"], [class*=
 html[data-visual="crm2"] :is([class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"]) { background-color: hsl(var(--success) / 0.12); }
 html[data-visual="crm2"] :is([class*="bg-red-"], [class*="bg-rose-"]) { background-color: hsl(var(--destructive) / 0.1); }
 html[data-visual="crm2"] :is([class*="bg-amber-"], [class*="bg-orange-"], [class*="bg-yellow-"]) { background-color: hsl(var(--warning) / 0.1); }
-html[data-visual="crm2"] :is([class*="bg-blue-"], [class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-red-"], [class*="bg-amber-"]).text-white { background-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+html[data-visual="crm2"] :is([class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-purple-"], [class*="bg-indigo-"], [class*="bg-pink-"]).text-white { background-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+html[data-visual="crm2"] :is([class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"]).text-white { background-color: hsl(var(--success)); color: hsl(var(--success-foreground)); }
+html[data-visual="crm2"] :is([class*="bg-red-"], [class*="bg-rose-"]).text-white { background-color: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+html[data-visual="crm2"] :is([class*="bg-amber-"], [class*="bg-orange-"], [class*="bg-yellow-"]).text-white { background-color: hsl(var(--warning)); color: hsl(var(--warning-foreground)); }
+html[data-visual="crm2"] :is(.text-primary, [class*="text-primary/"]) { color: hsl(var(--accent-foreground)); }
+html[data-visual="crm2"] [class*="text-muted-foreground/"] { color: hsl(var(--muted-foreground)); }
+html[data-visual="crm2"] [class*="text-foreground/"] { color: hsl(var(--foreground)); }
+html[data-visual="crm2"] :is([class*="opacity-"]):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-state="closed"]):not(.opacity-0):not(.pointer-events-none) {
+  opacity: 1;
+}
+html[data-visual="crm2"] [data-crm-card][aria-busy="true"] { opacity: 1; }
+html[data-visual="crm2"] [aria-busy="true"] > [data-crm-card] { opacity: 1; }
+html[data-visual="crm2"] [data-crm-content] :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20) { color: hsl(var(--accent-foreground)); }
+html[data-visual="crm2"] .text-primary-foreground { background-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)) !important; }
+html[data-visual="crm2"] .text-destructive-foreground { color: hsl(var(--destructive-foreground)) !important; }
+html[data-visual="crm2"] .text-warning-foreground { color: hsl(var(--warning-foreground)) !important; }
+html[data-visual="crm2"] .text-success-foreground { color: hsl(var(--success-foreground)) !important; }
+html[data-visual="crm2"] .animate-pulse { animation: none; }
+html[data-visual="crm2"] [aria-busy="true"].opacity-40 { opacity: 1; }
+html[data-visual="crm2"] [data-crm-page-header] { flex-wrap: wrap; gap: 12px; }
+html[data-visual="crm2"] [data-crm-page-header] > div { min-width: 0; flex-wrap: wrap; gap: 8px; }
 html[data-visual="crm2"] svg.lucide:not(.text-destructive):not(.text-warning):not(.text-success) { color: inherit; }
+
+html[data-visual="crm2"] [data-crm-funnel-stages] { flex-wrap: wrap; gap: 8px; }
+html[data-visual="crm2"] [data-crm-funnel-stages] > .flex-1 { flex: 1 1 36%; }
+html[data-visual="crm2"] [data-crm-funnel-stages] .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+html[data-visual="crm2"] [data-crm-funnel-stages] .line-clamp-1 { -webkit-line-clamp: unset; }
+html[data-visual="crm2"] [data-crm-funnel-stages] > .shrink-0 { width: 24px; }
+html[data-visual="crm2"] [data-crm-leads-header] { flex-wrap: wrap; gap: 12px; }
+html[data-visual="crm2"] [data-crm-leads-header] > div { flex-wrap: wrap; min-width: 0; gap: 8px; }
+html[data-visual="crm2"] [data-crm-content] table:has(th:nth-child(8)) { min-width: 1100px; }
+html[data-visual="crm2"] [data-crm-content] table:has(th:nth-child(8)) td:first-child { min-width: 180px; }
+html[data-visual="crm2"] [data-crm-nav]:not([aria-current="page"]):hover { background: hsl(var(--sidebar-border)); color: hsl(var(--sidebar-foreground)); }
 
 html[data-visual="crm2"] [data-crm-kpi="dashboard"] { background: hsl(var(--card)); }
 html[data-visual="crm2"] [data-crm-kpi="dashboard"] [class*="text-xl"] { font-size: 26px; line-height: 1.2; color: hsl(var(--foreground)); font-variant-numeric: tabular-nums; }
@@ -435,6 +466,12 @@ html[data-visual="crm2"] [data-crm-content] h1 { font-size: 26px; line-height: 1
   html[data-visual="crm2"] [data-crm-content] h1 { font-size: 24px; }
 }
 @media (max-width: 767px) {
+  html[data-visual="crm2"] [data-crm-page-header] > :is(div,h1) { flex-basis: 100%; }
+  html[data-visual="crm2"] [data-crm-page-header] h1 { overflow-wrap: normal; }
+  html[data-visual="crm2"] [data-crm-leads-header] > div { flex-basis: 100%; }
+  html[data-visual="crm2"] [data-crm-leads-header] h1 { overflow-wrap: normal; }
+  html[data-visual="crm2"] :is(button:not([role="checkbox"]):not([role="switch"]), [role="combobox"]) { min-height: 40px; }
+  html[data-visual="crm2"] button:has(> svg):not(:has(> span)):empty { min-width: 40px; }
   html[data-visual="crm2"] [data-crm-content] > :is(div, section) { padding: 16px 12px; }
   html[data-visual="crm2"] .crm2-toolbar { gap: 8px; padding-inline: 12px; }
   html[data-visual="crm2"] .crm2-toolbar > span { max-width: 120px; }

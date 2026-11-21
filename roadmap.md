@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Visual CRM 2.0 — 21/11/2026
+- [x] Revisão final 18:53: 26 páginas × dois visuais × três tamanhos; corrigidos cabeçalhos móveis, funil e contraste; 179 testes aprovados, zero escritas/erros nas rodadas concluídas; relatório docs/crm2-revisao-final.md; sem publicar.
+- [ ] Homologação final: acessibilidade semântica preexistente, logo original indisponível e rodada adicional de modais/estados não concluída; último ajuste de sete badges aguarda scan. Aprovação do usuário ainda necessária.
 - [x] Tema isolado por sessão, entrada /design-system-teste, ?visual=crm2 e retorno ao original; componentes reaproveitados sem alterações de dados/regras.
 - [x] Tokens, fonte local, densidade e hierarquia globais; preservados dashboards descontinuados e funções existentes.
 - [x] 26 caminhos × 390px/768px/desktop sem overflow; sessão admin real, navegação/menu/janela/retorno, zero escritas/erros; 179 testes ativos aprovados, compilação OK; relatório docs/crm2-validacao.md; sem publicar.

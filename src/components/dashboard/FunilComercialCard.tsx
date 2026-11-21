@@ -69,12 +69,12 @@ export const FunilComercialCard = memo(function FunilComercialCard({
   }).format(ticketMedioMes || 0);
 
   return (
-    <Card className="rounded-2xl border shadow-sm h-full">
+    <Card data-crm-funnel className="rounded-2xl border shadow-sm h-full">
       <CardHeader className="pb-1.5 pt-3 px-4">
         <CardTitle className="text-sm font-semibold">Funil Comercial</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 pb-3 px-4">
-        <div className="flex items-stretch gap-1">
+        <div data-crm-funnel-stages className="flex items-stretch gap-1">
           <Stage
             icon={Users}
             label="Leads"

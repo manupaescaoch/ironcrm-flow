@@ -823,7 +823,7 @@ export default function EstoqueInterno() {
         <div className="space-y-6">
           {/* Header com navegação otimizada */}
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
+            <div data-crm-page-header className="flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-bold">Estoque Interno</h1>
                 <p className="text-sm text-muted-foreground">{unidadeAtual?.nome || 'Selecione uma unidade'}</p>

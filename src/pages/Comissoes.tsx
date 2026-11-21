@@ -117,7 +117,7 @@ export default function Comissoes() {
   return (
     <Layout>
       <div className="p-8">
-        <div className="flex items-center justify-between mb-8">
+        <div data-crm-page-header className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold">Comissões do Mês</h1>
           {isAdmin && (
             <div className="flex gap-2">
