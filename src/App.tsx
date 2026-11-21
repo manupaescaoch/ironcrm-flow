@@ -9,7 +9,6 @@ import { UnidadeProvider } from "@/contexts/UnidadeContext";
 import { LimparCacheAoTrocarUsuario } from "@/components/cache/LimparCacheAoTrocarUsuario";
 import { TermoPropriedadeGate } from "@/components/seguranca/TermoPropriedadeGate";
 import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNegado";
-import { VisualTesteProvider } from '@/contexts/VisualTesteContext';
 import DesignSystemTeste from './pages/DesignSystemTeste';
 import GestaoOperacionalTeste from './pages/GestaoOperacionalTeste';
 import AcompanhamentoAlunosTeste from './pages/AcompanhamentoAlunosTeste';
@@ -538,7 +537,6 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <VisualTesteProvider>
         <AuthProvider>
           <LimparCacheAoTrocarUsuario />
           <UnidadeProvider>
@@ -546,7 +544,6 @@ const App = () => (
             <AppRoutes />
           </UnidadeProvider>
         </AuthProvider>
-        </VisualTesteProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

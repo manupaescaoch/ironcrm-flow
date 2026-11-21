@@ -17,7 +17,7 @@ function ConteudoUnidade({ nome }: { nome: string }) {
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Users className="h-4 w-4" aria-hidden="true" /><span>Relacionamento</span><span aria-hidden="true">/</span><span>{nome}</span></div>
         <h1 className="break-words text-2xl font-semibold text-foreground">Acompanhamento de Alunos</h1>
       </div>
-      <Button asChild variant="outline" size="sm"><Link to="/design-system-teste?visual=crm2"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Voltar ao teste</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link to="/design-system-teste"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Voltar ao teste</Link></Button>
     </header>
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 text-xs">
       <span className="flex items-center gap-2"><Database className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Fonte: EVO OS</span>

@@ -47,8 +47,6 @@ import { exigeAdminGeral } from '@/lib/paginasAdminGeral';
 import { useAdminGeral } from '@/hooks/useAdminGeral';
 
 import logo from '@/assets/evo-crm-logo-novo.png.asset.json';
-import logoRestaurado from '@/assets/evo-crm-logo-novo.png.asset.json';
-import { useVisualTeste } from '@/contexts/VisualTesteContext';
 import {
   Tooltip,
   TooltipContent,
@@ -99,9 +97,7 @@ const gerencialItems = [
 
 
 export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ children }, ref) {
-  const { visual } = useVisualTeste();
-  const logoAtual = visual === 'crm2' ? logoRestaurado : logo;
-  const logoSrc = assetUrl(logoAtual.url);
+  const logoSrc = assetUrl(logo.url);
   const { signOut, user, userRole, paginasPermitidas } = useAuth();
   const { unidadeAtual, unidadesPermitidas, setUnidadeAtual, hasMultipleUnidades, loading: unidadeLoading, erro: unidadeErro, tentarNovamente: tentarUnidadesNovamente } = useUnidade();
   const location = useLocation();

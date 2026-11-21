@@ -102,7 +102,7 @@ export default function GestaoOperacionalTeste() {
     <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0"><div className="mb-2 flex flex-wrap items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /><Badge variant="outline" className="gap-1"><LockKeyhole className="h-3 w-3" />Consulta · Teste</Badge><span className="text-xs text-muted-foreground">{unidadeAlvo === 'rede' ? 'Rede autorizada' : nomes.get(unidadeAlvo) || 'Selecione uma unidade'}</span></div><h1 className="break-words text-2xl font-semibold">Gestão Operacional</h1></div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild size="sm" variant="outline"><Link to="/design-system-teste/gestao-operacional/homologacao?visual=crm2">Laboratório · Fase 2</Link></Button>
+        <Button asChild size="sm" variant="outline"><Link to="/design-system-teste/gestao-operacional/homologacao">Laboratório · Fase 2</Link></Button>
         {scope.tarefas && <Button asChild size="sm" variant="outline"><Link to="/tarefas">Tarefas originais <ArrowUpRight className="h-3.5 w-3.5" /></Link></Button>}
         {scope.operacional && <Button asChild size="sm" variant="outline"><Link to="/operacional">Operacional original <ArrowUpRight className="h-3.5 w-3.5" /></Link></Button>}
         <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Atualizar Gestão Operacional" disabled={data.isFetching || !unidadeAlvo || !valid} onClick={() => data.refetch()}><RefreshCw className={`h-4 w-4 ${data.isFetching ? 'animate-spin' : ''}`} /></Button></TooltipTrigger><TooltipContent>Atualizar</TooltipContent></Tooltip>

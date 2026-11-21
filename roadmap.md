@@ -1,5 +1,9 @@
 # Roadmap
 
+## CRM 2.0 — identidade oficial — 21/11/2026
+- [ ] Preservar restauração anterior; tornar tokens/layout globais, remover alternância e parâmetros sem alterar regras/serviços.
+- [ ] Validar regressões, páginas autenticadas/públicas e tamanhos; incorporar na principal sem publicação externa.
+
 ## Gestão Operacional — Fase 3 — 21/11/2026
 - [x] Prioridade hospedada: inventário/documentação auditados; três rascunhos com banco próprio, mas secrets/serviços reais compartilhados inviabilizam homologação segura. Sem expandir laboratório/criar cópia/publicar; docs/gestao-operacional/ambiente-hospedado-isolamento.md.
 - [ ] Comprovar cinco limites e testar originais: depende de Remix independente criado pela interface e aberto no chat da cópia; nenhuma ferramenta disponível cria Remix, e rascunhos não isolam credenciais. Após inspeção, bloquear saídas/agendas apenas na cópia e usar contas autorizadas/dados sintéticos.

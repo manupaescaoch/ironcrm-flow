@@ -96,7 +96,7 @@ export default function GestaoOperacionalLaboratorio() {
   return <main className="mx-auto min-h-screen w-full max-w-6xl space-y-5 px-4 pb-4 pt-20 md:px-6 md:pb-6" data-operacional-laboratorio>
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
       <div className="space-y-2"><Badge variant="outline" className="gap-2"><FlaskConical className="h-4 w-4" />Fase 3 · Laboratório local</Badge><h1 className="text-2xl font-semibold">Gestão Operacional</h1></div>
-      <Button asChild variant="outline"><Link to="/design-system-teste/gestao-operacional?visual=crm2"><ArrowLeft className="mr-2 h-4 w-4" />Voltar à consulta</Link></Button>
+      <Button asChild variant="outline"><Link to="/design-system-teste/gestao-operacional"><ArrowLeft className="mr-2 h-4 w-4" />Voltar à consulta</Link></Button>
     </header>
     <div role="note" className="border-l-2 border-primary bg-muted p-3 text-sm">Dados fictícios · Banco local descartável · Sem envios · Não homologa permissões reais</div>
     {erro && <p role="alert" className="break-words border border-destructive p-3 text-sm text-destructive">{erro}</p>}
