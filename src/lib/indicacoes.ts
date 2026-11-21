@@ -26,8 +26,29 @@ export function podeConfirmarVinculo(selecionado: string | undefined, confirmado
   return !!selecionado && confirmado;
 }
 
-export function vinculoPersistido(row: { indicador_lead_id: string | null } | null, esperado: string): boolean {
-  return row?.indicador_lead_id === esperado;
+export const CRITERIOS_CONFERENCIA = {
+  cadastro_aluno: 'Cadastro do aluno conferido',
+  confirmacao_aluno: 'Confirmado com o aluno',
+  registro_interno: 'Registro interno conferido',
+} as const;
+export type CriterioConferencia = keyof typeof CRITERIOS_CONFERENCIA;
+export function evidenciaValida(criterio: string, observacao: string): boolean {
+  return Object.prototype.hasOwnProperty.call(CRITERIOS_CONFERENCIA, criterio) && observacao.trim().length >= 10 && observacao.trim().length <= 500;
+}
+export function progressoConciliacao(rows: Pick<IndicacaoBase, 'indicador_lead_id'>[]) {
+  const vinculadas = rows.filter(r => !!r.indicador_lead_id).length;
+  return { total: rows.length, vinculadas, pendentes: rows.length - vinculadas };
+}
+
+export function vinculoPersistido(row: { indicador_lead_id: string | null; indicacao_evidencia?: unknown } | null, esperado: string,
+  confirmacao?: { usuarioId: string; criterio: string; observacao: string }): boolean {
+  if (row?.indicador_lead_id !== esperado) return false;
+  if (!confirmacao) return true;
+  if (!row.indicacao_evidencia || typeof row.indicacao_evidencia !== 'object') return false;
+  const e = row.indicacao_evidencia as Record<string, unknown>;
+  return e.confirmacao_expressa === true && e.usuario_id === confirmacao.usuarioId &&
+    e.criterio === confirmacao.criterio && e.observacao === confirmacao.observacao.trim() &&
+    typeof e.confirmada_em === 'string' && Number.isFinite(Date.parse(e.confirmada_em));
 }
 
 // Candidato válido: outro aluno, mesma unidade.

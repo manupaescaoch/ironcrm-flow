@@ -3905,6 +3905,7 @@ export type Database = {
           hora_avaliacao: string | null
           hora_experimental: string | null
           id: string
+          indicacao_evidencia: Json | null
           indicacao_vinculada_em: string | null
           indicacao_vinculada_por: string | null
           indicador_lead_id: string | null
@@ -3954,6 +3955,7 @@ export type Database = {
           hora_avaliacao?: string | null
           hora_experimental?: string | null
           id?: string
+          indicacao_evidencia?: Json | null
           indicacao_vinculada_em?: string | null
           indicacao_vinculada_por?: string | null
           indicador_lead_id?: string | null
@@ -4003,6 +4005,7 @@ export type Database = {
           hora_avaliacao?: string | null
           hora_experimental?: string | null
           id?: string
+          indicacao_evidencia?: Json | null
           indicacao_vinculada_em?: string | null
           indicacao_vinculada_por?: string | null
           indicador_lead_id?: string | null

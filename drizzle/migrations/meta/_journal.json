@@ -477,6 +477,13 @@
       "when": 1795270263059,
       "tag": "0067_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795274993495,
+      "tag": "0068_indicacao_confirmacao_evidencia",
+      "breakpoints": true
     }
   ]
 }

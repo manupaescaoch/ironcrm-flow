@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/Layout';
@@ -22,7 +22,7 @@ import { Helmet } from 'react-helmet';
 import { useToast } from '@/hooks/use-toast';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { Link2, Lock } from 'lucide-react';
-import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido, correspondeConciliacao, podeConfirmarVinculo, vinculoPersistido, type FiltroConciliacao } from '@/lib/indicacoes';
+import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido, correspondeConciliacao, podeConfirmarVinculo, vinculoPersistido, evidenciaValida, progressoConciliacao, CRITERIOS_CONFERENCIA, type FiltroConciliacao } from '@/lib/indicacoes';
 import { ClubeIndicacoesBeneficios } from '@/components/ClubeIndicacoesBeneficios';
 import { useAuth } from '@/contexts/AuthContext';
 import { podeConsultarUnidade } from '@/lib/clubeIndicacoes';
@@ -63,6 +63,8 @@ export default function Indicacoes() {
   const [buscaAluno, setBuscaAluno] = useState('');
   const [filtroConciliacao, setFiltroConciliacao] = useState<FiltroConciliacao>('todas');
   const [identidadeConfirmada, setIdentidadeConfirmada] = useState(false);
+  const [criterioConferencia, setCriterioConferencia] = useState('');
+  const [observacaoConferencia, setObservacaoConferencia] = useState('');
 
   // Calculate date range based on filter
   const dateRange = useMemo(() => {
@@ -86,7 +88,7 @@ export default function Indicacoes() {
   }, [periodFilter, customStartDate, customEndDate]);
 
   // Fetch ALL indicações for global total (not affected by filter)
-  const { data: allIndicacoes = [] } = useQuery({
+  const { data: allIndicacoes = [], isLoading: progressoLoading, isError: progressoErro } = useQuery({
     queryKey: ['indicacoes-total', user?.id, unidadeAtual?.id],
     queryFn: async () => {
       if (!unidadeAtual || !autorizado) return [];
@@ -163,6 +165,7 @@ export default function Indicacoes() {
 
   // Global metrics (not affected by filter) - count unique leads
   const totalIndicacoesCRM = allIndicacoes.length;
+  const progresso = progressoConciliacao(allIndicacoes);
   const indicacoesVisiveis = indicacoes.filter(i => correspondeConciliacao(i, filtroConciliacao) && (!buscaAluno || [i.quem_indicou, i.lead_nome, i.indicador_nome ?? ''].some(n => n.toUpperCase().includes(buscaAluno))));
   const indicacoesConfirmadasCRM = new Set(allIndicacoes.filter(i => i.fechou_matricula).map(i => i.lead_id)).size;
 
@@ -192,10 +195,10 @@ export default function Indicacoes() {
   const [vinculando, setVinculando] = useState<Indicacao | null>(null);
   const [buscaIndicador, setBuscaIndicador] = useState('');
   const [indicadorSel, setIndicadorSel] = useState<{ id: string; nome: string } | null>(null);
-  const { data: candidatos = [] } = useQuery({
+  const { data: candidatos = [], isFetching: candidatosLoading, isError: candidatosErro, refetch: tentarCandidatos } = useQuery({
     queryKey: ['indicacoes-candidatos', user?.id, vinculando?.unidade_id, vinculando?.id, buscaIndicador.trim()],
     queryFn: async () => {
-      if (!vinculando || buscaIndicador.trim().length < 2) return [];
+      if (!vinculando || vinculando.unidade_id !== unidadeAtual?.id || !autorizado || buscaIndicador.trim().length < 2) return [];
       const { data, error } = await supabase
         .from('leads')
         .select('id, nome, unidade_id, telefone')
@@ -207,25 +210,26 @@ export default function Indicacoes() {
       if (error) throw error;
       return (data || []).filter((c: any) => candidatoIndicadorValido(vinculando, c));
     },
-    enabled: !!vinculando && buscaIndicador.trim().length >= 2,
+    enabled: autorizado && vinculando?.unidade_id === unidadeAtual?.id && buscaIndicador.trim().length >= 2,
   });
 
-  const abrirVinculo = (i: Indicacao) => { setVinculando(i); setBuscaIndicador(''); setIndicadorSel(null); setIdentidadeConfirmada(false); };
+  useEffect(() => { setVinculando(null); setIndicadorSel(null); setIdentidadeConfirmada(false); }, [user?.id, unidadeAtual?.id]);
+  const abrirVinculo = (i: Indicacao) => { setVinculando(i); setBuscaIndicador(''); setIndicadorSel(null); setIdentidadeConfirmada(false); setCriterioConferencia(''); setObservacaoConferencia(''); };
 
   const handleVincular = async () => {
-    if (!vinculando || !indicadorSel || !podeConfirmarVinculo(indicadorSel.id, identidadeConfirmada) || vinculando.unidade_id !== unidadeAtual?.id || !autorizado) return;
+    if (!user || !vinculando || !indicadorSel || !podeConfirmarVinculo(indicadorSel.id, identidadeConfirmada) || !evidenciaValida(criterioConferencia, observacaoConferencia) || vinculando.unidade_id !== unidadeAtual?.id || !autorizado) return;
     setIsSubmitting(true);
     try {
       const { data, error } = await supabase
         .from('interacoes')
-        .update({ indicador_lead_id: indicadorSel.id } as any)
+        .update({ indicador_lead_id: indicadorSel.id, indicacao_evidencia: { confirmacao_expressa: true, criterio: criterioConferencia, observacao: observacaoConferencia.trim() } } as any)
         .eq('id', vinculando.id)
         .eq('unidade_id', vinculando.unidade_id)
         .is('indicador_lead_id', null)
-        .select('indicador_lead_id')
+        .select('indicador_lead_id, indicacao_evidencia')
         .maybeSingle();
       if (error) throw error;
-      if (!vinculoPersistido(data, indicadorSel.id)) throw new Error('Vínculo não confirmado. Atualize a lista antes de tentar novamente.');
+      if (!vinculoPersistido(data, indicadorSel.id, { usuarioId: user.id, criterio: criterioConferencia, observacao: observacaoConferencia })) throw new Error('Vínculo e evidência não confirmados. Atualize a lista antes de tentar novamente.');
       toast({ title: 'Indicador vinculado', description: `${indicadorSel.nome} vinculado a ${vinculando.lead_nome}.` });
       queryClient.invalidateQueries({ queryKey: ['indicacoes-periodo'] });
       queryClient.invalidateQueries({ queryKey: ['indicacoes-total'] });
@@ -451,6 +455,17 @@ export default function Indicacoes() {
           </CardContent>
         </Card>
 
+        <section aria-label="Progresso da conciliação" className="space-y-3">
+          <h2 className="text-lg font-semibold">Conciliação — {unidadeAtual?.nome}</h2>
+          {progressoErro ? <p role="alert" className="text-sm text-destructive">Não foi possível consultar o progresso.</p> :
+            <dl className="grid grid-cols-3 gap-4 border-y py-4">
+              {(['total', 'vinculadas', 'pendentes'] as const).map(campo => <div key={campo}>
+                <dt className="text-sm text-muted-foreground">{campo === 'total' ? 'Total' : campo === 'vinculadas' ? 'Vinculadas' : 'Pendentes'}</dt>
+                <dd className="text-2xl font-semibold" data-testid={`conciliacao-${campo}`}>{progressoLoading || !autorizado ? '—' : progresso[campo]}</dd>
+              </div>)}
+            </dl>}
+        </section>
+
         {unidadeAtual && <ClubeIndicacoesBeneficios key={unidadeAtual.id} unidadeId={unidadeAtual.id} origens={allIndicacoes} busca={buscaAluno} />}
 
         {/* Total do CRM (Fixo) */}
@@ -657,7 +672,7 @@ export default function Indicacoes() {
 
       {/* Vincular indicador */}
       <Dialog open={!!vinculando} onOpenChange={(open) => !open && setVinculando(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Vincular aluno indicador</DialogTitle>
           </DialogHeader>
@@ -671,23 +686,25 @@ export default function Indicacoes() {
               <Input
                 id="busca_indicador"
                 value={buscaIndicador}
-                onChange={(e) => { setBuscaIndicador(e.target.value.toUpperCase()); setIndicadorSel(null); setIdentidadeConfirmada(false); }}
+                onChange={(e) => { setBuscaIndicador(e.target.value.toUpperCase()); setIndicadorSel(null); setIdentidadeConfirmada(false); setCriterioConferencia(''); setObservacaoConferencia(''); }}
                 placeholder="Digite ao menos 2 letras do nome"
               />
               <div className="max-h-56 overflow-y-auto rounded-md border divide-y">
                 {buscaIndicador.trim().length < 2 ? (
                   <p className="p-3 text-sm text-muted-foreground">Confira o nome e o telefone antes de vincular.</p>
-                ) : candidatos.length === 0 ? (
+                ) : candidatosLoading ? <p className="p-3 text-sm text-muted-foreground">Buscando alunos…</p>
+                : candidatosErro ? <div className="p-3"><p role="alert" className="text-sm text-destructive">Não foi possível buscar os alunos.</p><Button variant="outline" onClick={() => tentarCandidatos()}>Tentar novamente</Button></div>
+                : candidatos.length === 0 ? (
                   <p className="p-3 text-sm text-muted-foreground">Nenhum aluno encontrado.</p>
                 ) : candidatos.map((c: any) => (
                   <Button
                     key={c.id}
                     type="button"
                     variant="ghost"
-                    onClick={() => { setIndicadorSel({ id: c.id, nome: c.nome }); setIdentidadeConfirmada(false); }}
-                    className={cn('w-full h-auto whitespace-normal justify-start text-left p-2 text-sm', indicadorSel?.id === c.id && 'bg-muted font-medium')}
+                    onClick={() => { setIndicadorSel({ id: c.id, nome: c.nome }); setIdentidadeConfirmada(false); setCriterioConferencia(''); setObservacaoConferencia(''); }}
+                    className={cn('w-full h-auto whitespace-normal justify-start text-left p-2 text-sm flex-col items-start', indicadorSel?.id === c.id && 'bg-muted font-medium')}
                   >
-                    {c.nome} <span className="text-muted-foreground">· {c.telefone ? `final ${String(c.telefone).replace(/\D/g, '').slice(-4)}` : 'sem telefone'}</span>
+                    <span>{c.nome}</span><span className="text-muted-foreground">{c.telefone ? `Telefone final ${String(c.telefone).replace(/\D/g, '').slice(-4)}` : 'Sem telefone'} · {unidadeAtual?.nome}</span>
                   </Button>
                 ))}
               </div>
@@ -695,14 +712,27 @@ export default function Indicacoes() {
             <p className="text-xs text-muted-foreground">
               Após vincular, a indicação fica consolidada: não pode ser trocada nem removida. Descontos e conferência são feitos no EVO OS.
             </p>
-            {indicadorSel && <div className="flex items-start gap-2">
+            {indicadorSel && <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="criterio-conferencia">Como a identidade foi conferida</Label>
+                <Select value={criterioConferencia} onValueChange={v => { setCriterioConferencia(v); setIdentidadeConfirmada(false); }}>
+                  <SelectTrigger id="criterio-conferencia"><SelectValue placeholder="Selecione a conferência realizada" /></SelectTrigger>
+                  <SelectContent>{Object.entries(CRITERIOS_CONFERENCIA).map(([valor, label]) => <SelectItem key={valor} value={valor}>{label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="evidencia-conferencia">Evidência da conferência (10 a 500 caracteres)</Label>
+                <Input id="evidencia-conferencia" value={observacaoConferencia} maxLength={500} onChange={e => { setObservacaoConferencia(e.target.value.toUpperCase()); setIdentidadeConfirmada(false); }} />
+              </div>
+              <div className="flex items-start gap-2">
               <Checkbox id="confirmar-identidade-indicador" checked={identidadeConfirmada} onCheckedChange={v => setIdentidadeConfirmada(v === true)} />
               <Label htmlFor="confirmar-identidade-indicador" className="text-sm leading-relaxed">Conferi a identidade de {indicadorSel.nome} como indicador de {vinculando?.lead_nome}. Este vínculo é comercial, não confirma identidade ABC ou benefício.</Label>
+              </div>
             </div>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setVinculando(null)}>Cancelar</Button>
-            <Button onClick={handleVincular} disabled={!podeConfirmarVinculo(indicadorSel?.id, identidadeConfirmada) || isSubmitting}>
+            <Button onClick={handleVincular} disabled={!podeConfirmarVinculo(indicadorSel?.id, identidadeConfirmada) || !evidenciaValida(criterioConferencia, observacaoConferencia) || isSubmitting}>
               {isSubmitting ? 'Vinculando...' : 'Confirmar vínculo'}
             </Button>
           </DialogFooter>
