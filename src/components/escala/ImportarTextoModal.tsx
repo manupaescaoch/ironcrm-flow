@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { FileText, Trash2, ArrowLeft, Upload } from "lucide-react";
+import { importacaoNaUnidade, criarControleEscala, unidadeNoCabecalhoEscala } from '@/lib/escalaUnidade';
 
 interface Unidade {
   id: string;
@@ -52,6 +53,7 @@ interface ImportarTextoModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   unidades: Unidade[];
+  unidadeId: string;
   onSuccess: () => void;
 }
 
@@ -74,12 +76,15 @@ export function ImportarTextoModal({
   open,
   onOpenChange,
   unidades,
+  unidadeId,
   onSuccess,
 }: ImportarTextoModalProps) {
   const currentYear = new Date().getFullYear();
   const [mes, setMes] = useState<number>(new Date().getMonth() + 1);
   const [ano, setAno] = useState<number>(currentYear);
-  const [unidadePadrao, setUnidadePadrao] = useState<string>("");
+  const unidadePadrao = unidadeId;
+  const controle = useRef(criarControleEscala()).current;
+  useEffect(() => { controle.ativar(); return () => controle.encerrar(); }, [controle]);
   const [textoInput, setTextoInput] = useState("");
   const [registrosParsed, setRegistrosParsed] = useState<RegistroParsed[]>([]);
   const [sobrescrever, setSobrescrever] = useState(false);
@@ -94,23 +99,7 @@ export function ImportarTextoModal({
     return result;
   }, [currentYear]);
 
-  const findUnidade = (text: string): Unidade | null => {
-    const normalizedText = text.toUpperCase().trim();
-    
-    // Try exact match first
-    const exactMatch = unidades.find(
-      (u) => u.nome.toUpperCase() === normalizedText || u.slug.toUpperCase() === normalizedText
-    );
-    if (exactMatch) return exactMatch;
-
-    // Try partial match
-    const partialMatch = unidades.find(
-      (u) =>
-        normalizedText.includes(u.nome.toUpperCase()) ||
-        normalizedText.includes(u.slug.toUpperCase().replace("-", " "))
-    );
-    return partialMatch || null;
-  };
+  const findUnidade = (text: string): Unidade | null => unidadeNoCabecalhoEscala(text, unidades);
 
   const parseTexto = () => {
     if (!textoInput.trim()) {
@@ -132,6 +121,10 @@ export function ImportarTextoModal({
       // Check if line indicates a unit
       const possibleUnidade = findUnidade(line);
       if (possibleUnidade) {
+        if (possibleUnidade.id !== unidadeId) {
+          toast.error('O texto contém outra unidade. Importe somente a unidade selecionada no topo.');
+          return;
+        }
         currentUnidade = possibleUnidade;
         continue;
       }
@@ -206,8 +199,8 @@ export function ImportarTextoModal({
   };
 
   const handleImportar = async () => {
-    if (registrosParsed.length === 0) {
-      toast.error("Nenhum registro para importar");
+    if (!controle.ativo() || !importacaoNaUnidade(registrosParsed, unidadeId)) {
+      toast.error("Revise os registros da unidade selecionada antes de importar");
       return;
     }
 
@@ -218,15 +211,18 @@ export function ImportarTextoModal({
       let errors = 0;
 
       for (const registro of registrosParsed) {
+        if (!controle.ativo()) return;
         // Check if already exists
-        const { data: existing } = await supabase
+        const { data: existing, error: lookupError } = await supabase
           .from("escala")
           .select("id")
-          .eq("unidade_id", registro.unidade_id)
+          .eq("unidade_id", unidadeId)
           .eq("mes", mes)
           .eq("ano", ano)
           .eq("final_de_semana", registro.final_de_semana)
           .maybeSingle();
+        if (!controle.ativo()) return;
+        if (lookupError) { errors++; continue; }
 
         if (existing && !sobrescrever) {
           // Skip if exists and not overwriting
@@ -234,7 +230,7 @@ export function ImportarTextoModal({
         }
 
         const data = {
-          unidade_id: registro.unidade_id,
+          unidade_id: unidadeId,
           mes,
           ano,
           final_de_semana: registro.final_de_semana,
@@ -250,7 +246,8 @@ export function ImportarTextoModal({
           const { error } = await supabase
             .from("escala")
             .update(data)
-            .eq("id", existing.id);
+            .eq("id", existing.id)
+            .eq("unidade_id", unidadeId);
 
           if (error) {
             console.error("Error updating:", error);
@@ -270,6 +267,7 @@ export function ImportarTextoModal({
         }
       }
 
+      if (!controle.ativo()) return;
       if (errors > 0) {
         toast.warning(`Importação parcial: ${inserted} criados, ${updated} atualizados, ${errors} erros`);
       } else {
@@ -282,13 +280,12 @@ export function ImportarTextoModal({
       console.error("Error importing:", error);
       toast.error("Erro ao importar escalas");
     } finally {
-      setIsLoading(false);
+      if (controle.ativo()) setIsLoading(false);
     }
   };
 
   const handleClose = () => {
     setTextoInput("");
-    setUnidadePadrao("");
     setRegistrosParsed([]);
     setStep("input");
     setSobrescrever(false);
@@ -351,16 +348,16 @@ export function ImportarTextoModal({
               </div>
 
               <div className="space-y-2">
-                <Label>Unidade Padrão</Label>
+                <Label>Unidade</Label>
                 <Select
                   value={unidadePadrao}
-                  onValueChange={setUnidadePadrao}
+                  disabled
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {unidades.map((u) => (
+                    {unidades.filter(u => u.id === unidadeId).map((u) => (
                       <SelectItem key={u.id} value={u.id}>
                         {u.nome}
                       </SelectItem>
@@ -368,7 +365,7 @@ export function ImportarTextoModal({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Usada se não houver "ZONA SUL/NORTE" no texto
+                  Unidade selecionada no topo
                 </p>
               </div>
             </div>
@@ -381,7 +378,7 @@ ZONA NORTE
 07 E 08     MANHÃ        GABI         MURILO             JOSIAS
 14 E 15     TARDE        NATAN        PATRÍCIA           FELLIPE
 
-Exemplo 2 (sem unidade - selecione a unidade padrão acima):
+Exemplo 2 (sem unidade — usa a unidade selecionada no topo):
 07 E 08     MANHÃ        GABI         MURILO             JOSIAS
 14 E 15     TARDE        NATAN        PATRÍCIA           FELLIPE`}
                 value={textoInput}
@@ -394,7 +391,7 @@ Exemplo 2 (sem unidade - selecione a unidade padrão acima):
               <strong>Dicas:</strong>
               <ul className="list-disc list-inside mt-1 space-y-1">
                 <li>Copie a tabela diretamente do Excel ou planilha</li>
-                <li>Se não tiver "ZONA SUL/NORTE" no texto, selecione a <strong>Unidade Padrão</strong></li>
+                <li>O texto deve corresponder à unidade selecionada no topo</li>
                 <li>A primeira coluna deve ter o formato "DD e DD" (ex: "07 E 08")</li>
                 <li>Colunas separadas por TAB ou múltiplos espaços</li>
               </ul>

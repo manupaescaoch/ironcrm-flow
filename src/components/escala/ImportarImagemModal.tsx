@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ImagePlus, Trash2, ArrowLeft, Upload, Loader2 } from "lucide-react";
+import { importacaoNaUnidade, criarControleEscala } from '@/lib/escalaUnidade';
 
 interface Unidade {
   id: string;
@@ -50,6 +51,7 @@ interface ImportarImagemModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   unidades: Unidade[];
+  unidadeId: string;
   onSuccess: () => void;
 }
 
@@ -72,12 +74,15 @@ export function ImportarImagemModal({
   open,
   onOpenChange,
   unidades,
+  unidadeId,
   onSuccess,
 }: ImportarImagemModalProps) {
   const currentYear = new Date().getFullYear();
   const [mes, setMes] = useState<number>(new Date().getMonth() + 1);
   const [ano, setAno] = useState<number>(currentYear);
-  const [unidadeSelecionada, setUnidadeSelecionada] = useState<string>("");
+  const unidadeSelecionada = unidadeId;
+  const controle = useRef(criarControleEscala()).current;
+  useEffect(() => { controle.ativar(); return () => controle.encerrar(); }, [controle]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
   const [registrosParsed, setRegistrosParsed] = useState<RegistroParsed[]>([]);
@@ -110,7 +115,7 @@ export function ImportarImagemModal({
 
     setImageFile(file);
     const reader = new FileReader();
-    reader.onload = (ev) => setImagePreview(ev.target?.result as string);
+    reader.onload = (ev) => { if (controle.ativo()) setImagePreview(ev.target?.result as string); };
     reader.readAsDataURL(file);
   };
 
@@ -137,6 +142,7 @@ export function ImportarImagemModal({
           unidade_nome: unidade.nome,
         },
       });
+      if (!controle.ativo()) return;
 
       if (error) {
         toast.error("Erro ao processar imagem");
@@ -174,7 +180,7 @@ export function ImportarImagemModal({
       console.error(err);
       toast.error("Erro ao processar imagem");
     } finally {
-      setIsProcessing(false);
+      if (controle.ativo()) setIsProcessing(false);
     }
   };
 
@@ -183,8 +189,8 @@ export function ImportarImagemModal({
   };
 
   const handleImportar = async () => {
-    if (registrosParsed.length === 0) {
-      toast.error("Nenhum registro para importar");
+    if (!controle.ativo() || !importacaoNaUnidade(registrosParsed, unidadeId)) {
+      toast.error("Revise os registros da unidade selecionada antes de importar");
       return;
     }
 
@@ -195,19 +201,22 @@ export function ImportarImagemModal({
       let errors = 0;
 
       for (const registro of registrosParsed) {
-        const { data: existing } = await supabase
+        if (!controle.ativo()) return;
+        const { data: existing, error: lookupError } = await supabase
           .from("escala")
           .select("id")
-          .eq("unidade_id", registro.unidade_id)
+          .eq("unidade_id", unidadeId)
           .eq("mes", mes)
           .eq("ano", ano)
           .eq("final_de_semana", registro.final_de_semana)
           .maybeSingle();
+        if (!controle.ativo()) return;
+        if (lookupError) { errors++; continue; }
 
         if (existing && !sobrescrever) continue;
 
         const payload = {
-          unidade_id: registro.unidade_id,
+          unidade_id: unidadeId,
           mes,
           ano,
           final_de_semana: registro.final_de_semana,
@@ -223,7 +232,8 @@ export function ImportarImagemModal({
           const { error } = await supabase
             .from("escala")
             .update(payload)
-            .eq("id", existing.id);
+            .eq("id", existing.id)
+            .eq("unidade_id", unidadeId);
           if (error) { errors++; } else { updated++; }
         } else {
           const { error } = await supabase.from("escala").insert(payload);
@@ -231,6 +241,7 @@ export function ImportarImagemModal({
         }
       }
 
+      if (!controle.ativo()) return;
       if (errors > 0) {
         toast.warning(`Importação parcial: ${inserted} criados, ${updated} atualizados, ${errors} erros`);
       } else {
@@ -243,14 +254,13 @@ export function ImportarImagemModal({
       console.error(error);
       toast.error("Erro ao importar escalas");
     } finally {
-      setIsImporting(false);
+      if (controle.ativo()) setIsImporting(false);
     }
   };
 
   const handleClose = () => {
     setImageFile(null);
     setImagePreview("");
-    setUnidadeSelecionada("");
     setRegistrosParsed([]);
     setStep("input");
     setSobrescrever(false);
@@ -297,10 +307,10 @@ export function ImportarImagemModal({
               </div>
               <div className="space-y-2">
                 <Label>Unidade</Label>
-                <Select value={unidadeSelecionada} onValueChange={setUnidadeSelecionada}>
+                <Select value={unidadeSelecionada} disabled>
                   <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                   <SelectContent>
-                    {unidades.map((u) => (
+                    {unidades.filter(u => u.id === unidadeId).map((u) => (
                       <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>
                     ))}
                   </SelectContent>

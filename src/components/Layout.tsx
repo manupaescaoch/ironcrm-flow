@@ -311,7 +311,8 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
               if (unidade) {
                 setUnidadeAtual(unidade);
                 if (isMobile) setSidebarOpen(false);
-                navigate('/dashboard');
+                // Escala reloads in place with a unit-keyed scope; other pages keep the legacy destination.
+                if (location.pathname !== '/escala') navigate('/dashboard');
               }
             }}
           >

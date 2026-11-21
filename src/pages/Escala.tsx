@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -47,6 +47,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ImportarTextoModal } from '@/components/escala/ImportarTextoModal';
 import { ImportarImagemModal } from '@/components/escala/ImportarImagemModal';
+import { escalaNaUnidade, escalasDaUnidade, criarControleEscala } from '@/lib/escalaUnidade';
 
 interface Escala {
   id: string;
@@ -86,20 +87,23 @@ const MESES = [
 
 const ANOS = Array.from({ length: 7 }, (_, i) => 2024 + i);
 
-const EscalaPage = () => {
-  const { isAdmin, canEditEscala } = useAuth();
-  const { unidadeAtual, unidadesPermitidas } = useUnidade();
+const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => {
+  const { canEditEscala } = useAuth();
+  const { unidades: catalogoUnidades } = useUnidade();
+  const controle = useRef(criarControleEscala()).current;
+  const unidadeId = unidadeAtual?.id || null;
+  const unidades = unidadeAtual ? [unidadeAtual] : [];
   
   // Filters
-  const [filterUnidade, setFilterUnidade] = useState<string>('all');
+  const filterUnidade = unidadeId || '';
   const [filterMes, setFilterMes] = useState<string>('all');
   const [filterAno, setFilterAno] = useState<string>(new Date().getFullYear().toString());
   const [filterFeriado, setFilterFeriado] = useState<string>('all');
   
   // Data
   const [escalas, setEscalas] = useState<Escala[]>([]);
-  const [unidades, setUnidades] = useState<Unidade[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!unidadeId);
+  const [erroLeitura, setErroLeitura] = useState(false);
   
   // Modal states
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -111,7 +115,7 @@ const EscalaPage = () => {
   
   // Form state
   const [formData, setFormData] = useState({
-    unidade_id: '',
+    unidade_id: unidadeId || '',
     mes: new Date().getMonth() + 1,
     ano: new Date().getFullYear(),
     final_de_semana: '',
@@ -124,44 +128,27 @@ const EscalaPage = () => {
   });
 
   useEffect(() => {
-    fetchUnidades();
-  }, []);
+    controle.ativar();
+    return () => controle.encerrar();
+  }, [controle]);
 
-  useEffect(() => {
-    if (unidadeAtual) {
-      setFilterUnidade(unidadeAtual.id);
-      setFormData(prev => ({ ...prev, unidade_id: unidadeAtual.id }));
+  const fetchEscalas = useCallback(async () => {
+    const vigente = controle.novaLeitura();
+    setEscalas([]);
+    setErroLeitura(false);
+    if (!unidadeId) {
+      setLoading(false);
+      return;
     }
-  }, [unidadeAtual]);
-
-  useEffect(() => {
-    fetchEscalas();
-  }, [filterUnidade, filterMes, filterAno, filterFeriado]);
-
-  const fetchUnidades = async () => {
-    const { data, error } = await supabase
-      .from('unidades')
-      .select('id, nome')
-      .eq('ativo', true)
-      .order('nome');
-    
-    if (!error && data) {
-      setUnidades(data);
-    }
-  };
-
-  const fetchEscalas = async () => {
     setLoading(true);
     let query = supabase
       .from('escala')
       .select('*')
+      .eq('unidade_id', unidadeId)
       .order('ano', { ascending: false })
       .order('mes', { ascending: false })
       .order('final_de_semana');
 
-    if (filterUnidade && filterUnidade !== 'all') {
-      query = query.eq('unidade_id', filterUnidade);
-    }
     if (filterMes && filterMes !== 'all') {
       query = query.eq('mes', parseInt(filterMes));
     }
@@ -173,17 +160,21 @@ const EscalaPage = () => {
     }
 
     const { data, error } = await query;
-
+    if (!vigente()) return;
     if (error) {
       console.error('Error fetching escalas:', error);
+      setErroLeitura(true);
       toast.error('Erro ao carregar escalas');
     } else {
-      setEscalas(data || []);
+      setEscalas(escalasDaUnidade(data || [], unidadeId));
     }
     setLoading(false);
-  };
+  }, [controle, unidadeId, filterMes, filterAno, filterFeriado]);
+
+  useEffect(() => { fetchEscalas(); }, [fetchEscalas]);
 
   const handleOpenDialog = (escala?: Escala) => {
+    if (!unidadeId || !controle.ativo() || (escala && !escalaNaUnidade(escala, unidadeId))) return;
     if (escala) {
       setEditingEscala(escala);
       setFormData({
@@ -217,6 +208,7 @@ const EscalaPage = () => {
   };
 
   const handleDuplicate = (escala: Escala) => {
+    if (!controle.ativo() || !escalaNaUnidade(escala, unidadeId)) return;
     setEditingEscala(null);
     setFormData({
       unidade_id: escala.unidade_id,
@@ -242,13 +234,18 @@ const EscalaPage = () => {
   };
 
   const handleSave = async () => {
+    if (!controle.ativo() || !unidadeId || !escalaNaUnidade(formData, unidadeId) ||
+        (editingEscala && !escalaNaUnidade(editingEscala, unidadeId))) {
+      toast.error('A unidade mudou. Abra novamente a escala.');
+      return;
+    }
     if (!formData.unidade_id || !formData.final_de_semana) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
 
     const payload = {
-      unidade_id: formData.unidade_id,
+      unidade_id: unidadeId,
       mes: formData.mes,
       ano: formData.ano,
       final_de_semana: formData.final_de_semana,
@@ -261,12 +258,16 @@ const EscalaPage = () => {
     };
 
     if (editingEscala) {
-      const { error } = await supabase
+      const { data: alteradas, error } = await supabase
         .from('escala')
         .update(payload)
-        .eq('id', editingEscala.id);
+        .eq('id', editingEscala.id)
+        .eq('unidade_id', unidadeId)
+        .select('id');
 
-      if (error) {
+      if (!controle.ativo()) return;
+
+      if (error || alteradas?.length !== 1) {
         toast.error('Erro ao atualizar escala');
         console.error(error);
       } else {
@@ -279,6 +280,7 @@ const EscalaPage = () => {
         .from('escala')
         .insert(payload);
 
+      if (!controle.ativo()) return;
       if (error) {
         toast.error('Erro ao criar escala');
         console.error(error);
@@ -291,14 +293,18 @@ const EscalaPage = () => {
   };
 
   const handleDelete = async () => {
-    if (!deletingEscala) return;
+    if (!controle.ativo() || !deletingEscala || !escalaNaUnidade(deletingEscala, unidadeId)) return;
 
-    const { error } = await supabase
+    const { data: removidas, error } = await supabase
       .from('escala')
       .delete()
-      .eq('id', deletingEscala.id);
+      .eq('id', deletingEscala.id)
+      .eq('unidade_id', unidadeId || '')
+      .select('id');
 
-    if (error) {
+    if (!controle.ativo()) return;
+
+    if (error || removidas?.length !== 1) {
       toast.error('Erro ao excluir escala');
       console.error(error);
     } else {
@@ -318,7 +324,7 @@ const EscalaPage = () => {
   };
 
   const handleExportPDF = () => {
-    if (escalas.length === 0) {
+    if (!controle.ativo() || !unidadeId || escalas.length === 0) {
       toast.error('Nenhum dado para exportar');
       return;
     }
@@ -326,7 +332,7 @@ const EscalaPage = () => {
     const doc = new jsPDF({ orientation: 'landscape' });
     
     // Title
-    const unidadeNome = filterUnidade !== 'all' ? getUnidadeNome(filterUnidade) : 'Todas as Unidades';
+    const unidadeNome = getUnidadeNome(filterUnidade);
     const mesNome = filterMes !== 'all' ? getMesNome(parseInt(filterMes)) : 'Todos os Meses';
     const anoTexto = filterAno !== 'all' ? filterAno : 'Todos os Anos';
     
@@ -405,15 +411,15 @@ const EscalaPage = () => {
             </Button>
             {canEditEscala && (
               <>
-                <Button variant="outline" onClick={() => setImportarImagemOpen(true)}>
+                <Button variant="outline" disabled={!unidadeId} onClick={() => setImportarImagemOpen(true)}>
                   <ImagePlus className="w-4 h-4 mr-2" />
                   Importar Imagem
                 </Button>
-                <Button variant="outline" onClick={() => setImportarTextoOpen(true)}>
+                <Button variant="outline" disabled={!unidadeId} onClick={() => setImportarTextoOpen(true)}>
                   <FileText className="w-4 h-4 mr-2" />
                   Importar Texto
                 </Button>
-                <Button onClick={() => handleOpenDialog()}>
+                <Button disabled={!unidadeId} onClick={() => handleOpenDialog()}>
                   <Plus className="w-4 h-4 mr-2" />
                   Nova Escala
                 </Button>
@@ -458,13 +464,12 @@ const EscalaPage = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <label className="text-sm font-medium mb-2 block">Unidade</label>
-                <Select value={filterUnidade} onValueChange={setFilterUnidade}>
+                <Select value={filterUnidade} disabled>
                   <SelectTrigger>
-                    <SelectValue placeholder="Todas" />
+                    <SelectValue placeholder="Selecione no topo" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Todas</SelectItem>
-                    {unidadesPermitidas.map(u => (
+                    {unidades.map(u => (
                       <SelectItem key={u.id} value={u.id}>{u.nome}</SelectItem>
                     ))}
                   </SelectContent>
@@ -541,10 +546,15 @@ const EscalaPage = () => {
                         Carregando...
                       </TableCell>
                     </TableRow>
+                  ) : erroLeitura ? (
+                    <TableRow><TableCell colSpan={canEditEscala ? 10 : 9} className="text-center py-8">
+                      <p role="alert">Não foi possível carregar as escalas.</p>
+                      <Button variant="outline" className="mt-2" onClick={fetchEscalas}>Tentar novamente</Button>
+                    </TableCell></TableRow>
                   ) : escalas.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={canEditEscala ? 10 : 9} className="text-center py-8 text-muted-foreground">
-                        Nenhuma escala encontrada
+                        {unidadeId ? 'Nenhuma escala encontrada' : 'Selecione uma unidade no topo'}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -591,6 +601,7 @@ const EscalaPage = () => {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => {
+                                  if (!escalaNaUnidade(escala, unidadeId)) return;
                                   setDeletingEscala(escala);
                                   setDeleteDialogOpen(true);
                                 }}
@@ -632,7 +643,7 @@ const EscalaPage = () => {
                   <label className="text-sm font-medium mb-2 block">Unidade *</label>
                   <Select 
                     value={formData.unidade_id} 
-                    onValueChange={(v) => setFormData(prev => ({ ...prev, unidade_id: v }))}
+                    disabled
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
@@ -776,7 +787,8 @@ const EscalaPage = () => {
         <ImportarTextoModal
           open={importarTextoOpen}
           onOpenChange={setImportarTextoOpen}
-          unidades={unidades.map(u => ({ ...u, slug: u.nome.toLowerCase().replace(/\s+/g, '-') }))}
+          unidades={catalogoUnidades}
+          unidadeId={unidadeId || ''}
           onSuccess={fetchEscalas}
         />
 
@@ -784,12 +796,22 @@ const EscalaPage = () => {
         <ImportarImagemModal
           open={importarImagemOpen}
           onOpenChange={setImportarImagemOpen}
-          unidades={unidades.map(u => ({ ...u, slug: u.nome.toLowerCase().replace(/\s+/g, '-') }))}
+          unidades={catalogoUnidades}
+          unidadeId={unidadeId || ''}
           onSuccess={fetchEscalas}
         />
       </div>
     </Layout>
   );
+};
+
+const EscalaPage = () => {
+  const { user } = useAuth();
+  const { unidadeAtual, unidadesPermitidas, loading } = useUnidade();
+  const selecionada = !loading && user && unidadeAtual && unidadesPermitidas.some(u => u.id === unidadeAtual.id)
+    ? unidadeAtual : null;
+  // Clear rows, draft, edit/delete dialogs and import previews synchronously on a unit/account change.
+  return <EscalaDaUnidade key={`${user?.id || 'sem-login'}:${selecionada?.id || 'sem-unidade'}`} unidadeAtual={selecionada} />;
 };
 
 export default EscalaPage;

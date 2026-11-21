@@ -1,5 +1,10 @@
 # Roadmap
 
+## Escala — isolamento pelo seletor global — 21/11/2026
+- [x] Diagnosticar filtro local “Todas”, leituras sem unidade e corridas; RLS atual já restringe pelas unidades autorizadas e preserva acesso admin.
+- [x] Corrigir consultas, exportação, formulários e importações para a unidade global; descartar retornos antigos; troca permanece em /escala; sem alteração de registros/permissões.
+- [x] Validar sessão admin: Boa Viagem 31/Madalena 66/Setúbal 0, URL e resposta atrasada, zero escritas/erros; 26 testes aprovados e build OK. RLS auditada e testada localmente; perfil limitado hospedado não homologado. Relatório docs/escala-isolamento-unidade.md; sem publicação.
+
 ## Gestão Operacional unificada — 21/11/2026
 - [x] Auditar /tarefas e /operacional: componentes, fontes, relações, permissões instaladas, automações e consumidores; diagnóstico e plano preparados antes da implementação, sem mutações ou disparos.
 - [x] Plano aprovado; preparada rota de teste de consulta em CRM 2.0 com Hoje, Tarefas, Cronograma, Rotinas e Relatórios, preservando páginas originais e bloqueando mutações.
