@@ -5,6 +5,7 @@ import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { safeEqual } from '../_shared/telegram.ts'
 import { montarPainel } from './resumo.ts'
 import { receberBeneficios } from './beneficios.ts'
+import { ACAO_EXPORTAR, exportarIndicacoes } from './exportacaoIndicacoes.ts'
 
 const corsHeaders = {
   ...sdkCorsHeaders,
@@ -99,12 +100,18 @@ export function montarIndicacoes(rows: any[], nomes: Record<string, string>) {
 
 const comUnidade = (r: any) => ({ ...r, unidade: NOME_UNIDADE[r.unidade_id] ?? null })
 
-export async function handle(req: Request, deps: { secret?: string; client?: () => any } = {}): Promise<Response> {
+type Dependencias = { secret?: string; exportSecret?: string; exportScopes?: string; client?: () => any }
+export async function handle(req: Request, deps: Dependencias = {}): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
-  if (!autorizado(req.headers.get('x-evo-token'), deps.secret)) return json({ error: 'unauthorized' }, 401)
-
   const body = await req.json().catch(() => ({}))
+  if (body?.acao === ACAO_EXPORTAR) {
+    const result = await exportarIndicacoes(body, req.headers.get('x-evo-token'), {
+      secret: deps.exportSecret, scopes: deps.exportScopes, client: deps.client ?? clienteServidor,
+    })
+    return json(result.body, result.status)
+  }
+  if (!autorizado(req.headers.get('x-evo-token'), deps.secret)) return json({ error: 'unauthorized' }, 401)
   if (body?.acao === 'sincronizar_beneficios') {
     try {
       const client = deps.client ? deps.client() : clienteServidor()
@@ -184,17 +191,17 @@ function clienteServidor() {
 }
 
 // Mesmo histórico central, sem armazenar corpo, cabeçalho ou mensagem livre de erro.
-export async function handleAuditado(req: Request, deps: { secret?: string; client?: () => any } = {}) {
+export async function handleAuditado(req: Request, deps: Dependencias = {}) {
   const inicio = Date.now()
   const body = await req.clone().json().catch(() => null)
   const res = await handle(req, deps)
-  if (body?.acao === 'sincronizar_beneficios') {
+  if (body?.acao === 'sincronizar_beneficios' || body?.acao === ACAO_EXPORTAR) {
     try {
       const client = deps.client ? deps.client() : clienteServidor()
       const { error } = await client.from('integracao_requisicoes').insert({
         requisicao_id: crypto.randomUUID(), integracao: 'clube_indicacoes', recebida_em: new Date(inicio).toISOString(),
         metodo: req.method, token_presente: !!req.headers.get('x-evo-token')?.trim(),
-        autenticacao: autorizado(req.headers.get('x-evo-token'), deps.secret) ? 'autorizada' : deps.secret ? 'recusada' : 'nao_configurada', modo: 'sincronizar_beneficios',
+        autenticacao: autorizado(req.headers.get('x-evo-token'), body?.acao === ACAO_EXPORTAR ? deps.exportSecret : deps.secret) ? 'autorizada' : (body?.acao === ACAO_EXPORTAR ? deps.exportSecret : deps.secret) ? 'recusada' : 'nao_configurada', modo: body.acao,
         status_http: res.status, motivo: res.status === 200 ? (body.status === 'falha' ? 'falha_origem' : 'sucesso') : res.status === 401 ? 'autenticacao_recusada' : res.status === 400 ? 'payload_ou_vinculo_invalido' : res.status === 409 ? 'conflito_id' : 'erro_interno',
         duracao_ms: Date.now() - inicio,
       })
@@ -205,5 +212,9 @@ export async function handleAuditado(req: Request, deps: { secret?: string; clie
 }
 
 if (import.meta.main) {
-  Deno.serve((req) => handleAuditado(req, { secret: Deno.env.get('EVO_FORMS_PAINEL_TOKEN') }))
+  Deno.serve((req) => handleAuditado(req, {
+    secret: Deno.env.get('EVO_FORMS_PAINEL_TOKEN'),
+    exportSecret: Deno.env.get('EVO_CRM_INDICACOES_EXPORT_KEY'),
+    exportScopes: Deno.env.get('EVO_CRM_INDICACOES_EXPORT_UNIDADES'),
+  }))
 }

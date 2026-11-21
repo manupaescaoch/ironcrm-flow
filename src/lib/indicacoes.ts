@@ -17,6 +17,19 @@ export function podeEditarIndicacao(i: IndicacaoBase): boolean {
   return !i.indicador_lead_id;
 }
 
+export type FiltroConciliacao = 'todas' | StatusIndicacao;
+export function correspondeConciliacao(i: IndicacaoBase, filtro: FiltroConciliacao): boolean {
+  return filtro === 'todas' || statusIndicacao(i) === filtro;
+}
+
+export function podeConfirmarVinculo(selecionado: string | undefined, confirmado: boolean): boolean {
+  return !!selecionado && confirmado;
+}
+
+export function vinculoPersistido(row: { indicador_lead_id: string | null } | null, esperado: string): boolean {
+  return row?.indicador_lead_id === esperado;
+}
+
 // Candidato válido: outro aluno, mesma unidade.
 export function candidatoIndicadorValido(
   indicado: { lead_id: string; unidade_id: string },

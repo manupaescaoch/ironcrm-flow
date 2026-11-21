@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { format, startOfMonth, endOfMonth, subMonths, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CalendarIcon, Users, Gift, Info, Pencil, Trash2 } from 'lucide-react';
@@ -21,7 +22,7 @@ import { Helmet } from 'react-helmet';
 import { useToast } from '@/hooks/use-toast';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { Link2, Lock } from 'lucide-react';
-import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido } from '@/lib/indicacoes';
+import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido, correspondeConciliacao, podeConfirmarVinculo, vinculoPersistido, type FiltroConciliacao } from '@/lib/indicacoes';
 import { ClubeIndicacoesBeneficios } from '@/components/ClubeIndicacoesBeneficios';
 import { useAuth } from '@/contexts/AuthContext';
 import { podeConsultarUnidade } from '@/lib/clubeIndicacoes';
@@ -60,6 +61,8 @@ export default function Indicacoes() {
   const { user, papelStatus } = useAuth();
   const autorizado = !!unidadeAtual && podeConsultarUnidade(user?.id, papelStatus === 'ok', unidadeAtual.id, unidadesPermitidas);
   const [buscaAluno, setBuscaAluno] = useState('');
+  const [filtroConciliacao, setFiltroConciliacao] = useState<FiltroConciliacao>('todas');
+  const [identidadeConfirmada, setIdentidadeConfirmada] = useState(false);
 
   // Calculate date range based on filter
   const dateRange = useMemo(() => {
@@ -160,7 +163,7 @@ export default function Indicacoes() {
 
   // Global metrics (not affected by filter) - count unique leads
   const totalIndicacoesCRM = allIndicacoes.length;
-  const indicacoesVisiveis = indicacoes.filter(i => !buscaAluno || [i.quem_indicou, i.lead_nome, i.indicador_nome ?? ''].some(n => n.toUpperCase().includes(buscaAluno)));
+  const indicacoesVisiveis = indicacoes.filter(i => correspondeConciliacao(i, filtroConciliacao) && (!buscaAluno || [i.quem_indicou, i.lead_nome, i.indicador_nome ?? ''].some(n => n.toUpperCase().includes(buscaAluno))));
   const indicacoesConfirmadasCRM = new Set(allIndicacoes.filter(i => i.fechou_matricula).map(i => i.lead_id)).size;
 
   // Period metrics (affected by filter) - count unique leads
@@ -207,18 +210,22 @@ export default function Indicacoes() {
     enabled: !!vinculando && buscaIndicador.trim().length >= 2,
   });
 
-  const abrirVinculo = (i: Indicacao) => { setVinculando(i); setBuscaIndicador(''); setIndicadorSel(null); };
+  const abrirVinculo = (i: Indicacao) => { setVinculando(i); setBuscaIndicador(''); setIndicadorSel(null); setIdentidadeConfirmada(false); };
 
   const handleVincular = async () => {
-    if (!vinculando || !indicadorSel) return;
+    if (!vinculando || !indicadorSel || !podeConfirmarVinculo(indicadorSel.id, identidadeConfirmada) || vinculando.unidade_id !== unidadeAtual?.id || !autorizado) return;
     setIsSubmitting(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('interacoes')
         .update({ indicador_lead_id: indicadorSel.id } as any)
         .eq('id', vinculando.id)
-        .is('indicador_lead_id', null);
+        .eq('unidade_id', vinculando.unidade_id)
+        .is('indicador_lead_id', null)
+        .select('indicador_lead_id')
+        .maybeSingle();
       if (error) throw error;
+      if (!vinculoPersistido(data, indicadorSel.id)) throw new Error('Vínculo não confirmado. Atualize a lista antes de tentar novamente.');
       toast({ title: 'Indicador vinculado', description: `${indicadorSel.nome} vinculado a ${vinculando.lead_nome}.` });
       queryClient.invalidateQueries({ queryKey: ['indicacoes-periodo'] });
       queryClient.invalidateQueries({ queryKey: ['indicacoes-total'] });
@@ -344,6 +351,17 @@ export default function Indicacoes() {
               <div className="space-y-2 w-full sm:w-72">
                 <Label htmlFor="busca-aluno-indicacoes">Buscar aluno</Label>
                 <Input id="busca-aluno-indicacoes" value={buscaAluno} onChange={e => setBuscaAluno(e.target.value.toUpperCase())} placeholder="Indicador ou indicado" />
+              </div>
+              <div className="space-y-2 w-full sm:w-60">
+                <Label htmlFor="filtro-conciliacao">Conciliação comercial</Label>
+                <Select value={filtroConciliacao} onValueChange={v => setFiltroConciliacao(v as FiltroConciliacao)}>
+                  <SelectTrigger id="filtro-conciliacao"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas">Todas</SelectItem>
+                    <SelectItem value="pendente_conciliacao">Pendentes de conciliação</SelectItem>
+                    <SelectItem value="vinculada">Vinculadas</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Período</label>
@@ -653,7 +671,7 @@ export default function Indicacoes() {
               <Input
                 id="busca_indicador"
                 value={buscaIndicador}
-                onChange={(e) => { setBuscaIndicador(e.target.value.toUpperCase()); setIndicadorSel(null); }}
+                onChange={(e) => { setBuscaIndicador(e.target.value.toUpperCase()); setIndicadorSel(null); setIdentidadeConfirmada(false); }}
                 placeholder="Digite ao menos 2 letras do nome"
               />
               <div className="max-h-56 overflow-y-auto rounded-md border divide-y">
@@ -662,24 +680,29 @@ export default function Indicacoes() {
                 ) : candidatos.length === 0 ? (
                   <p className="p-3 text-sm text-muted-foreground">Nenhum aluno encontrado.</p>
                 ) : candidatos.map((c: any) => (
-                  <button
+                  <Button
                     key={c.id}
                     type="button"
-                    onClick={() => setIndicadorSel({ id: c.id, nome: c.nome })}
-                    className={cn('w-full text-left p-2 text-sm hover:bg-muted', indicadorSel?.id === c.id && 'bg-muted font-medium')}
+                    variant="ghost"
+                    onClick={() => { setIndicadorSel({ id: c.id, nome: c.nome }); setIdentidadeConfirmada(false); }}
+                    className={cn('w-full h-auto whitespace-normal justify-start text-left p-2 text-sm', indicadorSel?.id === c.id && 'bg-muted font-medium')}
                   >
                     {c.nome} <span className="text-muted-foreground">· {c.telefone ? `final ${String(c.telefone).replace(/\D/g, '').slice(-4)}` : 'sem telefone'}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
               Após vincular, a indicação fica consolidada: não pode ser trocada nem removida. Descontos e conferência são feitos no EVO OS.
             </p>
+            {indicadorSel && <div className="flex items-start gap-2">
+              <Checkbox id="confirmar-identidade-indicador" checked={identidadeConfirmada} onCheckedChange={v => setIdentidadeConfirmada(v === true)} />
+              <Label htmlFor="confirmar-identidade-indicador" className="text-sm leading-relaxed">Conferi a identidade de {indicadorSel.nome} como indicador de {vinculando?.lead_nome}. Este vínculo é comercial, não confirma identidade ABC ou benefício.</Label>
+            </div>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setVinculando(null)}>Cancelar</Button>
-            <Button onClick={handleVincular} disabled={!indicadorSel || isSubmitting}>
+            <Button onClick={handleVincular} disabled={!podeConfirmarVinculo(indicadorSel?.id, identidadeConfirmada) || isSubmitting}>
               {isSubmitting ? 'Vinculando...' : 'Confirmar vínculo'}
             </Button>
           </DialogFooter>

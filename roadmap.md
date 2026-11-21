@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Pedido 15:19: cobertura real 30 Setúbal/43 BV/77 Madalena, zero vínculos e zero IDs ABC; exportação exclusiva preparada na função existente, filtro e confirmação humana; 43 testes e tela real sem salvar/publicar. Relatório em docs/clube-indicacoes/exportacao-confirmada.md.
+- [ ] Identidades ABC e consumo OS: dependem de fonte oficial com IDs verificáveis para ambas as pontas e configuração exclusiva de exportação; nunca conciliar por nome.
 - [x] Pedido 14:57: contrato oficial fornecido; implementar leitor único autenticado com chave exclusiva EVO_OS_INDICACOES_KEY, destino fixo e escopo validado, reaproveitando a seção comercial.
 - [ ] Homologar retorno oficial positivo: EVO_OS_INDICACOES_KEY agora configurada, mas OS retorna 401; depende de corrigir chave exclusiva pelo campo seguro e importar/publicar conferência no EVO OS.
 - [x] Revalidar pedido de 14:51 UTC sem retrabalho: OS segue inacessível e secret exclusivo não localizado; ajustar ausência de conferência, confirmar 150 legados, RLS, 19 testes e tela real admin/celular sem mock/publicação.
