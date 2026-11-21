@@ -27,7 +27,9 @@ interface ConfigRow {
 }
 interface ZapiGroup { phone: string; name?: string }
 
-export default function WhatsAppComercial() {
+export default function WhatsAppComercial({ embedded = false }: { embedded?: boolean } = {}) {
+  // Na Central de Automações só o chip comercial aparece; o operacional (D-API) fica oculto.
+  const canais = embedded ? (['comercial'] as const) : (['comercial', 'operacional'] as const);
   const { isAdmin, loading: authLoading } = useAuth();
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [rows, setRows] = useState<Record<string, ConfigRow>>({});
@@ -178,13 +180,13 @@ export default function WhatsAppComercial() {
   if (!isAdmin) return <Navigate to="/" replace />;
 
   return (
-    <div className="container mx-auto py-6 space-y-4 max-w-5xl">
-      <div className="flex items-center justify-between">
+    <div className={embedded ? "space-y-4" : "container mx-auto py-6 space-y-4 max-w-5xl"}>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" asChild>
+          <Button variant="ghost" size="sm" asChild className={embedded ? "hidden" : undefined}>
             <Link to="/operacional"><ArrowLeft className="w-4 h-4 mr-1" /> Voltar</Link>
           </Button>
-          <h1 className="text-2xl font-bold">WhatsApp Comercial por Unidade</h1>
+          {embedded ? <h2 className="text-lg font-semibold">Z-API Comercial por unidade</h2> : <h1 className="text-2xl font-bold">WhatsApp Comercial por Unidade</h1>}
         </div>
         <Button variant="outline" size="sm" onClick={fetchGroups} disabled={loadingGroups}>
           {loadingGroups ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
@@ -209,7 +211,7 @@ export default function WhatsAppComercial() {
           <CardTitle className="text-base flex items-center gap-2 flex-wrap">
             <Activity className="w-4 h-4" />
             Saúde dos Chips Z-API
-            {(['comercial', 'operacional'] as const).map((ch) => {
+            {canais.map((ch) => {
               const st = health?.zapiByChannel?.[ch];
               const label = ch === 'comercial' ? 'EVO Comercial' : 'EVO Operacional';
               if (!st) {
@@ -239,7 +241,7 @@ export default function WhatsAppComercial() {
           </CardTitle>
           <div className="flex items-center gap-2 shrink-0">
           {(() => {
-            const datas = (['comercial', 'operacional'] as const)
+            const datas = canais
               .map((ch) => health?.zapiByChannel?.[ch])
               .filter((st: any) => st?.configured && st?.checkedAt)
               .map((st: any) => ({ em: new Date(st.checkedAt).getTime(), falhou: !!st.falhou }));
@@ -345,7 +347,7 @@ export default function WhatsAppComercial() {
       </Card>
 
       {/* ============= Painel Unificado — Envios de Hoje (Cronograma + Rotinas) ============= */}
-      <Card className="border-2">
+      {!embedded && <Card className="border-2">
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Operacional Hoje — Cronograma + Rotinas</CardTitle>
         </CardHeader>
@@ -399,7 +401,7 @@ export default function WhatsAppComercial() {
             );
           })}
         </CardContent>
-      </Card>
+      </Card>}
 
       {loading ? (
         <div className="py-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>

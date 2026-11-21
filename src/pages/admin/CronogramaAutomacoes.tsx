@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Layout } from '@/components/Layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -428,7 +428,8 @@ function AtividadesPorDia({ atividades, onToggle, onEdit }: { atividades: Cronog
   );
 }
 
-export default function AdminCronogramaAutomacoes() {
+export default function AdminCronogramaAutomacoes({ embedded = false }: { embedded?: boolean } = {}) {
+  const Wrap = embedded ? Fragment : Layout;
   const { jobs, isLoading: loadingJobs, toggleJob, updateSchedule } = useCronJobs();
   const { data: atividades = [], isLoading: loadingAtv, bulkUpdate, updateSingle } = useCronogramaAdminData();
 
@@ -473,11 +474,11 @@ export default function AdminCronogramaAutomacoes() {
 
   if (loadingJobs || loadingAtv) {
     return (
-      <Layout>
+      <Wrap>
         <div className="flex items-center justify-center h-96">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
-      </Layout>
+      </Wrap>
     );
   }
 
@@ -488,10 +489,10 @@ export default function AdminCronogramaAutomacoes() {
   };
 
   return (
-    <Layout>
-      <div className="p-4 md:p-6 space-y-6 pb-24">
+    <Wrap>
+      <div className={embedded ? "space-y-4 pb-24" : "p-4 md:p-6 space-y-6 pb-24"}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
+          <div className={embedded ? "hidden" : "flex items-center gap-3"}>
             <Calendar className="w-6 h-6 text-primary" />
             <div>
               <h1 className="text-2xl font-bold">Cronograma de Automações</h1>
@@ -504,15 +505,15 @@ export default function AdminCronogramaAutomacoes() {
         </div>
 
         <Tabs defaultValue="operacional">
-          <TabsList>
+          <TabsList className="flex-wrap h-auto">
             <TabsTrigger value="operacional" className="gap-1.5">
-              <Zap className="w-4 h-4" /> D-API MANU
+              <Zap className="w-4 h-4" /> {embedded ? 'Operação' : 'D-API MANU'}
             </TabsTrigger>
             <TabsTrigger value="operacional2" className="gap-1.5">
-              <Zap className="w-4 h-4" /> D-API OPERACIONAL
+              <Zap className="w-4 h-4" /> {embedded ? 'Avisos de eventos' : 'D-API OPERACIONAL'}
             </TabsTrigger>
             <TabsTrigger value="comercial" className="gap-1.5">
-              <MessageSquare className="w-4 h-4" /> Z-API Comercial
+              <MessageSquare className="w-4 h-4" /> {embedded ? 'Comercial' : 'Z-API Comercial'}
             </TabsTrigger>
             {outros.length > 0 && (
               <TabsTrigger value="outros">Outros ({outros.length})</TabsTrigger>
@@ -726,6 +727,6 @@ export default function AdminCronogramaAutomacoes() {
         open={!!creatingTipo}
         onOpenChange={(v) => !v && setCreatingTipo(null)}
       />
-    </Layout>
+    </Wrap>
   );
 }

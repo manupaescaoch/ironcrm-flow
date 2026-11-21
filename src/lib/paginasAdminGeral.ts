@@ -5,6 +5,7 @@ export const PAGINAS_ADMIN_GERAL = [
   '/configuracoes/integracoes',
   '/admin-users',
   '/admin/cronograma-automacoes',
+  '/admin/automacoes',
   '/admin/seguranca-propriedade',
   '/backups',
 ] as const;

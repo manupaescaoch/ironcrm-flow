@@ -53,11 +53,10 @@ import EncerramentoTecnico from "./pages/EncerramentoTecnico";
 import EncerramentoHorario from "./pages/EncerramentoHorario";
 import RelatorioDiarioComercial from "./pages/RelatorioDiarioComercial";
 import GruposWhatsApp from "./pages/admin/GruposWhatsApp";
-import WhatsAppComercial from "./pages/admin/WhatsAppComercial";
 import ZapiConexoes from "./pages/admin/ZapiConexoes";
-import CronogramaAutomacoes from "./pages/admin/CronogramaAutomacoes";
+import CentralAutomacoes from "./pages/admin/CentralAutomacoes";
+import WhatsAppComercial from "./pages/admin/WhatsAppComercial";
 import SegurancaPropriedade from "./pages/admin/SegurancaPropriedade";
-import TelegramIntegracao from "./pages/configuracoes/TelegramIntegracao";
 import DashboardOperacional from "./pages/DashboardOperacional";
 import OpsMeuDia from "./pages/ops/OpsMeuDia";
 import OpsCronograma from "./pages/ops/OpsCronograma";
@@ -302,9 +301,11 @@ const AppRoutes = () => (
     <Route path="/admin/grupos-whatsapp" element={<ProtectedRoute><GruposWhatsApp /></ProtectedRoute>} />
     <Route path="/admin/whatsapp-comercial" element={<ProtectedRoute><WhatsAppComercial /></ProtectedRoute>} />
     <Route path="/admin/zapi-conexoes" element={<AdminRoute><ZapiConexoes /></AdminRoute>} />
-    <Route path="/admin/cronograma-automacoes" element={<AdminGeralRoute><CronogramaAutomacoes /></AdminGeralRoute>} />
+    <Route path="/admin/automacoes" element={<AdminGeralRoute><CentralAutomacoes /></AdminGeralRoute>} />
+    <Route path="/admin/cronograma-automacoes" element={<Navigate to="/admin/automacoes?aba=automacoes" replace />} />
     <Route path="/admin/seguranca-propriedade" element={<AdminGeralRoute><SegurancaPropriedade /></AdminGeralRoute>} />
-    <Route path="/configuracoes/integracoes/telegram" element={<AdminGeralRoute><TelegramIntegracao /></AdminGeralRoute>} />
+    <Route path="/configuracoes/integracoes/telegram" element={<Navigate to="/admin/automacoes?aba=canais&canal=telegram" replace />} />
+    <Route path="/configuracoes/integracoes" element={<Navigate to="/admin/automacoes?aba=canais" replace />} />
 
 
     <Route path="/operacao" element={<ProtectedRoute><Operacao /></ProtectedRoute>} />

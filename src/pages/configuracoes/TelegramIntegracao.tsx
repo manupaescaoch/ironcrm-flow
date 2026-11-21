@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -81,7 +81,8 @@ function MetricCard({
   );
 }
 
-export default function TelegramIntegracao() {
+export default function TelegramIntegracao({ embedded = false }: { embedded?: boolean } = {}) {
+  const Wrap = embedded ? Fragment : Layout;
   const {
     health, connectedAt, users, groups, detected, falhas24h,
     loading, checking, loadHealth, loadData, callAdmin,
@@ -353,9 +354,9 @@ export default function TelegramIntegracao() {
   });
 
   return (
-    <Layout>
-      <div className="mx-auto w-full max-w-5xl p-4 md:p-8 space-y-6">
-        <header className="space-y-1.5">
+    <Wrap>
+      <div className={embedded ? "space-y-6" : "mx-auto w-full max-w-5xl p-4 md:p-8 space-y-6"}>
+        <header className={embedded ? "hidden" : "space-y-1.5"}>
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Configurações · Integrações
           </p>
@@ -851,6 +852,6 @@ export default function TelegramIntegracao() {
           </div>
         </DialogContent>
       </Dialog>
-    </Layout>
+    </Wrap>
   );
 }
