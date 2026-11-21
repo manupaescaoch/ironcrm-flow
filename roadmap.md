@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Gestão Operacional — Fase 3 — 21/11/2026
+- [x] Continuação local: arquivos binários por ocorrência, campos/validadores técnico/gerencial e lote transacional; 61 testes e duas rodadas de navegador aprovados, zero envios/escritas remotas/erros JS; relatório docs/gestao-operacional/fase3-paridade-complementar.md. Sem publicação.
 - [x] Reproduzir e unificar conclusão modal/Kanban somente no laboratório, com recorrência atômica e idempotente; confirmação com alvo explícito.
 - [x] Separar evidências/histórico por ocorrência local; consulta por execução existente e contexto geral sem atribuir datas presumidas.
 - [x] Validar comandos locais/navegação das três origens e Kanban original com adaptador local; 67 testes, zero erros JS/chamadas proibidas, build OK; relatório docs/gestao-operacional/fase3-resultados.md. Sem publicação.
