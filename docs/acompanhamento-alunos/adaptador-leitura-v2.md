@@ -2,6 +2,39 @@
 
 21/11/2026. **Parcial: adaptador interno preparado, conexão delegada real bloqueada.** Apenas no caminho de teste existente, no projeto atual; sem publicação, ambiente adicional, alterações de banco/permissões ou expansão do laboratório operacional.
 
+## Atualização após recebimento do contrato — 21/11/2026, 21:45 UTC
+
+O documento oficial foi recebido e preservado em `contrato-os-v2.md`. As seções anteriores abaixo são registro da preparação anterior: **o contrato não está mais ausente**. Suas evidências de HTTP e contagens são do OS e datadas; não foram reexecutadas aqui e não comprovam acesso do CRM.
+
+### Resultado desta etapa
+
+- Inventário declarativo E1–E5: caminhos relativos fixos, projeções E3 mínimas, ordenação estável e limites. Não contém host, token, conexão, fetch ou endpoint hospedado novo. Pedidos arbitrários, sincronização, RPC de confirmação e E0 são recusados.
+- E1: apenas `acompanhamento`, até 10 unidades sem duplicatas. E2: somente `student_birthdays`. E3: páginas até 1.000, unidade obrigatória, contratos 1/4/5, presença válida e janelas explícitas para entradas/logs. E4: até 3 unidades/16 períodos. E5: dias 7/14/21/30; somente pedido preparado, **repasse da resposta geográfica não implementado**.
+- Matriz de candidatos por aba baseada no contrato: Central E1/E2/E3; Renovações E3; Frequência E3/E5; Treinos e Vencidos E1/E3; Aniversariantes E2; Experiência E4; Comercial CRM primeiro/E4; Operação E3. Matriz documental não é catálogo de cobertura habilitada. E0 permanece fora, inclusive Setúbal.
+- Validação do DTO lógico de aluno/acompanhamento e metadados v2: IDs compostos, decimais sem perda de precisão, matrículas múltiplas, professor sem ID, fonte/data/cobertura/completude e paginação. Campos pessoais fora da whitelist são descartados; nascimento/telefone/contato anual removidos de listagens gerais. Estes validadores recebem **DTO já normalizado**, não fotos remotas E1/E2/E3/E4/E5 brutas.
+- Envelope visual passou a exigir metadados v2 e leitor compatível com a aba. Indicadores de fonte antiga/incompleta ficam null; nenhuma métrica é inferida dos registros de uma página. Catálogo CRM↔OS ainda ausente: o limite visual exige identidade de unidade coincidente e não pode habilitar mapeamentos por nome. Um futuro tradutor no servidor deverá comparar ambas as identidades após catálogo oficial.
+- Coletor paginado com callback injetável: erro, referência de foto divergente ou limite sem término descartam tudo. Não executa rede e ainda depende de evidência uniforme da foto antes/depois da leitura real.
+- Transporte de produção continua ausente. Não implementados consentimento OAuth, emissão/armazenamento criptografado de tokens, cursor assinado, rate limit, permissões de servidor ou validação remota: descrever/preparar contrato não equivale a autenticar.
+
+### Testes realizados
+
+- **49 testes aprovados, 0 falhas, 127 asserções, 3 arquivos**. Dados sintéticos em memória; sem rede, cadastros, mudanças de papéis ou automações.
+- Testes cobrem limites E1/E3/E4/E5, ações proibidas, unidades, datas/calendário, decimais, minimização, metadados, cobertura parcial, IDs, estado desconhecido, paginação com 2.501 registros, erro intermediário, troca de foto, cursores, cancelamento e falhas sanitizadas.
+- Lint dos quatro arquivos de contrato/leitura/testes: aprovado. Build automático: **OK** após correção de composição dos validadores e estreitamento de tipos; os erros intermediários não persistem.
+- Navegador com sessão CRM legítima existente, desktop 1280×1800: nove abas e atualização manual permanecem indisponíveis; captura inspecionada, sem overflow horizontal e sem erros JS. Barreira bloqueou cinco tentativas externas de métodos não classificados como leitura na inicialização compartilhada. Nenhuma escrita foi permitida nem transporte OS configurado.
+- Não homologados: dados preenchidos pela UI, delegação/perfis reais OS, negativas remotas, E0 ou integrações ABC. Não há alegação de leitura integrada ponta a ponta.
+
+### Bloqueios e próximos passos indispensáveis
+
+1. Disponibilizar mecanismo OAuth delegado realmente hospedado do OS, registro/consentimento CRM e comprovar tokens aceitos pelos leitores; autorização explícita antes de qualquer configuração real. Nunca copiar sessão ou reutilizar chave de indicações/administrativa.
+2. Obter catálogo autorizado CRM↔OS por UUID e código dos helpers existentes de frequência/renovação/aniversário/técnico, além das amostras estruturais sanitizadas e metadados de completude. O documento não fornece os UUIDs nem os helpers executáveis; não mapear por aliases.
+3. Implementar tradutores de payloads brutos, composição real das nove abas e whitelist agregada E4/E5 no servidor autorizado. Faltam filtros, cálculos OS reutilizáveis, prova de foto, cursor opaco vinculado à concessão e reavaliação de direitos a cada leitura. Não encaminhar `forms.geral` ou lista geográfica nominal.
+4. E0 só após comprovar ausência de efeitos do POST preview, filial/data, schema, IDs, completude e atualização de Setúbal; sem chamada nesta etapa. Status 3, treinos legados, professor identificado, respostas/filas individuais e reservas permanecem indisponíveis.
+
+Banco, autenticação hospedada, permissões, integrações, dados e automações preservados; nenhum novo ambiente, laboratório ampliado ou publicação.
+
+## Registro anterior — anterior ao recebimento do contrato
+
 ## Evidência e cobertura
 
 - Nova tentativa de checkout somente leitura de EVO OS recusada: nenhum projeto correspondente acessível neste workspace. O contrato E1–E5/E0 não foi encontrado nos documentos/código disponíveis nem na especificação anterior. Isso não prova ausência dos leitores no OS.

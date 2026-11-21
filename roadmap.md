@@ -1,9 +1,14 @@
 # Roadmap
 
+## Acompanhamento — contrato recebido — 21/11/2026
+- [x] Adequar preparação ao inventário E1–E5 e validar DTO lógico v2, minimização, limites e cobertura; 49 testes/127 asserções sem rede, lint aprovado, build OK, nove abas/atualização indisponíveis no navegador, zero erros JS; E0 e transporte desligados.
+- [x] Entregar resultado em docs/acompanhamento-alunos/adaptador-leitura-v2.md e preservar contrato-os-v2.md; sem mudanças hospedadas/publicação.
+- [ ] Ativar leitura real e compor nove abas: depende de OAuth delegado homologado, catálogo CRM↔OS por UUID, helpers OS e payloads sanitizados/completude; tradutores brutos E1–E5, whitelist E4/E5 e autorização por requisição ainda pendentes. E0 exige prova de pureza/filial/data/schema e segue bloqueado.
+
 ## Acompanhamento — adaptador de leitura — 21/11/2026
 - [x] Preparar limite interno de leitura, normalização e isolamento por usuário/unidade/aba/página, sem presumir o formato remoto ou habilitar E0.
 - [x] Conectar nove abas aos estados de leitura, atualização e paginação preparada; 14 testes locais/42 asserções, nove abas/atualização na UI indisponível em três tamanhos, zero erros JS e build OK. Transporte OS ausente; barreira bloqueou cinco chamadas externas da inicialização compartilhada.
-- [ ] Reutilizar E1–E5 e autenticação delegada reais: contrato v2.0 não localizado e snapshot EVO OS recusado; aguardando documento sem credenciais/dados pessoais. Não reutilizar chave de indicações nem ativar destino presumido.
+- [ ] Reutilizar E1–E5 e autenticação delegada reais: contrato v2.0 recebido; dependências remanescentes detalhadas na seção acima. Não reutilizar chave de indicações nem ativar destino presumido.
 - [x] Entregar resultados e limites em docs/acompanhamento-alunos/adaptador-leitura-v2.md; sem gravações, publicação ou ampliação do laboratório operacional. Delegação, cobertura E1–E5 e E0 continuam não homologados; testes em memória não os comprovam.
 
 ## Continuidade no projeto atual — 21/11/2026

@@ -1,17 +1,19 @@
 import { z } from 'zod';
 import { abasAcompanhamento } from './acompanhamentoAlunosTeste';
+import { leitoresPorAba, metadadosLeitura } from './acompanhamentoAlunosContrato';
 
 export type AbaAcompanhamento = typeof abasAcompanhamento[number]['id'];
 export type LeitorOS = 'E1' | 'E2' | 'E3' | 'E4' | 'E5';
 export type EscopoLeitura = { usuarioId: string; unidadeId: string };
 export type PedidoLeitura = EscopoLeitura & { aba: AbaAcompanhamento; cursor: string | null };
 
-// Internal presentation envelope only. This is NOT the unavailable EVO OS v2 payload.
-// A future server reader must authorize the caller and normalize the verified OS contract.
+// Presentation cells remain CRM-only; `fonte` follows the documented logical OS v2 envelope.
+// A future server reader must verify delegated authorization and compose the existing readers.
 const envelope = z.object({
   unidadeId: z.string().min(1),
   aba: z.enum(['central', 'renovacoes', 'frequencia', 'treinos', 'vencidos', 'aniversariantes', 'experiencia', 'comercial', 'operacao']),
   leitor: z.enum(['E1', 'E2', 'E3', 'E4', 'E5']),
+  fonte: metadadosLeitura,
   atualizadoEm: z.string().datetime({ offset: true }).nullable(),
   parcial: z.boolean(),
   indicadores: z.record(z.union([z.number().finite(), z.string().max(200), z.null()])),
@@ -22,7 +24,7 @@ const envelope = z.object({
 export type PaginaAcompanhamento = z.infer<typeof envelope>;
 export type ResultadoLeitura =
   | { estado: 'ok'; pagina: PaginaAcompanhamento }
-  | { estado: 'indisponivel' | 'sem_acesso' | 'erro'; motivo: 'contrato_pendente' | 'sem_cobertura' | 'autorizacao' | 'resposta_invalida' | 'falha_leitura' };
+  | { estado: 'indisponivel' | 'sem_acesso' | 'erro'; motivo: 'delegacao_pendente' | 'sem_cobertura' | 'autorizacao' | 'resposta_invalida' | 'falha_leitura' };
 
 // No tokens, endpoints, privilege decisions or browser-supplied delegation assertions.
 // The configured transport must call a caller-authenticated CRM server reader, never OS directly.
@@ -35,19 +37,29 @@ export function normalizarPagina(valor: unknown, pedido: PedidoLeitura, leitor: 
   const pagina = parsed.data;
   const aba = abasAcompanhamento.find(item => item.id === pedido.aba);
   if (!aba || pagina.unidadeId !== pedido.unidadeId || pagina.aba !== pedido.aba || pagina.leitor !== leitor) return null;
+  if (!(leitoresPorAba[pedido.aba] as readonly string[]).includes(leitor)) return null;
+  const fonte = pagina.fonte;
+  // Until a server-verified CRM↔OS unit catalog exists, no actual response can pass this boundary.
+  if (fonte.resource !== pedido.aba || fonte.coverage.authorized_unit_ids.length !== 1 || fonte.coverage.authorized_unit_ids[0] !== pedido.unidadeId ||
+    (fonte.status !== 'unavailable' && !fonte.coverage.covered_unit_ids.includes(pedido.unidadeId)) ||
+    pagina.atualizadoEm !== fonte.updated_at || pagina.parcial !== (fonte.status !== 'available') ||
+    pagina.proximoCursor !== fonte.pagination.next_cursor || pagina.registros.length > fonte.pagination.limit ||
+    (fonte.pagination.total !== null && fonte.pagination.total < pagina.registros.length) ||
+    (fonte.status === 'unavailable' && pagina.registros.length > 0)) return null;
   if (new Set(pagina.registros.map(item => item.id)).size !== pagina.registros.length) return null;
   if (pagina.registros.some(item => item.celulas.length !== aba.colunas.length)) return null;
   if (Object.keys(pagina.indicadores).some(key => !aba.indicadores.some(label => label === key))) return null;
   if (pagina.proximoCursor !== null && pagina.proximoCursor === pedido.cursor) return null;
   // Omitted metrics mean unavailable, not zero; no totals inferred from a page of rows.
-  return { ...pagina, indicadores: Object.fromEntries(aba.indicadores.map(key => [key, pagina.indicadores[key] ?? null])) };
+  return { ...pagina, indicadores: Object.fromEntries(aba.indicadores.map(key => [key,
+    fonte.stale || !fonte.coverage.complete || fonte.status === 'unavailable' ? null : pagina.indicadores[key] ?? null])) };
 }
 
 export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>, transporte?: TransporteLeitura) {
   const coberturaConfirmada = { ...cobertura };
   return async (pedido: PedidoLeitura, signal: AbortSignal): Promise<ResultadoLeitura> => {
     if (!pedido.usuarioId || !pedido.unidadeId) return { estado: 'sem_acesso', motivo: 'autorizacao' };
-    if (!transporte) return { estado: 'indisponivel', motivo: 'contrato_pendente' };
+    if (!transporte) return { estado: 'indisponivel', motivo: 'delegacao_pendente' };
     const leitor = coberturaConfirmada[pedido.aba];
     // E0 has no verified Setúbal mapping/homologation and cannot enter this catalog.
     if (!leitor || !['E1', 'E2', 'E3', 'E4', 'E5'].includes(leitor)) return { estado: 'indisponivel', motivo: 'sem_cobertura' };
@@ -64,5 +76,6 @@ export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>
   };
 }
 
-// Fail closed until actual E1–E5 coverage and delegated auth are verified.
+// Document received, but OAuth client/tokens and CRM↔OS catalog are not homologated.
+// Keep this disconnected: caller/unit claims in browser code never authorize OS reads.
 export const lerAcompanhamento = criarLeituraAcompanhamento({});
