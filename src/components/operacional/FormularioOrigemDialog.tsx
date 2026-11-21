@@ -33,19 +33,23 @@ const valorTexto = (v: unknown) => {
 export function FormularioOrigemDialog({
   origem,
   onClose,
+  escopoTeste,
 }: {
   origem: FormularioOrigem | null;
   onClose: () => void;
+  escopoTeste?: { userId: string; unidades: string[] };
 }) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['formulario-origem', origem?.tabela, origem?.id],
+    queryKey: escopoTeste ? ['formulario-origem-teste', escopoTeste.userId, escopoTeste.unidades.join(','), origem?.tabela, origem?.id] : ['formulario-origem', origem?.tabela, origem?.id],
     enabled: !!origem && origem.tabela !== 'formulario_previsto',
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from(origem!.tabela)
+      if (!origem) return null;
+      if (escopoTeste && (!escopoTeste.userId || !escopoTeste.unidades.length || !Object.hasOwn(TABELA_LABEL, origem.tabela))) throw new Error('Origem fora do escopo de consulta.');
+      const query = (supabase as any)
+        .from(origem.tabela)
         .select('*')
-        .eq('id', origem!.id)
-        .maybeSingle();
+        .eq('id', origem.id);
+      const { data, error } = await (escopoTeste ? query.in('unidade', escopoTeste.unidades) : query).maybeSingle();
       if (error) throw error;
       return data as Record<string, unknown> | null;
     },

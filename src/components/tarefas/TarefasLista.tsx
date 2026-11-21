@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Pencil, Trash2, ArrowUpDown, Archive, ArchiveRestore, AlertTriangle } from 'lucide-react';
+import { Pencil, Eye, Trash2, ArrowUpDown, Archive, ArchiveRestore, AlertTriangle } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -42,6 +42,7 @@ interface TarefasListaProps {
   onDeleteTask: (taskId: string) => Promise<void>;
   showArchived?: boolean;
   onUnarchiveTask?: (taskId: string) => Promise<void>;
+  readOnly?: boolean;
 }
 
 type SortField = 'titulo' | 'responsavel' | 'prioridade' | 'prazo' | 'status';
@@ -54,6 +55,7 @@ export function TarefasLista({
   onDeleteTask,
   showArchived = false,
   onUnarchiveTask,
+  readOnly = false,
 }: TarefasListaProps) {
   const { isAdmin } = useAuth();
   const [filterResponsavel, setFilterResponsavel] = useState('all');
@@ -303,10 +305,11 @@ export function TarefasLista({
                           size="icon"
                           className="h-8 w-8"
                           onClick={() => onTaskClick(task)}
+                          aria-label={readOnly ? `Consultar ${task.titulo}` : `Editar ${task.titulo}`}
                         >
-                          <Pencil className="w-4 h-4" />
+                          {readOnly ? <Eye className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
                         </Button>
-                        {isAdmin && (
+                        {isAdmin && !readOnly && (
                           <>
                             {task.arquivada && onUnarchiveTask ? (
                               <Button

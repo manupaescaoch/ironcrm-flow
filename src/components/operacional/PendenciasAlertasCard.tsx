@@ -24,7 +24,7 @@ const statusVariant: Record<string, string> = {
   vencido: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
 };
 
-export function PendenciasAlertasCard({ pendencias }: { pendencias: PendenciaItem[] }) {
+export function PendenciasAlertasCard({ pendencias, readOnly = false, escopoTeste }: { pendencias: PendenciaItem[]; readOnly?: boolean; escopoTeste?: { userId: string; unidades: string[] } }) {
   const [statusFiltro, setStatusFiltro] = useState('abertas');
   const [categoria, setCategoria] = useState('all');
   const [sel, setSel] = useState<PendenciaItem | null>(null);
@@ -44,6 +44,7 @@ export function PendenciasAlertasCard({ pendencias }: { pendencias: PendenciaIte
 
   const salvar = useMutation({
     mutationFn: async () => {
+      if (readOnly) throw new Error('Versão somente consulta.');
       if (!sel) return;
       const payload = {
         source_tabela: sel.source_tabela,
@@ -185,16 +186,16 @@ export function PendenciasAlertasCard({ pendencias }: { pendencias: PendenciaIte
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Responsável pela solução</Label>
-                  <Input value={form.responsavel} onChange={(e) => setForm({ ...form, responsavel: e.target.value })} className="h-8 text-xs" />
+                  <Input readOnly={readOnly} value={form.responsavel} onChange={(e) => setForm({ ...form, responsavel: e.target.value })} className="h-8 text-xs" />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Prazo</Label>
-                  <Input type="date" value={form.prazo} onChange={(e) => setForm({ ...form, prazo: e.target.value })} className="h-8 text-xs" />
+                  <Input readOnly={readOnly} type="date" value={form.prazo} onChange={(e) => setForm({ ...form, prazo: e.target.value })} className="h-8 text-xs" />
                 </div>
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Status</Label>
-                <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
+                <Select disabled={readOnly} value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
                   <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {['pendente', 'em_andamento', 'resolvido'].map((s) => <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>)}
@@ -205,6 +206,7 @@ export function PendenciasAlertasCard({ pendencias }: { pendencias: PendenciaIte
                 <Label className="text-xs">Solução registrada</Label>
                 <Textarea
                   value={form.solucao}
+                  readOnly={readOnly}
                   onChange={(e) => setForm({ ...form, solucao: e.target.value })}
                   className="text-xs min-h-[70px] !normal-case"
                   preserveCase
@@ -214,12 +216,12 @@ export function PendenciasAlertasCard({ pendencias }: { pendencias: PendenciaIte
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSel(null)}>Fechar</Button>
-            <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>Salvar</Button>
+            {!readOnly && <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>Salvar</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <FormularioOrigemDialog origem={origem} onClose={() => setOrigem(null)} />
+      <FormularioOrigemDialog origem={origem} onClose={() => setOrigem(null)} escopoTeste={escopoTeste} />
     </>
   );
 }

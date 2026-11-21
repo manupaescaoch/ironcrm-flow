@@ -2,7 +2,7 @@
 
 ## Gestão Operacional unificada — 21/11/2026
 - [x] Auditar /tarefas e /operacional: componentes, fontes, relações, permissões instaladas, automações e consumidores; diagnóstico e plano preparados antes da implementação, sem mutações ou disparos.
-- [ ] Após aprovação do plano, preparar versão consolidada isolada em CRM 2.0 com Hoje, Tarefas, Cronograma, Rotinas e Relatórios, preservando páginas originais.
+- [x] Plano aprovado; preparada rota de teste de consulta em CRM 2.0 com Hoje, Tarefas, Cronograma, Rotinas e Relatórios, preservando páginas originais e bloqueando mutações.
 - [ ] Homologar escopos, paridade sem duplicidade, navegação e estados em desktop/tablet/celular; sem publicação, migração, remoção de rotas ou mutações reais.
 
 ## Visual CRM 2.0 — 21/11/2026

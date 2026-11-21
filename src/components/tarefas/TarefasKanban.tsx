@@ -9,12 +9,16 @@ interface TarefasKanbanProps {
   tasks: Task[];
   onTaskClick: (task: Task) => void;
   onStatusChange: (taskId: string, newStatus: Task['status']) => Promise<void>;
+  readOnly?: boolean;
+  progressById?: Record<string, { completed: number; total: number } | null>;
 }
 
 export function TarefasKanban({
   tasks,
   onTaskClick,
   onStatusChange,
+  readOnly = false,
+  progressById,
 }: TarefasKanbanProps) {
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
 
@@ -27,6 +31,7 @@ export function TarefasKanban({
   );
 
   const handleDragOver = (e: React.DragEvent, status: string) => {
+    if (readOnly) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverColumn(status);
@@ -38,6 +43,7 @@ export function TarefasKanban({
 
   const handleDrop = async (e: React.DragEvent, newStatus: Task['status']) => {
     e.preventDefault();
+    if (readOnly) return;
     setDragOverColumn(null);
 
     const taskId = e.dataTransfer.getData('taskId');
@@ -107,6 +113,8 @@ export function TarefasKanban({
                       key={task.id}
                       task={task}
                       onClick={() => onTaskClick(task)}
+                      readOnly={readOnly}
+                      progress={progressById ? progressById[task.id] || null : undefined}
                     />
                   ))
                 )}

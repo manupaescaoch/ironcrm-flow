@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { toDateKey, type OpsExecucao, type OpsStatus } from '@/hooks/useOpsExecucao';
 import { deriveOpsStatus } from '@/components/ops/OpsStatusBadge';
+import { rotinaAplicaNoDia, prioridadeRotina } from '@/lib/gestaoOperacionalTeste';
 
 export interface OpsGestaoTarefa {
   id: string;
@@ -39,21 +40,6 @@ export interface OpsResumoUnidade {
 const sel = (s: string): string => s;
 
 const DAY_KEYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
-
-/** Prioridades de rotina (alta/media/baixa) para o padrão do EVO OPS */
-function prioridadeRotina(p: string | null): string {
-  if (p === 'media' || !p) return 'normal';
-  return p;
-}
-
-function rotinaAplicaNoDia(frequencia: string | null, dayKey: string): boolean {
-  const freq = frequencia || 'diaria';
-  if (freq.startsWith('semanal:')) {
-    const dias = freq.split(':')[1]?.split(',') || [];
-    return dias.includes(dayKey);
-  }
-  return true;
-}
 
 /**
  * Visão de gestão do dia — estritamente da unidade atual selecionada.

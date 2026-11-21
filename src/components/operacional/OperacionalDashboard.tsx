@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -33,7 +33,7 @@ import {
   presetRange,
   variacao,
 } from '@/lib/operacionalDashboard';
-import { OperacionalFiltros, useOperacionalDashboard } from '@/hooks/useOperacionalDashboard';
+import { OperacionalFiltros, useOperacionalDashboard, type EscopoRelatorioTeste } from '@/hooks/useOperacionalDashboard';
 import { OperacionalDashboardFiltros } from './OperacionalDashboardFiltros';
 import { AtendimentosTreinadorCard } from './AtendimentosTreinadorCard';
 import { EvolucaoIndicadoresCard } from './EvolucaoIndicadoresCard';
@@ -53,7 +53,7 @@ const txt = (itens: string[]): DrillItem[] => itens.map((texto) => ({ texto }));
 
 const fmtNum = (v: number | null, dec = 1) => (v === null || v === undefined ? 'Sem registro' : v.toFixed(dec).replace('.', ','));
 
-export function OperacionalDashboard() {
+export function OperacionalDashboard({ escopoTeste, periodoTeste }: { escopoTeste?: EscopoRelatorioTeste; periodoTeste?: { start: string; end: string } } = {}) {
   const [preset, setPreset] = useState<PeriodoPreset>('7d');
   const inicial = presetRange('7d');
   const [filtros, setFiltros] = useState<OperacionalFiltros>({
@@ -61,13 +61,16 @@ export function OperacionalDashboard() {
     turno: 'all',
     funcao: 'all',
     funcionario: 'all',
-    start: inicial.start,
-    end: inicial.end,
+    start: periodoTeste?.start || inicial.start,
+    end: periodoTeste?.end || inicial.end,
   });
   const [drill, setDrill] = useState<{ titulo: string; itens: DrillItem[] } | null>(null);
   const [origem, setOrigem] = useState<FormularioOrigem | null>(null);
 
-  const { data, isLoading, error } = useOperacionalDashboard(filtros);
+  useEffect(() => {
+    if (periodoTeste) setFiltros(f => ({ ...f, unidade: 'all', start: periodoTeste.start, end: periodoTeste.end }));
+  }, [periodoTeste?.start, periodoTeste?.end, escopoTeste?.unidades.join(',')]);
+  const { data, isLoading, error, refetch } = useOperacionalDashboard(filtros, escopoTeste);
 
   const mediaEquipe = data?.produtividade.mediaTreinador ?? null;
 
@@ -78,6 +81,7 @@ export function OperacionalDashboard() {
       <Card>
         <CardContent className="p-6 text-sm text-muted-foreground">
           Não foi possível carregar os indicadores operacionais. {(error as Error).message}
+          {escopoTeste && <Button variant="outline" className="mt-3" onClick={() => refetch()}>Tentar novamente</Button>}
         </CardContent>
       </Card>
     );
@@ -376,17 +380,17 @@ export function OperacionalDashboard() {
           </div>
 
           {/* 4ª linha */}
-          <PendenciasAlertasCard pendencias={data.pendencias} />
+          <PendenciasAlertasCard pendencias={data.pendencias} readOnly={!!escopoTeste} escopoTeste={escopoTeste} />
           <InsightsCard insights={data.insights} />
 
-          <Accordion type="single" collapsible>
+          {!escopoTeste && <Accordion type="single" collapsible>
             <AccordionItem value="cronograma">
               <AccordionTrigger className="text-sm">Cronograma e rotinas (envios e execuções)</AccordionTrigger>
               <AccordionContent>
                 <CronogramaDashboard />
               </AccordionContent>
             </AccordionItem>
-          </Accordion>
+          </Accordion>}
         </>
       )}
 
@@ -407,7 +411,7 @@ export function OperacionalDashboard() {
                       <Button
                         variant="link"
                         className="h-auto shrink-0 p-0 text-xs"
-                        onClick={() => setOrigem(i.origem!)}
+                        onClick={() => { if (i.origem) setOrigem(i.origem); }}
                       >
                         Ver formulário
                       </Button>
@@ -420,7 +424,7 @@ export function OperacionalDashboard() {
         </DialogContent>
       </Dialog>
 
-      <FormularioOrigemDialog origem={origem} onClose={() => setOrigem(null)} />
+      <FormularioOrigemDialog origem={origem} onClose={() => setOrigem(null)} escopoTeste={escopoTeste} />
     </div>
   );
 }

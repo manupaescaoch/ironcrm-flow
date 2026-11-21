@@ -38,20 +38,23 @@ interface RawData {
   atendimentos: AtendimentoRow[];
   tracking: PendenciaTracking[];
 }
+export interface EscopoRelatorioTeste { userId: string; unidades: string[] }
 
-function useRawOperacional(start: string, end: string) {
+function useRawOperacional(start: string, end: string, escopoTeste?: EscopoRelatorioTeste) {
   const { start: prevStart } = previousRange(start, end);
   return useQuery<RawData>({
-    queryKey: ['operacional-dashboard-raw', prevStart, end],
+    queryKey: escopoTeste ? ['operacional-dashboard-teste', escopoTeste.userId, escopoTeste.unidades.join(','), prevStart, end] : ['operacional-dashboard-raw', prevStart, end],
+    enabled: !escopoTeste || (!!escopoTeste.userId && escopoTeste.unidades.length > 0),
     queryFn: async () => {
       const fromTs = `${prevStart}T00:00:00-03:00`;
       const toTs = `${end}T23:59:59.999999-03:00`;
+      const porUnidade = <T extends { in: (column: string, values: string[]) => T }>(query: T): T => escopoTeste ? query.in('unidade', escopoTeste.unidades) : query;
       const [h, c, t, a, p] = await Promise.all([
-        fetchAllRows((from, to) => supabase.from('encerramento_horario_respostas').select('*', { count: 'exact' }).gte('data', prevStart).lte('data', end).order('id').range(from, to)),
-        fetchAllRows((from, to) => supabase.from('encerramento_coordenador_respostas').select('*', { count: 'exact' }).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
-        fetchAllRows((from, to) => supabase.from('encerramento_turno_respostas').select('*', { count: 'exact' }).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
-        fetchAllRows((from, to) => supabase.from('v_operacional_atendimentos').select('*', { count: 'exact' }).gte('data', prevStart).lte('data', end).order('formulario_id').order('origem').order('treinador').order('responsavel').range(from, to)),
-        fetchAllRows((from, to) => supabase.from('operacional_pendencias').select('*', { count: 'exact' }).order('id').range(from, to)),
+        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_horario_respostas').select('*', { count: 'exact' })).gte('data', prevStart).lte('data', end).order('id').range(from, to)),
+        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_coordenador_respostas').select('*', { count: 'exact' })).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
+        fetchAllRows((from, to) => porUnidade(supabase.from('encerramento_turno_respostas').select('*', { count: 'exact' })).gte('created_at', fromTs).lte('created_at', toTs).order('id').range(from, to)),
+        fetchAllRows((from, to) => porUnidade(supabase.from('v_operacional_atendimentos').select('*', { count: 'exact' })).gte('data', prevStart).lte('data', end).order('formulario_id').order('origem').order('treinador').order('responsavel').range(from, to)),
+        fetchAllRows((from, to) => porUnidade(supabase.from('operacional_pendencias').select('*', { count: 'exact' })).order('id').range(from, to)),
       ]);
       const err = h.error || c.error || t.error || a.error || p.error;
       if (err) throw err;
@@ -87,8 +90,8 @@ export interface QualidadeKPI {
   }[];
 }
 
-export function useOperacionalDashboard(filtros: OperacionalFiltros) {
-  const { data, isLoading, error, refetch } = useRawOperacional(filtros.start, filtros.end);
+export function useOperacionalDashboard(filtros: OperacionalFiltros, escopoTeste?: EscopoRelatorioTeste) {
+  const { data, isLoading, error, refetch } = useRawOperacional(filtros.start, filtros.end, escopoTeste);
   const prev = previousRange(filtros.start, filtros.end);
 
   const result = useMemo(() => {

@@ -25,13 +25,16 @@ import {
 import { cn } from '@/lib/utils';
 import { Task, PRIORIDADES } from '@/hooks/useTarefasData';
 import { TarefaCard } from './TarefaCard';
+import { parseDateOnly } from '@/lib/brasilia';
 
 interface TarefasCalendarioProps {
   tasks: Task[];
   onTaskClick: (task: Task) => void;
+  readOnly?: boolean;
+  progressById?: Record<string, { completed: number; total: number } | null>;
 }
 
-export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps) {
+export function TarefasCalendario({ tasks, onTaskClick, readOnly = false, progressById }: TarefasCalendarioProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [dayDialogOpen, setDayDialogOpen] = useState(false);
@@ -50,13 +53,13 @@ export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps
     const map = new Map<string, Task[]>();
     tasks.forEach((task) => {
       if (task.prazo) {
-        const dateKey = format(new Date(task.prazo), 'yyyy-MM-dd');
+        const dateKey = format((readOnly ? parseDateOnly(task.prazo) : null) || new Date(task.prazo), 'yyyy-MM-dd');
         const existing = map.get(dateKey) || [];
         map.set(dateKey, [...existing, task]);
       }
     });
     return map;
-  }, [tasks]);
+  }, [tasks, readOnly]);
 
   const getTasksForDay = (date: Date) => {
     const dateKey = format(date, 'yyyy-MM-dd');
@@ -95,10 +98,10 @@ export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps
           <Button variant="outline" size="sm" onClick={handleToday}>
             Hoje
           </Button>
-          <Button variant="outline" size="icon" onClick={handlePrevMonth}>
+          <Button variant="outline" size="icon" onClick={handlePrevMonth} aria-label="Mês anterior">
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <Button variant="outline" size="icon" onClick={handleNextMonth}>
+          <Button variant="outline" size="icon" onClick={handleNextMonth} aria-label="Próximo mês">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
@@ -135,6 +138,10 @@ export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps
                   dayTasks.length > 0 && 'hover:bg-muted/50'
                 )}
                 onClick={() => handleDayClick(day)}
+                role={readOnly ? 'button' : undefined}
+                tabIndex={readOnly && dayTasks.length ? 0 : undefined}
+                aria-label={readOnly ? `${format(day, 'dd/MM/yyyy')}, ${dayTasks.length} tarefas` : undefined}
+                onKeyDown={readOnly ? e => { if (e.key === 'Enter') handleDayClick(day); } : undefined}
               >
                 <div
                   className={cn(
@@ -154,6 +161,9 @@ export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps
                         getPrioridadeColor(task.prioridade)
                       )}
                       title={task.titulo}
+                      role={readOnly ? 'button' : undefined}
+                      tabIndex={readOnly ? 0 : undefined}
+                      onKeyDown={readOnly ? e => { if (e.key === 'Enter') { e.stopPropagation(); onTaskClick(task); } } : undefined}
                       onClick={(e) => {
                         e.stopPropagation();
                         onTaskClick(task);
@@ -191,6 +201,8 @@ export function TarefasCalendario({ tasks, onTaskClick }: TarefasCalendarioProps
                   <TarefaCard
                     key={task.id}
                     task={task}
+                    readOnly={readOnly}
+                    progress={progressById ? progressById[task.id] || null : undefined}
                     onClick={() => {
                       setDayDialogOpen(false);
                       onTaskClick(task);

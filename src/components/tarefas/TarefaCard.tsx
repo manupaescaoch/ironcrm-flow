@@ -9,12 +9,15 @@ import { Task, PRIORIDADES, RECORRENCIA_OPTIONS } from '@/hooks/useTarefasData';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { supabase } from '@/integrations/supabase/client';
+import { parseDateOnly } from '@/lib/brasilia';
 
 interface TarefaCardProps {
   task: Task;
   onClick?: () => void;
   isDragging?: boolean;
   compact?: boolean;
+  readOnly?: boolean;
+  progress?: { completed: number; total: number } | null;
 }
 
 interface SubtaskProgress {
@@ -22,7 +25,7 @@ interface SubtaskProgress {
   total: number;
 }
 
-export function TarefaCard({ task, onClick, isDragging, compact = false }: TarefaCardProps) {
+export function TarefaCard({ task, onClick, isDragging, compact = false, readOnly = false, progress }: TarefaCardProps) {
   const { unidades } = useUnidade();
   const [subtaskProgress, setSubtaskProgress] = useState<SubtaskProgress | null>(null);
   
@@ -38,12 +41,12 @@ export function TarefaCard({ task, onClick, isDragging, compact = false }: Taref
 
   const prazoStatus = useMemo(() => {
     if (!task.prazo) return null;
-    const prazoDate = new Date(task.prazo);
+    const prazoDate = (readOnly ? parseDateOnly(task.prazo) : null) || new Date(task.prazo);
     if (task.status === 'concluida') return 'completed';
     if (isPast(prazoDate) && !isToday(prazoDate)) return 'overdue';
     if (isToday(prazoDate)) return 'today';
     return 'upcoming';
-  }, [task.prazo, task.status]);
+  }, [task.prazo, task.status, readOnly]);
 
   const isOverdue = prazoStatus === 'overdue';
 
@@ -73,6 +76,10 @@ export function TarefaCard({ task, onClick, isDragging, compact = false }: Taref
 
   // Fetch subtask progress
   useEffect(() => {
+    if (progress !== undefined) {
+      setSubtaskProgress(progress);
+      return;
+    }
     const fetchProgress = async () => {
       const { data, error } = await supabase
         .from('task_subtasks')
@@ -90,7 +97,7 @@ export function TarefaCard({ task, onClick, isDragging, compact = false }: Taref
     };
 
     fetchProgress();
-  }, [task.id]);
+  }, [task.id, progress]);
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('taskId', task.id);
@@ -121,9 +128,13 @@ export function TarefaCard({ task, onClick, isDragging, compact = false }: Taref
         isDragging && 'opacity-50 rotate-2 scale-105 shadow-lg',
         isOverdue && 'border-red-500/50 bg-red-500/5'
       )}
-      draggable
+      draggable={!readOnly}
       onDragStart={handleDragStart}
       onClick={onClick}
+      role={readOnly ? 'button' : undefined}
+      tabIndex={readOnly ? 0 : undefined}
+      aria-label={readOnly ? `Consultar ${task.titulo}` : undefined}
+      onKeyDown={readOnly ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
     >
       <CardContent className="p-3 space-y-2">
         {/* Overdue badge */}
@@ -201,7 +212,7 @@ export function TarefaCard({ task, onClick, isDragging, compact = false }: Taref
           >
             <Calendar className="w-3 h-3" />
             <span>
-              {format(new Date(task.prazo), "dd 'de' MMM", { locale: ptBR })}
+              {format((readOnly ? parseDateOnly(task.prazo) : null) || new Date(task.prazo), "dd 'de' MMM", { locale: ptBR })}
               {task.hora_prazo && ` às ${task.hora_prazo.slice(0, 5)}`}
             </span>
           </div>

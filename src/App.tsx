@@ -11,6 +11,8 @@ import { TermoPropriedadeGate } from "@/components/seguranca/TermoPropriedadeGat
 import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNegado";
 import { VisualTesteProvider } from '@/contexts/VisualTesteContext';
 import DesignSystemTeste from './pages/DesignSystemTeste';
+import GestaoOperacionalTeste from './pages/GestaoOperacionalTeste';
+import { escopoGestaoTeste } from '@/lib/gestaoOperacionalTeste';
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
 
@@ -82,10 +84,10 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 const queryClient = new QueryClient();
 
 /** Leva o usuário com páginas restritas para a primeira página liberada. */
-function usePaginaBloqueada(): string | null {
+function usePaginaBloqueada(permissionPath?: string): string | null {
   const { paginasPermitidas } = useAuth();
   const location = useLocation();
-  if (paginaPermitida(location.pathname, paginasPermitidas)) return null;
+  if (paginaPermitida(permissionPath || location.pathname, paginasPermitidas)) return null;
   return paginaInicial(paginasPermitidas);
 }
 
@@ -96,9 +98,9 @@ function useLoginRedirect() {
   return `/login?next=${encodeURIComponent(target)}`;
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children, permissionPath }: { children: React.ReactNode; permissionPath?: string }) {
   const { user, loading, papelStatus, mustChangePassword } = useAuth();
-  const bloqueadaPara = usePaginaBloqueada();
+  const bloqueadaPara = usePaginaBloqueada(permissionPath);
   const loginTo = useLoginRedirect();
   const location = useLocation();
 
@@ -120,6 +122,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+function GestaoOperacionalTesteRoute() {
+  const { paginasPermitidas, userRole } = useAuth();
+  const scope = escopoGestaoTeste(paginasPermitidas, userRole);
+  if (!import.meta.env.DEV) return <NotFound />;
+  return <ProtectedRoute permissionPath={scope.tarefas ? '/tarefas' : '/operacional'}><GestaoOperacionalTeste /></ProtectedRoute>;
 }
 
 
@@ -280,6 +289,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 const AppRoutes = () => (
   <Routes>
     <Route path="/design-system-teste" element={<DesignSystemTeste />} />
+    <Route path="/design-system-teste/gestao-operacional" element={<GestaoOperacionalTesteRoute />} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
     <Route path="/anamnese" element={<AnamnesePublicaUniversal />} />
 
