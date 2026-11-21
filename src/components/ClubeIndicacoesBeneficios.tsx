@@ -12,10 +12,10 @@ import { estadoConferencia, leituraBeneficiosBloqueada, nomesSituacoes, percentu
 type Origem = { id: string; lead_id: string; lead_nome: string; indicador_lead_id: string | null; indicador_nome: string | null };
 const estados: Record<EstadoLeituraBeneficios, string> = {
   sem_chave: 'Sem chave de consulta', contrato_pendente: 'Consulta ainda não habilitada',
-  sem_conferencia: 'Sem conferência publicada', desatualizado: 'Dados desatualizados',
+  sem_conferencia: 'Sem conferência', desatualizado: 'Dados desatualizados',
   erro: 'Erro ao consultar benefícios', atualizado: 'Conferência atualizada', sem_acesso: 'Unidade não autorizada',
 };
-const dataHora = (d: string | null) => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Recife' }) : 'Não disponível';
+const dataHora = (d: string | null) => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Recife' }) : 'Sem conferência';
 
 export function ClubeIndicacoesBeneficios({ unidadeId, origens, busca }: { unidadeId: string; origens: Origem[]; busca: string }) {
   const { user, papelStatus } = useAuth();

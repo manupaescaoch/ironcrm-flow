@@ -1,5 +1,14 @@
 # Clube de Indicações — leitura oficial CRM → EVO OS
 
+## Revalidação do pedido de 21/11/2026 às 14:51 UTC
+
+- Reaproveitada a interface existente; único ajuste visual pendente: ausência de data e estado sem resultado usam “Sem conferência”. Nenhum percentual calculado, conexão duplicada ou chamada remota adicionada.
+- Nova tentativa de inspecionar o projeto OS informado recusada por falta de acesso. Busca no código continua sem leitor CRM→OS de Marketing/Clube. Listagem atual de 40 nomes de secrets não contém chave exclusiva reconhecível de leitura do Clube no CRM; a configuração relatada na origem não comprova armazenamento neste projeto.
+- Consulta somente leitura confirmou **150 registros comerciais, todos os 150 ainda pendentes de vínculo**. Políticas existentes de alunos, interações e unidades conferidas: papel admin no servidor ou unidade vinculada, com bloqueio adicional do termo em alunos/interações. Nenhuma escrita ou mudança de permissão.
+- 19 testes existentes aprovados. Navegador sem interceptação: acesso sem sessão cai no login; sessão admin real exibe cinco unidades, Boa Viagem contém 43 registros, busca por aluno indicado real reduz 43 para 1. “Sem conferência” na data, campos indisponíveis sem falso 0%, consulta desabilitada, nenhuma requisição ao candidato de benefícios, zero erros de execução e celular sem rolagem horizontal. Build automático OK.
+- Não foi feito novo ensaio com sessão de não-admin nem teste autenticado do endpoint OS, que segue indisponível; não alegar homologação dessa integração.
+- Pendências continuam: contrato real (endereço/método/cabeçalho/payload/identidades/escopos), chave exclusiva emitida pelo OS salva no CRM pelo campo seguro e homologação oficial por unidade. Solicitado ao usuário contrato e **nome**, nunca valor, da chave já configurada. Nenhum secret criado, função implantada, dado financeiro alterado ou publicação.
+
 ## Auditoria de 21/11/2026
 
 O usuário informa que o EVO OS já implementou endpoint próprio, separado de Marketing, autenticado com chave exclusiva read-only por unidade. Consulta do projeto informado pelas ferramentas deste workspace foi recusada por falta de acesso. Não foi possível inspecionar código, endpoint, método, cabeçalho, schema do payload, paginação, identidades ou autorização da origem.

@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Revalidar pedido de 14:51 UTC sem retrabalho: OS segue inacessível e secret exclusivo não localizado; ajustar ausência de conferência, confirmar 150 legados, RLS, 19 testes e tela real admin/celular sem mock/publicação.
 - [x] Auditar disponibilidade do OS/Marketing: snapshot OS recusado; nenhuma conexão CRM→OS Marketing localizada no código ou nomes de secrets disponíveis.
 - [x] Substituir leitura do espelho candidato por apresentação bloqueada, sem chave própria criada nem chamadas/mock; estados, carência explícita e stale >48h/ABC não confirmado.
 - [x] Validar tela real admin, filtro local de unidade, busca, computador/celular e 150 legados; 19 testes e RLS real consultada. Nenhuma gravação/publicação.
