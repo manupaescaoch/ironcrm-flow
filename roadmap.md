@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Gestão Operacional — Fase 3 — 21/11/2026
+- [x] Prioridade hospedada: inventário/documentação auditados; três rascunhos com banco próprio, mas secrets/serviços reais compartilhados inviabilizam homologação segura. Sem expandir laboratório/criar cópia/publicar; docs/gestao-operacional/ambiente-hospedado-isolamento.md.
+- [ ] Comprovar cinco limites e testar originais: depende de Remix independente criado pela interface e aberto no chat da cópia; nenhuma ferramenta disponível cria Remix, e rascunhos não isolam credenciais. Após inspeção, bloquear saídas/agendas apenas na cópia e usar contas autorizadas/dados sintéticos.
 - [x] Continuação local: arquivos binários por ocorrência, campos/validadores técnico/gerencial e lote transacional; 61 testes e duas rodadas de navegador aprovados, zero envios/escritas remotas/erros JS; relatório docs/gestao-operacional/fase3-paridade-complementar.md. Sem publicação.
 - [x] Reproduzir e unificar conclusão modal/Kanban somente no laboratório, com recorrência atômica e idempotente; confirmação com alvo explícito.
 - [x] Separar evidências/histórico por ocorrência local; consulta por execução existente e contexto geral sem atribuir datas presumidas.
