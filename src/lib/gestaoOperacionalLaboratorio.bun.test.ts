@@ -15,7 +15,7 @@ describe('Laboratório local — não certifica autorização hospedada', () => 
       await db.evidencia(i.id, i.unidade, 'EVIDÊNCIA');
       await db.concluir(i.id, i.unidade);
       await db.arquivar(i.id, i.unidade, true);
-      const [salvo] = await db.listar(i.unidade);
+      const salvo = (await db.listar(i.unidade)).find(row => row.id === i.id);
       expect(salvo?.origem).toBe(origem); expect(salvo?.unidade).toBe('lab:boa-viagem');
       expect(salvo?.status).toBe('concluida'); expect(salvo?.arquivada).toBe(true);
       expect(salvo?.evidencias).toEqual(['EVIDÊNCIA']); expect(salvo?.checklist[0]?.concluido).toBe(true);
@@ -59,10 +59,10 @@ describe('Laboratório local — não certifica autorização hospedada', () => 
     await db.concluir(i.id, i.unidade);
     expect((await db.listar(i.unidade))[0]?.status).toBe('concluida');
   }));
-  test('conclusão repetida é idempotente e não gera tarefas sem comando expresso', () => local(async db => {
+  test('conclusão repetida é idempotente e gera uma única próxima tarefa', () => local(async db => {
     const i = await db.criar(entrada());
     await db.concluir(i.id, i.unidade); await db.concluir(i.id, i.unidade);
-    expect(await db.listar(i.unidade)).toHaveLength(1);
+    expect(await db.listar(i.unidade)).toHaveLength(2);
     expect((await db.historico(i.id, i.unidade)).filter(e => e.acao === 'conclusão expressa')).toHaveLength(1);
   }));
   test('recorrência manual repetida/concorrente gera somente uma próxima ocorrência', () => local(async db => {

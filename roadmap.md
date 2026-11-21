@@ -1,5 +1,12 @@
 # Roadmap
 
+## Gestão Operacional — Fase 3 — 21/11/2026
+- [x] Reproduzir e unificar conclusão modal/Kanban somente no laboratório, com recorrência atômica e idempotente; confirmação com alvo explícito.
+- [x] Separar evidências/histórico por ocorrência local; consulta por execução existente e contexto geral sem atribuir datas presumidas.
+- [x] Validar comandos locais/navegação das três origens e Kanban original com adaptador local; 67 testes, zero erros JS/chamadas proibidas, build OK; relatório docs/gestao-operacional/fase3-resultados.md. Sem publicação.
+- [ ] Homologar paridade integral e detalhe com múltiplas execuções: campos/lote/cancelamento/arquivos/FU/equipe e transporte preenchido permanecem não homologados; comandos reais dependem do ambiente seguro abaixo.
+- [ ] Homologar autorização/integrações reais: depende de ambiente hospedado isolado e sessões legítimas operacionais; laboratório não comprova permissões reais.
+
 ## Acompanhamento de Alunos — 21/11/2026
 - [x] Auditar fontes locais e acesso ao EVO OS: snapshot e busca recusados; contrato de indicações existente não cobre acompanhamento.
 - [x] Preparar estrutura isolada das nove abas, vinculada ao seletor global, sem dados fictícios, chamadas não contratadas ou gravações.

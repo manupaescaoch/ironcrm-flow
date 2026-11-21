@@ -97,14 +97,39 @@ export async function criarLaboratorio(options: { pgliteWasmModule?: WebAssembly
       if (JSON.stringify(depois) === JSON.stringify(antes)) return antes;
       await tx.query('UPDATE lab_itens SET dados=$1 WHERE id=$2 AND unidade=$3', [JSON.stringify(depois), id, unidade]);
       await tx.query('INSERT INTO lab_historico(item_id,evento) VALUES ($1,$2)', [id, JSON.stringify({ acao, operador: 'TESTADOR LOCAL', instante: new Date().toISOString(), antes, depois })]);
+      // Both modal and Kanban commit completion and recurrence in this one transaction.
+      if (antes.status !== 'concluida' && depois.status === 'concluida' && depois.origem === 'tarefa' && depois.frequencia) {
+        await proximaNaTransacao(tx, depois);
+      }
       return depois;
+    });
+  }
+  async function proximaNaTransacao(tx: Pick<PGlite, 'query'>, atual: ItemLab) {
+    const existente = (await tx.query<{ dados: ItemLab }>('SELECT dados FROM lab_itens WHERE anterior=$1 AND unidade=$2', [atual.id, atual.unidade])).rows[0]?.dados;
+    if (existente) return existente;
+    const prazo = proximoPrazoLab(atual.prazo, atual.frequencia, atual.fim);
+    if (!prazo) return null;
+    const depois: ItemLab = { ...atual, id: crypto.randomUUID(), prazo, status: 'a_fazer', anterior: atual.id,
+      checklist: atual.checklist.map(c => ({ ...c, concluido: false })), evidencias: [] };
+    await tx.query('INSERT INTO lab_itens VALUES ($1,$2,$3,$4)', [depois.id, atual.unidade, atual.id, JSON.stringify(depois)]);
+    // Predecessor is a link, not a before-snapshot belonging to this occurrence.
+    await tx.query('INSERT INTO lab_historico(item_id,evento) VALUES ($1,$2)', [depois.id, JSON.stringify({ acao: 'criação de ocorrência local', operador: 'TESTADOR LOCAL', instante: new Date().toISOString(), antes: null, depois })]);
+    return depois;
+  }
+  function mudarStatus(id: string, unidade: string, status: string, updates?: { titulo: string; prazo: string }) {
+    if (!['a_fazer', 'em_andamento', 'aguardando', 'concluida'].includes(status)) throw new Error('Status inválido.');
+    return alterar(id, unidade, status === 'concluida' ? 'conclusão expressa' : 'alteração de status', i => {
+      if (i.arquivada) throw new Error('Restaure a ocorrência antes de alterar seu status.');
+      return { ...i, ...updates, status };
     });
   }
   return {
     listar, criar,
     editar: (id: string, unidade: string, titulo: string, prazo: string) => alterar(id, unidade, 'edição', i => ({ ...i, titulo: titulo.toUpperCase(), prazo })),
+    salvarModal: (id: string, unidade: string, titulo: string, prazo: string, status: string) => mudarStatus(id, unidade, status, { titulo: titulo.toUpperCase(), prazo }),
+    mudarStatus,
     reatribuir: (id: string, unidade: string, responsavel: string) => alterar(id, unidade, 'reatribuição', i => ({ ...i, responsavel: responsavel.toUpperCase() })),
-    concluir: (id: string, unidade: string) => alterar(id, unidade, 'conclusão expressa', i => ({ ...i, status: 'concluida' })),
+    concluir: (id: string, unidade: string) => mudarStatus(id, unidade, 'concluida'),
     arquivar: (id: string, unidade: string, arquivada: boolean) => alterar(id, unidade, arquivada ? 'arquivamento' : 'restauração', i => ({ ...i, arquivada })),
     checklist: (id: string, unidade: string, checklist: ItemLab['checklist']) => alterar(id, unidade, 'checklist', i => ({ ...i, checklist })),
     evidencia: (id: string, unidade: string, texto: string) => {
@@ -120,13 +145,8 @@ export async function criarLaboratorio(options: { pgliteWasmModule?: WebAssembly
       return db.transaction(async tx => {
         const atual = (await tx.query<{ dados: ItemLab }>('SELECT dados FROM lab_itens WHERE id=$1 AND unidade=$2 FOR UPDATE', [id, unidade])).rows[0]?.dados;
         if (!atual || atual.status !== 'concluida' || atual.arquivada || atual.origem !== 'tarefa') throw new Error('Conclua uma tarefa recorrente não arquivada.');
-        const existente = (await tx.query<{ dados: ItemLab }>('SELECT dados FROM lab_itens WHERE anterior=$1', [id])).rows[0]?.dados;
-        if (existente) return existente;
-        const prazo = proximoPrazoLab(atual.prazo, atual.frequencia, atual.fim);
-        if (!prazo) throw new Error('Nenhuma próxima ocorrência comprovada dentro do limite.');
-        const depois: ItemLab = { ...atual, id: crypto.randomUUID(), prazo, status: 'a_fazer', anterior: id, checklist: [], evidencias: [] };
-        await tx.query('INSERT INTO lab_itens VALUES ($1,$2,$3,$4)', [depois.id, unidade, id, JSON.stringify(depois)]);
-        await tx.query('INSERT INTO lab_historico(item_id,evento) VALUES ($1,$2)', [depois.id, JSON.stringify({ acao: 'recorrência manual local', operador: 'TESTADOR LOCAL', instante: new Date().toISOString(), antes: atual, depois })]);
+        const depois = await proximaNaTransacao(tx, atual);
+        if (!depois) throw new Error('Nenhuma próxima ocorrência comprovada dentro do limite.');
         return depois;
       });
     },
