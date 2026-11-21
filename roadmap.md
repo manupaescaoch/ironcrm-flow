@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Clube de Indicações — 21/11/2026
+- [x] Pedido 15:34: sessão injetada é admin; 57 testes aprovados, tela real nas três unidades, falhas locais recuperáveis/mobile, zero mutações comerciais; exportação sem chave/escopo; resultado ainda não apto para publicação.
+- [ ] Homologação comercial do Clube: requer sessão comercial real previamente autorizada, sem criação/impersonação/elevação; somente admin disponível em 21/11 15:34 UTC.
 - [x] Pedido 15:26: progresso por unidade e evidência humana imutável com usuário/data do servidor; migração aditiva 0068 aplicada, 30 testes aprovados e consultas reais nas três unidades, diálogo/celular verificados sem salvar; 150 pendentes preservados e sem publicação.
 - [x] Pedido 15:19: cobertura real 30 Setúbal/43 BV/77 Madalena, zero vínculos e zero IDs ABC; exportação exclusiva preparada na função existente, filtro e confirmação humana; 43 testes e tela real sem salvar/publicar. Relatório em docs/clube-indicacoes/exportacao-confirmada.md.
 - [ ] Identidades ABC e consumo OS: dependem de fonte oficial com IDs verificáveis para ambas as pontas e configuração exclusiva de exportação; nunca conciliar por nome.
