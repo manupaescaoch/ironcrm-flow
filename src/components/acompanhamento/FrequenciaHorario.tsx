@@ -50,7 +50,8 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado, ativo 
   const ind = horario ? indicadoresHorario(horario) : null;
   const mapa = horario ? mapaHorario(horario) : null;
   const parcial = Boolean(pagina?.parcial || estado?.paginasFaltando || intervalo.diasForaDoLimite);
-  const mensagem = carregando ? 'Consultando dados…' : resultado?.estado === 'sem_acesso' ? 'Acesso não autorizado.' : resultado?.estado === 'erro' ? 'Não foi possível consultar os dados.' : 'Dados ainda indisponíveis';
+  const erroPeriodo = resultado?.estado === 'erro' && resultado.motivo === 'periodo_nao_fechado';
+  const mensagem = carregando ? 'Consultando dados…' : resultado?.estado === 'sem_acesso' ? 'Acesso não autorizado.' : erroPeriodo ? 'Período inválido: há dias ainda não encerrados. Selecione um intervalo até ontem.' : resultado?.estado === 'erro' ? 'Não foi possível consultar os dados.' : 'Dados ainda indisponíveis';
 
   useEfeito(() => { onEstado?.({ carregando, status: pagina ? parcial ? 'parcial' : 'ok' : 'indisponivel', atualizadoEm: pagina?.atualizadoEm ?? null }); }, [carregando, pagina, parcial, onEstado]);
 
@@ -68,10 +69,12 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado, ativo 
       </div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <span className="text-muted-foreground">{br(intervalo.inicio)} a {br(intervalo.fim)}</span>
+        {pagina && <Badge variant={parcial ? 'secondary' : 'outline'}>{parcial ? 'Parcial' : 'Completo'}</Badge>}
         {carregandoPaginas && !carregando && <span role="status" className="text-muted-foreground">Carregando demais horários…</span>}
         <Button variant="outline" size="sm" disabled={carregando || carregandoPaginas} onClick={() => { forcar.current = true; setVersao(v => v + 1); }}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
       </div>
     </div>
+    {horario && <p role="status" className="text-xs text-muted-foreground">Período solicitado: {br(intervalo.inicio)} a {br(intervalo.fim)} · {horario.diasCobertos ?? 'Quantidade indisponível'} dias cobertos{horario.datasCobertas?.length ? ` · Cobertura disponível: ${br(horario.datasCobertas[0])} a ${br(horario.datasCobertas[horario.datasCobertas.length - 1])}` : ''}{intervalo.diasForaDoLimite > 0 ? ' · Mês anterior parcial: limite de 30 dias por consulta.' : ''}</p>}
 
     <section aria-label="Indicadores de frequência por horário" className="grid grid-cols-2 gap-4 border-b border-border pb-4 lg:grid-cols-4">
       {cards.map(([titulo, valor, extra]) => <div key={titulo} className="min-w-0">
@@ -120,7 +123,7 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado, ativo 
     </section> : <div role={resultado?.estado === 'erro' || resultado?.estado === 'sem_acesso' ? 'alert' : 'status'} aria-busy={carregando} className="mx-auto flex max-w-md flex-col items-center gap-3 py-12 text-center">
       <Unplug className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
       <p className="font-medium text-foreground">{pagina && !carregando ? 'Nenhum horário com entradas neste período.' : mensagem}</p>
-      {!pagina && !carregando && <p className="text-sm text-muted-foreground">Aguardando entradas físicas e cobertura do período no EVO OS.</p>}
+      {!pagina && !carregando && !erroPeriodo && resultado?.estado !== 'sem_acesso' && <p className="text-sm text-muted-foreground">Aguardando entradas físicas e cobertura do período no EVO OS.</p>}
       <Badge variant="outline">{nome}</Badge>
     </div>}
   </div>;

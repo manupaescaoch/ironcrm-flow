@@ -1,5 +1,10 @@
 # Roadmap
 
+## Frequência por horário — períodos encerrados — 22/11/2026
+- [x] Corrigir apenas datas Recife, seleção de período e cobertura parcial da aba; preservar autenticação/endpoints/demais abas. 25 testes / 103 asserções e compilação OK.
+- [x] Executar três leituras reais de Setúbal: 25/10–21/11, 16–21/11 e 01–30/10; todas HTTP 401 sem cobertura, datas/estado visual conferidos. Relatório docs/acompanhamento-alunos/horario-periodos-encerrados.md; sem publicação.
+- [ ] Confirmar cobertura e mapa reais: depende de sessão aceita no consumidor existente; não alterar autenticação nem apresentar respostas simuladas como reais.
+
 ## FU Renovação — preparação — 22/11/2026
 - [x] Preparar seis etapas por contrato/unidade, textos, destinos e bloqueios conservadores em planejador puro; sem gravações/agendas/envios reais.
 - [x] Exibir régua e status na aba Renovações; 28 testes novos + 10 regressões (142 asserções), navegador autenticado nas três unidades com respostas OS fictícias, desktop/celular sem erros ou overflow.

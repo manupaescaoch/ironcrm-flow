@@ -28,11 +28,11 @@ export type PaginaAcompanhamento = z.infer<typeof envelope>;
 export type PaginaVisual = Pick<PaginaAcompanhamento, 'atualizadoEm' | 'parcial' | 'indicadores' | 'registros' | 'proximoCursor'> & {
   detalhes?: { titulo: string; colunas: string[]; registros: PaginaAcompanhamento['registros'] }[];
   /** Structured "operacao" reply; values stay null when EVO OS does not publish them. */
-  horario?: { itens: { dia: number; hora: number; entradas: number | null; media: number | null; ocorrencias: number | null }[]; totalEntradas: number | null; diasEsperados: number | null; diasCobertos: number | null };
+  horario?: { itens: { dia: number; hora: number; entradas: number | null; media: number | null; ocorrencias: number | null }[]; totalEntradas: number | null; diasEsperados: number | null; diasCobertos: number | null; datasCobertas?: string[] | null };
 };
 export type ResultadoLeitura =
   | { estado: 'ok'; pagina: PaginaVisual }
-  | { estado: 'indisponivel' | 'sem_acesso' | 'erro'; motivo: 'delegacao_pendente' | 'sem_cobertura' | 'autorizacao' | 'resposta_invalida' | 'falha_leitura' };
+  | { estado: 'indisponivel' | 'sem_acesso' | 'erro'; motivo: 'delegacao_pendente' | 'sem_cobertura' | 'autorizacao' | 'resposta_invalida' | 'falha_leitura' | 'periodo_nao_fechado' };
 
 // No tokens, endpoints, privilege decisions or browser-supplied delegation assertions.
 // The configured transport must call a caller-authenticated CRM server reader, never OS directly.
@@ -91,6 +91,13 @@ export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>
 // CRM authenticates and signs on the server; its default-off switch remains authoritative.
 const consultarAcompanhamento = criarConsumidorDireto(async (body, signal) => {
   const { data, error } = await supabase.functions.invoke('acompanhamento-oauth', { body, signal });
+  if (body.aba === 'operacao') {
+    console.info('[frequencia-horario] consulta', { inicio: body.inicio, fim: body.fim, status: error?.context instanceof Response ? error.context.status : error ? 'erro' : 200 });
+    if (error?.context instanceof Response) {
+      const respostaErro = await error.context.clone().json().catch(() => null);
+      if (respostaErro?.motivo === 'dias_ainda_nao_fechados' || respostaErro?.reason_code === 'dias_ainda_nao_fechados' || respostaErro?.error === 'dias_ainda_nao_fechados') return { estado: 'erro', motivo: 'dias_ainda_nao_fechados' };
+    }
+  }
   if (error) {
     const context = error.context;
     if (context instanceof Response) {

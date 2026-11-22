@@ -21,6 +21,7 @@ const faixa = z.object({ faixa: texto, ativos: valor, ausentes: valor });
 export function apresentarDireto(raw: unknown, pedido: PedidoLeitura): ResultadoLeitura {
   const controle = z.object({ estado: z.string() }).safeParse(raw);
   if (!controle.success) return { estado: 'erro', motivo: 'resposta_invalida' };
+  if (pedido.aba === 'operacao' && raw && typeof raw === 'object' && ['motivo', 'reason_code', 'error'].some(k => (raw as Record<string, unknown>)[k] === 'dias_ainda_nao_fechados')) return { estado: 'erro', motivo: 'periodo_nao_fechado' };
   if (controle.data.estado === 'sem_acesso') return { estado: 'sem_acesso', motivo: 'autorizacao' };
   if (controle.data.estado === 'indisponivel') return { estado: 'indisponivel', motivo: 'sem_cobertura' };
   try {
@@ -64,8 +65,11 @@ export function apresentarDireto(raw: unknown, pedido: PedidoLeitura): Resultado
       if (r.presencas.proximoCursor && Number(r.presencas.proximoCursor) <= Number(pedido.cursor ?? 0)) throw new Error('cursor');
       pagina.indicadores = { 'Entradas físicas': r.presencas.total_entradas, 'Dias cobertos': r.presencas.dias_cobertos?.length ?? null, Ocupação: null };
       pagina.proximoCursor = r.presencas.proximoCursor;
-      pagina.parcial ||= r.presencas.status === 'parcial';
-      pagina.horario = { itens: r.presencas.itens.map(i => ({ dia: i.dia_semana, hora: i.hora, entradas: numero(i.entradas), media: numero(i.media), ocorrencias: numero(i.ocorrencias_cobertas) })), totalEntradas: numero(r.presencas.total_entradas), diasEsperados: numero(r.presencas.dias_esperados), diasCobertos: r.presencas.dias_cobertos?.length ?? null };
+      const datasCobertas = r.presencas.dias_cobertos === null ? null : [...new Set(r.presencas.dias_cobertos.filter((d): d is string => d !== null).map(d => d.slice(0, 10)))].sort();
+      if (datasCobertas?.some(d => (pedido.inicio && d < pedido.inicio) || (pedido.fim && d > pedido.fim))) throw new Error('cobertura_fora_periodo');
+      const esperados = numero(r.presencas.dias_esperados);
+      pagina.parcial ||= r.presencas.status === 'parcial' || (datasCobertas !== null && esperados !== null && datasCobertas.length < esperados);
+      pagina.horario = { itens: r.presencas.itens.map(i => ({ dia: i.dia_semana, hora: i.hora, entradas: numero(i.entradas), media: numero(i.media), ocorrencias: numero(i.ocorrencias_cobertas) })), totalEntradas: numero(r.presencas.total_entradas), diasEsperados: esperados, diasCobertos: datasCobertas?.length ?? null, datasCobertas };
       pagina.registros = r.presencas.itens.map(i => ({ id: `${i.dia_semana}:${i.hora}`, celulas: [['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][i.dia_semana], `${String(i.hora).padStart(2, '0')}:00`, celula(i.entradas), celula(i.media), celula(i.ocorrencias_cobertas)] }));
     }
     return { estado: 'ok', pagina };
@@ -79,6 +83,10 @@ export function criarConsumidorDireto(transporte: TransporteDireto) {
     if (!(seletoresDiretos as readonly string[]).includes(pedido.aba)) return { estado: 'indisponivel', motivo: 'sem_cobertura' };
     try {
       if (signal.aborted) throw new Error('cancelado');
+      if (pedido.aba === 'operacao' && pedido.fim) {
+        const hojeRecife = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Recife', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (pedido.fim >= hojeRecife) return { estado: 'erro', motivo: 'periodo_nao_fechado' };
+      }
       const raw = await transporte({ acao: 'ler_direto', unidade_id: pedido.unidadeId, aba: pedido.aba, cursor: pedido.cursor, limite: 100, ...(pedido.dias !== undefined ? { dias: pedido.dias } : {}), ...(pedido.inicio && pedido.fim ? { inicio: pedido.inicio, fim: pedido.fim } : {}) }, signal);
       if (signal.aborted) throw new Error('cancelado');
       return apresentarDireto(raw, pedido);

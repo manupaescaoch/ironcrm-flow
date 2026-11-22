@@ -1,9 +1,15 @@
 import { expect, test } from 'bun:test';
 import { indicadoresHorario, intervaloPeriodo, mapaHorario } from './frequenciaHorario';
 
-test('períodos: 4 semanas = 28 dias, última semana = 7 dias', () => {
-  expect(intervaloPeriodo('quatro_semanas', new Date(2026, 10, 22))).toEqual({ inicio: '2026-10-26', fim: '2026-11-22', diasForaDoLimite: 0 });
-  expect(intervaloPeriodo('ultima_semana', new Date(2026, 10, 22))).toEqual({ inicio: '2026-11-16', fim: '2026-11-22', diasForaDoLimite: 0 });
+test('4 semanas são 25/10 a 21/11/2026: 28 dias completos em Recife', () => {
+  expect(intervaloPeriodo('quatro_semanas', new Date('2026-11-22T20:35:00Z'))).toEqual({ inicio: '2026-10-25', fim: '2026-11-21', diasForaDoLimite: 0 });
+});
+test('última semana preserva início do filtro CRM e exclui hoje: 16 a 21/11', () => {
+  expect(intervaloPeriodo('ultima_semana', new Date('2026-11-22T20:35:00Z'))).toEqual({ inicio: '2026-11-16', fim: '2026-11-21', diasForaDoLimite: 0 });
+});
+test('meia-noite UTC ainda é o dia anterior no Recife', () => {
+  expect(intervaloPeriodo('quatro_semanas', new Date('2026-11-23T01:00:00Z')).fim).toBe('2026-11-21');
+  expect(intervaloPeriodo('quatro_semanas', new Date('2026-11-23T03:00:00Z')).fim).toBe('2026-11-22');
 });
 test('mês anterior com 31 dias respeita o limite de 30 dias e informa o dia de fora', () => {
   expect(intervaloPeriodo('mes_anterior', new Date(2026, 10, 22))).toEqual({ inicio: '2026-10-01', fim: '2026-10-30', diasForaDoLimite: 1 });

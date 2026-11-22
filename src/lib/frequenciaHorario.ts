@@ -8,7 +8,8 @@ export const MAX_DIAS_CONSULTA = 30;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function intervaloPeriodo(periodo: PeriodoHorario, hoje = new Date()) {
-  const base = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Recife', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(hoje).map(p => [p.type, p.value]));
+  const base = new Date(Number(partes.year), Number(partes.month) - 1, Number(partes.day));
   if (periodo === 'mes_anterior') {
     const inicio = new Date(base.getFullYear(), base.getMonth() - 1, 1);
     const ultimo = new Date(base.getFullYear(), base.getMonth(), 0);
@@ -16,8 +17,10 @@ export function intervaloPeriodo(periodo: PeriodoHorario, hoje = new Date()) {
     const fim = diasMes > MAX_DIAS_CONSULTA ? new Date(inicio.getFullYear(), inicio.getMonth(), MAX_DIAS_CONSULTA) : ultimo;
     return { inicio: iso(inicio), fim: iso(fim), diasForaDoLimite: Math.max(0, diasMes - MAX_DIAS_CONSULTA) };
   }
-  const dias = periodo === 'ultima_semana' ? 7 : 28;
-  return { inicio: iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() - (dias - 1))), fim: iso(base), diasForaDoLimite: 0 };
+  const ontem = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 1);
+  // Preserve the CRM's existing seven-day selection start; cap its end at yesterday.
+  const inicio = new Date(base.getFullYear(), base.getMonth(), base.getDate() - (periodo === 'ultima_semana' ? 6 : 28));
+  return { inicio: iso(inicio), fim: iso(ontem), diasForaDoLimite: 0 };
 }
 
 type Horario = NonNullable<PaginaVisual['horario']>;
