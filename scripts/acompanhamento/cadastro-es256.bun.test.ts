@@ -12,7 +12,7 @@ test('cadastro sintético retorna apenas pública; privada importada pelo assina
   const canonical = JSON.stringify({ crv: publico.public_jwk.crv, kty: publico.public_jwk.kty, x: publico.public_jwk.x, y: publico.public_jwk.y });
   expect(publico.thumbprint_sha256).toBe(Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical))).toString('base64url'));
   if (!privada) throw new Error('importacao_sintetica_falhou');
-  const { token, claims } = await assinarDeclaracao(privada, { kid: publico.kid, emissor: 'urn:evo-crm:homologacao', audiencia: 'urn:evo-os:crm-acompanhamento:homologacao', crmUserRef: 'synthetic-ref', sessao: 'synthetic-session', unidadeOS: '22222222-2222-4222-8222-222222222222', aba: 'frequencia', corpo: '{"dias":30}' });
+  const { token, claims } = await assinarDeclaracao(privada, { kid: publico.kid, emissor: 'urn:evo-crm:homologacao', audiencia: 'urn:evo-os:crm-acompanhamento:homologacao', crmUserRef: 'synthetic-ref', sessao: 'synthetic-session', unidadeOS: '22222222-2222-4222-8222-222222222222', unidadesOS: ['22222222-2222-4222-8222-222222222222'], aba: 'frequencia', corpo: '{"dias":30}' });
   const [h, p, s] = token.split('.');
   const chave = await crypto.subtle.importKey('jwk', publico.public_jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, chave, Buffer.from(s, 'base64url'), new TextEncoder().encode(`${h}.${p}`))).toBe(true);

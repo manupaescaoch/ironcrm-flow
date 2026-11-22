@@ -15,6 +15,19 @@ export function emissorCRM(valor: string) {
 export const VALIDADE_MAX_S = 60;
 export const DIAS_FREQUENCIA = [7, 14, 21, 30] as const;
 
+/** Explicit official UUID pairs; names are never used to resolve authorization. */
+export const UNIDADES_DIRETAS_OS: Readonly<Record<string, string>> = Object.freeze({
+  '00000000-0000-0000-0000-000000000000': 'fab23884-583b-483a-a40c-fa5161d6f710',
+  'f3d048da-31d7-48df-b1f1-7e2a809c9a9a': '26a78d7b-74c5-4685-a472-573ff4d1b235',
+  'b4df0ba8-7fa8-4f28-8924-d5ce6a9b50c6': 'c2011c2f-5f1a-4231-b649-02eaa8d55805',
+});
+export function escopoDireto(unidadesCRM: readonly string[], selecionada: string) {
+  const unidadeOS = UNIDADES_DIRETAS_OS[selecionada];
+  const unidadesOS = [...new Set(unidadesCRM.map(id => UNIDADES_DIRETAS_OS[id]).filter((id): id is string => typeof id === 'string'))].sort();
+  if (!unidadesCRM.includes(selecionada) || !unidadeOS || !unidadesOS.includes(unidadeOS)) throw new Error('sem_cobertura');
+  return { unidadeOS, unidadesOS };
+}
+
 export function pedidoDireto(aba: string, unidadeOS: string, ref: string, cursor: string | null, limite: number, dias?: number) {
   if (!(COBERTURA_OS as readonly string[]).includes(aba)) throw new Error('sem_cobertura');
   const base = pedidoOS(aba, unidadeOS, ref, cursor, limite);
@@ -40,17 +53,22 @@ export function audienciaOS(valor: string) {
   if (v.length < 8 || v.length > 200 || /\s/.test(v)) throw new Error('audiencia_invalida');
   return v;
 }
-export interface DadosDeclaracao { kid: string; emissor: string; audiencia: string; crmUserRef: string; sessao: string; unidadeOS: string; aba: AbaOS; corpo: string; agora?: number; nonce?: string; validade?: number }
+export interface DadosDeclaracao { kid: string; emissor: string; audiencia: string; crmUserRef: string; sessao: string; unidadeOS: string; unidadesOS: readonly string[]; aba: AbaOS; corpo: string; agora?: number; nonce?: string; validade?: number }
 /** Signs over the exact body bytes sent; session id is hashed so it never leaves the CRM. */
 export async function assinarDeclaracao(chave: CryptoKey, d: DadosDeclaracao) {
   const validade = d.validade ?? VALIDADE_MAX_S;
   if (!Number.isInteger(validade) || validade < 1 || validade > VALIDADE_MAX_S) throw new Error('validade_invalida');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(d.kid)) throw new Error('kid_invalido');
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  if (!Array.isArray(d.unidadesOS) || d.unidadesOS.length < 1 || d.unidadesOS.length > 20 ||
+    d.unidadesOS.some(id => !uuid.test(id)) || new Set(d.unidadesOS).size !== d.unidadesOS.length ||
+    !d.unidadesOS.includes(d.unidadeOS)) throw new Error('permissao_unidade_ausente');
+  if (!(COBERTURA_OS as readonly string[]).includes(d.aba)) throw new Error('sem_cobertura');
   const iss = emissorCRM(d.emissor);
   const iat = Math.floor((d.agora ?? Date.now()) / 1000);
   const claims = {
     iss, aud: audienciaOS(d.audiencia), purpose: FINALIDADE_DIRETA, sub: d.crmUserRef, method: METODO_DIRETO, path: CAMINHO_DIRETO,
-    sid: await sha256Hex(`sessao:${d.sessao}`), unit_id: d.unidadeOS, aba: d.aba,
+    sid: await sha256Hex(`sessao:${d.sessao}`), unit_id: d.unidadeOS, unit_ids: [...d.unidadesOS].sort(), aba: d.aba,
     body_sha256: await sha256Hex(d.corpo), jti: d.nonce ?? crypto.randomUUID(), iat, nbf: iat, exp: iat + validade,
   };
   const input = `${enc({ alg: 'ES256', typ: TYP_DIRETO, kid: d.kid })}.${enc(claims)}`;

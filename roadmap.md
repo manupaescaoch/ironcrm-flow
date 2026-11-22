@@ -1,5 +1,10 @@
 # Roadmap
 
+## API direta v2 — unidades assinadas — 22/11/2026
+- [x] Incluir `unit_ids` derivadas das permissões CRM com catálogo oficial por UUID e sujeito estável autenticado; preservar ES256, OAuth v1, E2/E5 e bloqueios.
+- [x] 25 testes/97 asserções aprovados; verificador oficial OS aceita assinatura sintética E2/E5 e rejeita adulteração, Deno check aprovado; endpoint alcançável com HTTP 400 sem token/dados reais.
+- [ ] Teste real entre servidores: exige implantação autorizada da correção, confirmação da pública/kid/iss/aud no OS e liberação controlada; Secrets existem mas valores/correspondência não foram verificados. Sem implantação/publicação/ativação nesta etapa.
+
 ## API direta v2 — cadastro manual ES256 — 22/11/2026
 - [x] Substituir saída privada do gerador por procedimento local Mac: memória → clipboard → formulário seguro; somente pública/kid/RFC 7638 retornam. Nenhuma geração operacional executada.
 - [x] Preparar instruções de cadastro e testes sintéticos direcionados reutilizando o assinante existente; sem alteração em funções, produção ou Secrets nesta etapa.

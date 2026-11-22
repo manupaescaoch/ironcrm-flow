@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { decifrar, iniciar, receber, type Deps, type Tokens } from '../_shared/acompanhamentoOAuth.ts';
-import { assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM } from '../_shared/acompanhamentoDireto.ts';
+import { assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex } from '../_shared/acompanhamentoDireto.ts';
 import { ISSUER_OS, LEITOR_OS, ABAS_OS, COBERTURA_OS, acessoCRM, pedidoOS, respostaOS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
 
 const Body = z.discriminatedUnion('acao', [
@@ -56,24 +56,23 @@ Deno.serve(async req => {
     while(true){ const part=await reader.read(); if(part.done) break; count+=part.value.length; if(count>8192){await reader.cancel();return json({estado:'erro'},400);} text+=decoder.decode(part.value,{stream:true}); }
     const parsed=Body.safeParse(JSON.parse(text+decoder.decode())); if(!parsed.success)return json({estado:'erro'},400);
     const b=parsed.data;
-    await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
+    const sessaoAtual = await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
     if(b.acao==='ler_direto'){
       // Direct v2: off unless explicitly enabled AND a private key is stored; no OAuth/callback involved.
       if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID')||!vars('EVO_OS_CRM_ISSUER')||!vars('EVO_OS_CRM_AUDIENCE'))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
       if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
-      const [p,u]=await Promise.all([
-        admin.from('acompanhamento_oauth_usuarios').select('crm_user_ref').eq('usuario_crm',userId).eq('ativo',true).maybeSingle(),
-        admin.from('acompanhamento_oauth_unidades').select('unidade_os').eq('unidade_crm',b.unidade_id).eq('ativo',true).maybeSingle(),
-      ]);
-      if(p.error||u.error||!p.data||!u.data)return json({estado:'indisponivel',motivo:'vinculo_pendente'},409);
-      let pedido;try{pedido=pedidoDireto(b.aba,u.data.unidade_os,p.data.crm_user_ref,b.cursor,b.limite,b.dias);}catch{return json({estado:'erro'},400);}
+      // OS collective v2: no per-user OAuth links/grants. Scope comes only from current CRM permissions.
+      let escopo;try{escopo=escopoDireto(sessaoAtual.unidades,b.unidade_id);}catch{return json({estado:'indisponivel',motivo:'sem_cobertura'},409);}
+      const crmUserRef=await sha256Hex(`evo-crm:usuario:${userId}`);
+      let pedido;try{pedido=pedidoDireto(b.aba,escopo.unidadeOS,crmUserRef,b.cursor,b.limite,b.dias);}catch{return json({estado:'erro'},400);}
       const corpo=JSON.stringify(pedido);
       const chaveOS=await importarChavePrivada(vars('EVO_OS_CRM_ES256_PRIVATE_JWK'));
-      const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),emissor:emissorCRM(vars('EVO_OS_CRM_ISSUER')),audiencia:vars('EVO_OS_CRM_AUDIENCE'),crmUserRef:p.data.crm_user_ref,sessao:sessionId,unidadeOS:u.data.unidade_os,aba:b.aba,corpo});
+      const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),emissor:emissorCRM(vars('EVO_OS_CRM_ISSUER')),audiencia:vars('EVO_OS_CRM_AUDIENCE'),crmUserRef,sessao:sessionId,unidadeOS:escopo.unidadeOS,unidadesOS:escopo.unidadesOS,aba:b.aba,corpo});
       const r=await httpOS(LEITOR_OS,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:corpo});
       if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
-      const result=respostaDiretaV2(r.body,b.aba,u.data.unidade_os,b.cursor,(pedido as {dias?:number}).dias);
-      await sessaoCRM(b.unidade_id); // re-check after the read: revoked session/unit discards the result
+      const result=respostaDiretaV2(r.body,b.aba,escopo.unidadeOS,b.cursor,(pedido as {dias?:number}).dias);
+      const final=escopoDireto((await sessaoCRM(b.unidade_id)).unidades,b.unidade_id);
+      if(escopo.unidadesOS.some(id=>!final.unidadesOS.includes(id)))return json({estado:'sem_acesso'},403);
       return json(result);
     }
     const config = await admin.from('acompanhamento_oauth_config').select('*').eq('singleton',true).maybeSingle();
