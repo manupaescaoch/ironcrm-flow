@@ -33,7 +33,8 @@ export async function pedidoApiKey(chave: string, usuario: string, sessao: strin
     'x-crm-user-ref': crmUserRef,
     // A stable reference to the validated session, never its bearer token or raw id.
     'x-crm-session-ref': await sha256Hex(`sessao:${sessao}`),
-    'x-crm-unit-ids': escopo.unidadesOS.join(','),
+    // EVO OS requires a JSON array of unique lowercase UUIDs.
+    'x-crm-unit-ids': JSON.stringify([...new Set(escopo.unidadesOS.map(id => id.toLowerCase()))]),
   };
   return { escopo, pedido, init: { method: 'POST', headers, body: JSON.stringify(pedido) } satisfies RequestInit };
 }

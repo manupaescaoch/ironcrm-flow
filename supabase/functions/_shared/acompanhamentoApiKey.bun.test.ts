@@ -37,7 +37,7 @@ test('corpo e cabeçalhos usam mesma identidade autenticada, referência de sess
   expect(h.get('x-crm-user-ref')).toBe(p.pedido.crm_user_ref);
   expect(h.get('x-crm-session-ref')).toMatch(/^[a-f0-9]{64}$/);
   expect(h.get('x-crm-session-ref')).not.toBe('fixture-session');
-  expect(h.get('x-crm-unit-ids')).toBe(os);
+  expect(h.get('x-crm-unit-ids')).toBe('["fab23884-583b-483a-a40c-fa5161d6f710"]');
   expect(JSON.parse(String(p.init.body))).toEqual(p.pedido);
   expect(String(p.init.body).includes(fixture)).toBe(false);
 });
