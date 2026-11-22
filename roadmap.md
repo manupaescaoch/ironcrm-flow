@@ -1,5 +1,11 @@
 # Roadmap
 
+## Callback OAuth — pacote mínimo candidato — 22/11/2026 12:54 UTC
+- [x] Identificar artefatos JS/CSS publicados por SHA-256; fonte/commit exato continuam não comprovados pelas ferramentas disponíveis, sem presumir equivalência com origin/_agent-publish.
+- [x] Reutilizar patch mínimo, corrigir marcador de fim de arquivo e aplicar sem rejeições sobre referência local em /tmp; somente App.tsx (+2 linhas) e EvoOsOAuthCallback.tsx (byte a byte idêntico), sem modificar aplicação atual.
+- [x] Nove cenários restritos + recarga no harness isolado: direto, sessão ausente, duplicatas/state/code/error, code+error, campos ausentes e rota inexistente; zero rede real/invocações/erros. Testes sintéticos não homologam pacote integral nem OAuth real; 26 testes anteriores não repetidos.
+- [ ] Comprovar correspondência da fonte com a implantação atual e validar pacote integral sobre essa base: bloqueio de publicação mínima; candidato não é estado publicável do projeto e nenhuma aprovação de publicação solicitada.
+
 ## Callback OAuth — diagnóstico restrito — 22/11/2026 12:50 UTC
 - [x] Domínio conectado e HTTP 200; aplicativo publicado exibe 404 e não contém o callback. Prévia reconhece rota, recarga, limpeza de query e retorno ao login; rota inexistente mantém 404, sem erros JS ou chamadas OAuth.
 - [x] Inventariar diferenças contra referência local de publicação e preparar patch mínimo documental, sem modificar código funcional, produção, cadastro, concessões ou E0; 26 testes anteriores não repetidos.
