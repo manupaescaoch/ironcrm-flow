@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
         .select("id")
         .single();
       if (error) {
-        console.error("[anamnese-publica] save error", error);
+        console.error("[anamnese-publica] save error", (error as any)?.code ?? null, (error as any)?.message ?? null);
         return json({ error: "Falha ao salvar" }, 500);
       }
 
@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
         .eq("ativo", true)
         .order("nome");
       if (error) {
-        console.error("[anamnese-publica] unidades", error);
+        console.error("[anamnese-publica] unidades", (error as any)?.code ?? null, (error as any)?.message ?? null);
         return json({ error: "Falha ao carregar unidades" }, 500);
       }
       return json({ unidades: unidades ?? [] });
@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
           .select("id, unidade_id")
           .single();
         if (cErr || !novo) {
-          console.error("[anamnese-publica] criar lead", cErr);
+          console.error("[anamnese-publica] criar lead", (cErr as any)?.code ?? null, (cErr as any)?.message ?? null);
           return json({ error: "Falha ao criar lead" }, 500);
         }
         foundLeadId = novo.id;
@@ -295,7 +295,7 @@ Deno.serve(async (req) => {
         .select("id")
         .single();
       if (sErr) {
-        console.error("[anamnese-publica] submit error", sErr);
+        console.error("[anamnese-publica] submit error", (sErr as any)?.code ?? null, (sErr as any)?.message ?? null);
         return json({ error: "Falha ao salvar" }, 500);
       }
 
@@ -388,7 +388,7 @@ Deno.serve(async (req) => {
 
     return json({ error: "Ação inválida" }, 400);
   } catch (e) {
-    console.error("[anamnese-publica] erro", e);
+    console.error("[anamnese-publica] erro", (e as any)?.code ?? null, (e as any)?.message ?? null);
     return json({ error: "Erro interno" }, 500);
   }
 });

@@ -100,17 +100,48 @@ Deno.serve(async (req) => {
       ? `${dataAulaBase} às ${horaAula}`
       : dataAulaBase;
 
-    // Privacidade: o grupo recebe só o mínimo para identificar a anamnese;
-    // respostas clínicas ficam no CRM, acessíveis apenas com login e permissão da unidade.
-    const linkCrm = `https://ironclub-app.com/lead/${a.lead_id}/anamnese`;
+    const condicao = a.tem_condicao_saude === true
+      ? `Sim — ${fmt(a.condicao_saude_descricao)}`
+      : a.tem_condicao_saude === false ? 'Não' : NA;
+    const lesao = a.tem_lesao === true
+      ? `Sim — ${fmt(a.lesao_descricao)}`
+      : a.tem_lesao === false ? 'Não' : NA;
+
+    // Formato completo original, enviado somente ao grupo EVO CLUB GERAL da unidade (treinadores).
     const message = `🧪 *Nova anamnese — Aula experimental*
 
-👤 *Aluno:* ${fmt(lead?.nome)}
+👤 *Nome:* ${fmt(lead?.nome)}
+🎂 *Data de nascimento:* ${formatDateOnlyBR(a.data_nascimento)}
 📍 *Unidade:* ${fmt(unidade?.nome)}
 📅 *Data da aula:* ${dataAula}
 
-🔒 Respostas disponíveis somente no CRM, com login:
-${linkCrm}`;
+🎯 *Objetivo*
+${fmt(a.objetivo)}
+
+🏋️ *Histórico*
+${fmt(a.historico)}
+
+📅 *Frequência disponível*
+${fmt(a.dias_semana)}
+
+🕒 *Melhor horário*
+${fmt(a.preferencia_horario)}
+
+🚧 *Maior obstáculo*
+${fmt(a.obstaculo)}
+
+🩺 *Condição de saúde*
+${condicao}
+
+⚠️ *Lesão ou limitação*
+${lesao}
+
+📝 *Observações*
+${fmt(a.observacoes)}
+
+———
+_Anamnese preenchida pela recepção no momento da chegada do lead._`;
+
 
     // Pausa administrativa por unidade: a anamnese fica salva no CRM, mas não vai ao grupo.
     if (await grupoUnidadePausado(supabase, unidade?.nome)) {
@@ -130,19 +161,19 @@ ${linkCrm}`;
       });
     }
 
-    // Grupo da unidade no Telegram (anamnese; fallback comercial/coordenadores/gerência)
-    const grupo = await resolveGrupoUnidade(supabase, a.unidade_id, ['anamnese', 'comercial', 'coordenadores', 'gerencia']);
+    // Destino validado no servidor: só o grupo de anamnese da própria unidade, e só se for o EVO CLUB GERAL.
+    // Sem fallback para outros grupos, porque a mensagem contém dados de saúde.
+    const candidato = await resolveGrupoUnidade(supabase, a.unidade_id, ['anamnese']);
+    const grupo = candidato && /EVO CLUB GERAL/i.test(candidato.telegram_title ?? '') ? candidato : null;
 
     if (!grupo) {
-      console.log('[anamnese] unidade sem grupo do Telegram conectado — pulando envio.', {
-        unidade: unidade?.nome,
-      });
+      console.log('[anamnese] unidade sem grupo EVO CLUB GERAL validado — pulando envio.');
       await logEnvio(supabase, {
         funcao: FUNC,
         tipo_destino: 'grupo',
         unidade_id: a.unidade_id,
         sucesso: false,
-        motivo_skip: 'unidade-sem-grupo-telegram',
+        motivo_skip: 'unidade-sem-grupo-geral-validado',
         canal: 'telegram',
       });
       return new Response(JSON.stringify({ ok: true, sent: false, reason: 'no_group' }), {
@@ -182,7 +213,7 @@ ${linkCrm}`;
     );
 
   } catch (e: any) {
-    console.error('[notify-anamnese] erro', e);
+    console.error('[notify-anamnese] erro', e?.message ?? 'desconhecido');
     return new Response(JSON.stringify({ error: 'Erro interno ao processar a solicitação.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
