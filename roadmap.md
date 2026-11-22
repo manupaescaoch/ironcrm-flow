@@ -1,5 +1,11 @@
 # Roadmap
 
+## Auditoria geral e publicação definitiva — 22/11/2026
+- [x] Reutilizar evidências e conferir domínio: login abre, quatro páginas principais navegam, cinco abas abrem nas três unidades; zero erros JS. Arquivo Cf4MXxo3 ainda não contém Configurações.
+- [x] Conferir segurança básica sem achados, 17 agendas ativas/1 inativa, supressão Z-API BV/Madalena ativa e avisos false; 46 programações Madalena ativas. Sem mutações/disparos.
+- [ ] Concluir análise aprofundada de segurança: aguardando resultado solicitado; revogação da credencial histórica não comprovada.
+- [ ] Publicação definitiva e confirmação: aguarda análise de segurança; dados de alunos retornam 401 na sessão de conferência, sem comprovar defeito da API Key. Não repetir publicação enquanto a anterior estiver pendente.
+
 ## Menu publicado — 22/11/2026
 - [x] Comparar arquivo publicado e menu atual: agrupamentos já presentes; Configurações ausente em ambos.
 - [x] Acrescentar Configurações usando o destino administrativo existente, sem novas páginas ou permissões.
