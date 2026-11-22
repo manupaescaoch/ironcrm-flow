@@ -1,5 +1,13 @@
 # Roadmap
 
+## Auditoria final e ativação condicionada de FU — 22/11/2026 21:03 UTC
+- [x] Conferir código, grupos reais, fontes, cron/headers, confirmações e responsáveis sem disparos; 45 programações Madalena ativas e pausa vazia preservadas. Identificar Comercial sem botões e técnico sem coordenador vinculado, com homologação individual gerencial pendente.
+- [x] Implantar somente os dois endpoints comerciais e salvar proteção BV/Madalena: Z-API D+ bloqueado, destino COMERCIAL Telegram, notificações false, início 23/11. Setúbal e demais famílias preservados; zero novas ativações integrais de mensagem.
+- [x] Confirmar por quatro chamadas autenticadas HTTP 200/zero envios e releitura da configuração; cinco testes novos e seis do arquivo ajustado aprovados, tipos/build OK; tabela de 51 linhas em docs/fu-auditoria-final-2026-11-22.md. Zero envios/publicação.
+- [ ] Liberar avisos Comercial BV/Madalena: bloqueado por ausência de botões/confirmador Telegram específico e aviso individual com dados obrigatórios; não remover proteção Z-API como fallback.
+- [ ] Homologar FU técnico/gerencial individual: faltam responsáveis técnicos por unidade, responsável gerencial Madalena, resolução de destino técnico singular/plural e evidência de execução/botões; agendas antigas não foram suspensas nem reativadas.
+- [ ] Ativar Renovação/Treinos/Aniversários/Retenção: faltam provas oficiais/cobertura e consumo de serviço, persistência/reservas reais, conexão a horários/callbacks e modelo/destino Retenção; D+1 real segue false. Autorização condicional recebida não supre os impedimentos.
+
 ## FU Técnico — Treinos a vencer — preparação — 22/11/2026
 - [x] Preparar segunda-feira 08h21 Recife, período segunda–domingo, lista consolidada paginada por unidade e partes numeradas, sem conectar a rotinas ativas.
 - [x] 18 testes novos e 21 regressões atuais aprovados (139 asserções); formato inspecionado com aluno fictício e três grupos COORDENADORES conectados conferidos por leitura. Nenhuma consulta de alunos ou entrega real.
@@ -25,7 +33,7 @@
 ## FU Comercial — grupos Boa Viagem/Madalena — 22/11/2026
 - [x] Preparar bloqueio Z-API apenas FU Comercial nas duas unidades e direcionamento Telegram unitário/idempotente no agendamento existente; preservar Setúbal e outras famílias. Configuração default-off não inserida.
 - [x] Validar regras novas sem mensagens/alterações reais: 6 testes Deno e tipos aprovados; grupos COMERCIAL conectados nas duas unidades. Documentação em docs/fu-comercial-grupos-preparacao.md.
-- [ ] Implantar/ativar: usuário confirmou SOMENTE PREPARAR em 22/11/2026 20:26 UTC; não alterar automações em funcionamento. Depende de autorização futura explícita.
+- [x] Autorização condicionada posterior de 22/11 21:03: implantados sender/digest e proteção Z-API nas duas unidades; notificações Telegram seguem false por falta de botões/confirmador no aviso preparado. Ver auditoria final; sem disparos ou mudança de Setúbal.
 
 ## Operação Comercial — cards FU — 22/11/2026
 - [x] Organizar FU Comercial, FU Matriculados, FU Coordenador e FU Gerente; manter os três fluxos existentes e consultar somente tarefas técnicas reais via acesso autenticado/RLS da unidade, sem criar registros.

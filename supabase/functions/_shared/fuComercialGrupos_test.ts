@@ -2,14 +2,14 @@ import { avisarFuComercialGrupo, fuComercialNoGrupo, lerUnidadesFuGrupo, FU_GRUP
 const assert = (value: boolean) => { if (!value) throw new Error('assertion failed'); };
 const bv = FU_GRUPOS_UNIDADES[0], mad = FU_GRUPOS_UNIDADES[1], setubal = '00000000-0000-0000-0000-000000000000';
 const now = new Date('2026-11-23T12:00:00Z');
-function fake(config: unknown = { ativo: true, unidades: [bv, mad] }) {
+function fake(config: unknown = { ativo: true, unidades: [bv, mad], notificacoes_ativas: true, inicio: '2026-11-23' }) {
   const claims = new Set<string>();
   const writes: string[] = [];
   const scopes: string[] = [];
   const admin = { from(table: string) {
     let unit = '';
     const q: any = { select: () => q, eq: (field: string, value: string) => { if(field === 'unidade_id') unit = value; return q; },
-      in: () => q, lte: () => q, order: () => q,
+      in: () => q, gte: () => q, lte: () => q, order: () => q,
       maybeSingle: async () => ({ data: config === null ? null : { valor: JSON.stringify(config) }, error: null }),
       range: async () => { scopes.push(unit); return { error: null, data: [
         { id: `${unit}-1`, unidade_id: unit, tipo: 'D+1', leads: { id: 'l', unidade_id: unit, ativo: true, is_matriculado: false, pausado_fu: false, status_funil: 'lead' } },

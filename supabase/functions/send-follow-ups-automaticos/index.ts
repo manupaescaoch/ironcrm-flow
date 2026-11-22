@@ -142,6 +142,12 @@ export async function handleFollowUps(req: Request) {
     }
 
     const groupUnits = await lerUnidadesFuGrupo(supabase);
+    if (manual && body.unidade_id && groupUnits.has(body.unidade_id)) {
+      return new Response(JSON.stringify({
+        success: true, sent: 0, direcionamento: 'telegram_comercial', automatico_zapi: false,
+        message: 'FU Comercial sem execução Z-API; notificações Telegram aguardam homologação integral.',
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     // Only trusted automation emits group notices; a manual Z-API run cannot bypass routing.
     const groupResults = !manual ? await avisarFuComercialGrupo(supabase, groupUnits, scope.units, dryRun) : [];
 

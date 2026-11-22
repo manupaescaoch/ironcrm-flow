@@ -4,17 +4,30 @@ import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
 
 export const FU_GRUPOS_CONFIG = 'fu_comercial_grupos_telegram';
 export const FU_GRUPOS_UNIDADES = ['f3d048da-31d7-48df-b1f1-7e2a809c9a9a', 'b4df0ba8-7fa8-4f28-8924-d5ce6a9b50c6'] as const;
-const schema = z.object({ ativo: z.boolean(), unidades: z.array(z.enum(FU_GRUPOS_UNIDADES)).max(2) }).strict();
-export async function lerUnidadesFuGrupo(admin: any): Promise<Set<string>> {
+const schema = z.object({
+  ativo: z.boolean(), unidades: z.array(z.enum(FU_GRUPOS_UNIDADES)).max(2),
+  notificacoes_ativas: z.boolean().optional().default(false),
+  inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+}).strict();
+export async function lerPoliticaFuGrupo(admin: any) {
   const { data, error } = await admin.from('app_config').select('valor').eq('chave', FU_GRUPOS_CONFIG).maybeSingle();
   if (error) throw new Error('configuracao_fu_indisponivel');
-  if (!data) return new Set();
+  if (!data) return null;
   let value: unknown;
   try { value = typeof data.valor === 'string' ? JSON.parse(data.valor) : data.valor; }
   catch { throw new Error('configuracao_fu_invalida'); }
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new Error('configuracao_fu_invalida');
-  return new Set(parsed.data.ativo ? parsed.data.unidades : []);
+  return parsed.data;
+}
+export async function lerUnidadesFuGrupo(admin: any): Promise<Set<string>> {
+  const politica = await lerPoliticaFuGrupo(admin);
+  return new Set(politica?.ativo ? politica.unidades : []);
+}
+/** Routing protection is independent of notification readiness; missing approval never sends. */
+export function notificacaoFuGrupoLiberada(politica: Awaited<ReturnType<typeof lerPoliticaFuGrupo>>, dia: string) {
+  return politica?.ativo === true && politica.notificacoes_ativas === true &&
+    typeof politica.inicio === 'string' && dia >= politica.inicio;
 }
 export function fuComercialNoGrupo(units: Set<string>, unit: string, tipo: string) {
   return units.has(unit) && ['D+1', 'D+7', 'D+15', 'D+30'].includes(tipo);
@@ -23,8 +36,11 @@ const html = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 type Dependencies = { resolve?: typeof resolveGrupoUnidade; send?: typeof sendTelegramMessage };
 export async function avisarFuComercialGrupo(admin: any, units: Set<string>, allowed: string[] | null,
   dryRun: boolean, now?: Date, deps: Dependencies = {}) {
+  if (units.size === 0) return [];
   const window = janelaEnvioFu(now ?? new Date());
   if (!window.permitido) return [{ status: 'aguardando_janela' }];
+  const politica = await lerPoliticaFuGrupo(admin);
+  if (!notificacaoFuGrupoLiberada(politica, window.dia)) return [{ status: 'notificacao_bloqueada_homologacao' }];
   const results: { unidade_id?: string; status: string; pendentes?: number }[] = [];
   for (const unit of units) {
     if (!FU_GRUPOS_UNIDADES.includes(unit as typeof FU_GRUPOS_UNIDADES[number]) || (allowed && !allowed.includes(unit))) continue;
@@ -33,6 +49,7 @@ export async function avisarFuComercialGrupo(admin: any, units: Set<string>, all
       const { data, error } = await admin.from('follow_ups')
         .select('id,tipo,data_prevista,unidade_id,leads(id,nome,unidade_id,ativo,is_matriculado,status_funil,pausado_fu,cadastrado_por)')
         .eq('unidade_id', unit).eq('status', 'pendente').in('tipo', ['D+1', 'D+7', 'D+15'])
+        .gte('data_prevista', `${politica?.inicio}T00:00:00-03:00`)
         .lte('data_prevista', `${window.dia}T23:59:59-03:00`).order('data_prevista').order('id').range(from, from + 199);
       if (error) throw new Error('leitura_fu_indisponivel');
       if (!Array.isArray(data)) throw new Error('leitura_fu_indisponivel');
