@@ -1,5 +1,13 @@
 # Roadmap
 
+## Leitura automática EVO OS — 22/11/2026 23:23 UTC
+- [x] Inspecionar leitor e emissão no snapshot OS ff6e0414: geração no servidor, cadastro protegido por sessão administrativa persistida e MFA; modo serviço independente dos leitores pessoais.
+- [x] Conferir nomes de secrets CRM e ferramentas: credencial de serviço não configurada; conexão chamada EVO OS é Telegram, e MCP não anuncia emissão de credenciais.
+- [ ] Emitir e guardar credencial: bloqueado por ausência de sessão administrativa OS com MFA e de entrega direta comprovada ao cofre CRM; não emitir chave que não possa ser armazenada com segurança.
+- [ ] Homologar 12 combinações, isolamento, cobertura, paginação e falhas: depende da emissão/armazenamento; nenhuma leitura conectada executada nesta etapa.
+- [ ] Preparar quatro automações após homologação: Renovações/Treinos/Aniversariantes têm preparações anteriores; Ausentes +7 sem preparação localizada; não ativar nem conectar agendamentos enquanto a leitura estiver bloqueada.
+- [x] Registrar evidências e bloqueios em docs/acompanhamento-alunos/leitura-servico-bloqueio-2026-11-22.md; sem alterações funcionais, credenciais, agendas, FU, mensagens ou publicação.
+
 ## Auditoria geral e publicação definitiva — 22/11/2026
 - [x] Reutilizar evidências e conferir domínio: login abre, quatro páginas principais navegam, cinco abas abrem nas três unidades; zero erros JS. Arquivo Cf4MXxo3 ainda não contém Configurações.
 - [x] Conferir segurança básica sem achados, 17 agendas ativas/1 inativa, supressão Z-API BV/Madalena ativa e avisos false; 46 programações Madalena ativas. Sem mutações/disparos.
