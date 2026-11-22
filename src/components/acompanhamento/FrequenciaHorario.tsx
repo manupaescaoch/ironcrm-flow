@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { lerAcompanhamento, type PaginaVisual, type ResultadoLeitura } from '@/lib/acompanhamentoAlunosLeitura';
 import { DIAS_SEMANA, indicadoresHorario, intervaloPeriodo, mapaHorario, type PeriodoHorario } from '@/lib/frequenciaHorario';
 import { cn } from '@/lib/utils';
+import type { EstadoCabecalho } from './CabecalhoLeitura';
+import { useEffect as useEfeito } from 'react';
 
 const PERIODOS: { id: PeriodoHorario; rotulo: string }[] = [
   { id: 'quatro_semanas', rotulo: '4 semanas' }, { id: 'ultima_semana', rotulo: 'Última semana' }, { id: 'mes_anterior', rotulo: 'Mês anterior' },
@@ -15,7 +17,7 @@ const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 type Estado = { chave: string; resultado: ResultadoLeitura; paginasFaltando: boolean };
 
-export function FrequenciaHorario({ nome, unidadeId, usuarioId }: { nome: string; unidadeId: string; usuarioId: string }) {
+export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado }: { nome: string; unidadeId: string; usuarioId: string; onEstado?: (e: EstadoCabecalho) => void }) {
   const [periodo, setPeriodo] = useState<PeriodoHorario>('quatro_semanas');
   const [versao, setVersao] = useState(0);
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -51,6 +53,8 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId }: { nome: string
   const parcial = Boolean(pagina?.parcial || estado?.paginasFaltando || intervalo.diasForaDoLimite);
   const mensagem = carregando ? 'Consultando dados…' : resultado?.estado === 'sem_acesso' ? 'Acesso não autorizado.' : resultado?.estado === 'erro' ? 'Não foi possível consultar os dados.' : 'Dados ainda indisponíveis';
 
+  useEfeito(() => { onEstado?.({ carregando, status: pagina ? parcial ? 'parcial' : 'ok' : 'indisponivel', atualizadoEm: pagina?.atualizadoEm ?? null }); }, [carregando, pagina, parcial, onEstado]);
+
   const cards: [string, string | null, string?][] = [
     ['Entradas válidas', num(ind?.entradas ?? null)],
     ['Média de check-ins por dia', num(ind?.mediaDia ?? null, 1)],
@@ -64,8 +68,7 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId }: { nome: string
         {PERIODOS.map(p => <Button key={p.id} size="sm" variant={p.id === periodo ? 'default' : 'ghost'} aria-pressed={p.id === periodo} className="rounded-none" onClick={() => setPeriodo(p.id)}>{p.rotulo}</Button>)}
       </div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <Badge variant="outline">{pagina ? parcial ? 'Dados parciais' : 'Leitura disponível' : 'Leitura indisponível'}</Badge>
-        <span className="text-muted-foreground">{br(intervalo.inicio)} a {br(intervalo.fim)} · Última atualização: {pagina?.atualizadoEm ? new Date(pagina.atualizadoEm).toLocaleString('pt-BR') : 'indisponível'}</span>
+        <span className="text-muted-foreground">{br(intervalo.inicio)} a {br(intervalo.fim)}</span>
         <Button variant="outline" size="sm" disabled={carregando} onClick={() => setVersao(v => v + 1)}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
       </div>
     </div>

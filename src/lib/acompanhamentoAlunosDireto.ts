@@ -1,3 +1,4 @@
+import { faixasExclusivas } from './acompanhamentoApresentacao';
 import { z } from 'zod';
 import type { PedidoLeitura, ResultadoLeitura, PaginaVisual } from './acompanhamentoAlunosLeitura';
 
@@ -44,18 +45,18 @@ export function apresentarDireto(raw: unknown, pedido: PedidoLeitura): Resultado
     } else if (b.aba === 'renovacoes') {
       const r = resposta.merge(lista).extend({ faixas: z.array(z.object({ faixa: texto, desde: valor, ate: valor, total: valor })).nullable() }).parse(raw);
       if (!adicionarLista(r)) return { estado: 'indisponivel', motivo: 'sem_cobertura' };
-      pagina.indicadores = { 'Vencimentos próximos': r.total };
+      pagina.indicadores = { ...faixasExclusivas(r.faixas), 'Vencimentos próximos': r.total };
       pagina.detalhes?.push({ titulo: 'Faixas de vencimento', colunas: ['De (dias)', 'Até (dias)', 'Contratos'], registros: (r.faixas ?? []).map((f, n) => ({ id: String(n), celulas: [celula(f.desde), celula(f.ate), celula(f.total)] })) });
     } else if (b.aba === 'treinos') {
       const r = resposta.extend({ vencidos: lista, a_vencer: lista, validade_ausente: valor }).parse(raw);
       const l = pedido.grupo === 'a_vencer' ? r.a_vencer : r.vencidos;
       if (!adicionarLista(l)) return { estado: 'indisponivel', motivo: 'sem_cobertura' };
-      pagina.indicadores = { 'Treinos vencidos': r.vencidos.total, 'Treinos a vencer': r.a_vencer.total, 'Avaliações pendentes': null };
+      pagina.indicadores = { 'Treinos vencidos': r.vencidos.total, 'Treinos a vencer': r.a_vencer.total, 'Avaliações pendentes': null, 'Sem validade informada': r.validade_ausente };
     } else if (b.aba === 'frequencia') {
       const r = resposta.extend({ agregados: z.object({ ativos: valor, ausentes: valor, regioes: z.array(regiao).nullable(), faixas: z.array(faixa).nullable() }).nullable(), acompanhamento: lista.extend({ atualizado_em: data, totais: z.record(valor), sem_checkin: lista.nullable(), indicadores: z.object({ ativos: valor, contrato_recente_sem_presenca: valor, ultima_presenca_desconhecida: valor }) }).nullable() }).parse(raw);
       const l = pedido.grupo === 'sem_checkin' ? r.acompanhamento?.sem_checkin : r.acompanhamento;
       if (l && adicionarLista(l)) pagina.atualizadoEm = r.acompanhamento?.atualizado_em ?? b.atualizado_em;
-      pagina.indicadores = { Ausentes: r.acompanhamento?.status === 'ok' ? r.acompanhamento.total : r.agregados?.ausentes ?? null, 'Alunos ativos': r.acompanhamento?.indicadores.ativos ?? r.agregados?.ativos ?? null, 'Alertas de retenção': null };
+      pagina.indicadores = { Ausentes: r.acompanhamento?.status === 'ok' ? r.acompanhamento.total : r.agregados?.ausentes ?? null, 'Alunos ativos': r.acompanhamento?.indicadores.ativos ?? r.agregados?.ativos ?? null, 'Alertas de retenção': null, ...Object.fromEntries(['7', '14', '21', '30'].map(d => [`Ausentes há ${d} dias`, r.acompanhamento?.totais[d] ?? null])) };
       for (const [titulo, grupos, chave] of [['Regiões', r.agregados?.regioes, 'regiao'], ['Distâncias', r.agregados?.faixas, 'faixa']] as const) pagina.detalhes?.push({ titulo, colunas: [titulo, 'Ativos', 'Ausentes'], registros: (grupos ?? []).map((g, n) => ({ id: String(n), celulas: [celula(chave === 'regiao' && 'regiao' in g ? g.regiao : 'faixa' in g ? g.faixa : null), celula(g.ativos), celula(g.ausentes)] })) });
     } else {
       const r = resposta.extend({ presencas: z.object({ status: z.enum(['ok', 'parcial', 'indisponivel']), itens: z.array(horario).max(200), proximoCursor: z.string().regex(/^\d+$/).nullable(), total_entradas: valor, dias_esperados: valor, dias_cobertos: z.array(data).nullable() }) }).parse(raw);
