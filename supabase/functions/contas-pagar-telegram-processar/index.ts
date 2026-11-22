@@ -45,6 +45,10 @@ Deno.serve(async (req) => {
 
     if (action === 'definir_unidade') {
       if (typeof unidade_id !== 'string' || !UUID.test(unidade_id)) return json({ error: 'Unidade inválida' }, 400);
+      if (!isAdmin) {
+        const { data: temDestino } = await admin.rpc('user_has_unidade_access', { _user_id: userId, _unidade_id: unidade_id });
+        if (!temDestino) return json({ error: 'Sem acesso à unidade' }, 403);
+      }
       if (doc.status !== 'aguardando_unidade' && doc.status !== 'erro') return json({ error: 'Documento já processado' }, 409);
       await admin.from('contas_pagar_telegram_docs').update({ unidade_id, unidade_metodo: 'manual:painel', status: 'recebido' }).eq('id', doc_id);
       return json(await processarDocumento(admin, doc_id));

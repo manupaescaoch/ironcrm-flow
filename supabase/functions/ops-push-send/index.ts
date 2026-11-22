@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       alvoUsuarioId = typeof body?.usuario_id === 'string' ? body.usuario_id : null;
       titulo = String(body?.titulo ?? '').slice(0, 120);
       mensagem = String(body?.mensagem ?? '').slice(0, 300);
-      if (typeof body?.url === 'string' && body.url.startsWith('/')) url = body.url;
+      if (typeof body?.url === 'string' && body.url.startsWith('/') && !body.url.startsWith('//') && !body.url.includes('\\')) url = body.url;
       if (!alvoUsuarioId || !titulo) return json({ error: 'usuario_id e titulo são obrigatórios' }, 400);
     }
 
