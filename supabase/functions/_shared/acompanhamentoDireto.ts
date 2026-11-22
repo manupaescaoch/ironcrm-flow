@@ -34,7 +34,13 @@ export async function sha256Hex(text: string) {
   return [...d].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-export interface DadosDeclaracao { kid: string; emissor: string; crmUserRef: string; sessao: string; unidadeOS: string; aba: AbaOS; corpo: string; agora?: number; nonce?: string; validade?: number }
+/** Environment-specific audience agreed with the OS registry (8–200, no spaces). */
+export function audienciaOS(valor: string) {
+  const v = (valor ?? '').trim();
+  if (v.length < 8 || v.length > 200 || /\s/.test(v)) throw new Error('audiencia_invalida');
+  return v;
+}
+export interface DadosDeclaracao { kid: string; emissor: string; audiencia: string; crmUserRef: string; sessao: string; unidadeOS: string; aba: AbaOS; corpo: string; agora?: number; nonce?: string; validade?: number }
 /** Signs over the exact body bytes sent; session id is hashed so it never leaves the CRM. */
 export async function assinarDeclaracao(chave: CryptoKey, d: DadosDeclaracao) {
   const validade = d.validade ?? VALIDADE_MAX_S;
@@ -43,7 +49,7 @@ export async function assinarDeclaracao(chave: CryptoKey, d: DadosDeclaracao) {
   const iss = emissorCRM(d.emissor);
   const iat = Math.floor((d.agora ?? Date.now()) / 1000);
   const claims = {
-    iss, aud: LEITOR_OS, purpose: FINALIDADE_DIRETA, sub: d.crmUserRef, method: METODO_DIRETO, path: CAMINHO_DIRETO,
+    iss, aud: audienciaOS(d.audiencia), purpose: FINALIDADE_DIRETA, sub: d.crmUserRef, method: METODO_DIRETO, path: CAMINHO_DIRETO,
     sid: await sha256Hex(`sessao:${d.sessao}`), unit_id: d.unidadeOS, aba: d.aba,
     body_sha256: await sha256Hex(d.corpo), jti: d.nonce ?? crypto.randomUUID(), iat, nbf: iat, exp: iat + validade,
   };

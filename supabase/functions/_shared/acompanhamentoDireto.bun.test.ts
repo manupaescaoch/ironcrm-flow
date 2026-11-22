@@ -17,18 +17,18 @@ test('outras sete abas e E0 ficam fora', () => {
 });
 test('declaração ES256 vinculada ao corpo exato, válida por no máximo 60s', async () => {
   const k = await par(); const corpo = JSON.stringify(pedidoDireto('aniversariantes', unit, 'crm_ref_synthetic', null, 10));
-  const { token, claims } = await assinarDeclaracao(k.privateKey, { kid: 'synthetic-1', emissor: 'crm-homologacao-sintetico', crmUserRef: 'crm_ref_synthetic', sessao: 'sess-synthetic', unidadeOS: unit, aba: 'aniversariantes', corpo, agora: 1_800_000_000_000 });
+  const { token, claims } = await assinarDeclaracao(k.privateKey, { kid: 'synthetic-1', emissor: 'crm-homologacao-sintetico', audiencia: 'os-homologacao-sintetico', crmUserRef: 'crm_ref_synthetic', sessao: 'sess-synthetic', unidadeOS: unit, aba: 'aniversariantes', corpo, agora: 1_800_000_000_000 });
   const [h, p, s] = token.split('.');
   expect(dec(h)).toEqual({ alg: 'ES256', typ: 'evo-crm-request+jwt', kid: 'synthetic-1' });
   expect(dec(p)).toEqual(claims);
-  expect(claims.exp - claims.iat).toBe(60); expect(claims.method).toBe('POST'); expect(claims.path).toBe('/functions/v1/crm-acompanhamento'); expect(claims.iss).toBe('crm-homologacao-sintetico'); expect(claims.aud).toBe(LEITOR_OS); expect(claims.purpose).toBe(FINALIDADE_DIRETA);
+  expect(claims.exp - claims.iat).toBe(60); expect(claims.method).toBe('POST'); expect(claims.path).toBe('/functions/v1/crm-acompanhamento'); expect(claims.iss).toBe('crm-homologacao-sintetico'); expect(claims.aud).toBe('os-homologacao-sintetico'); expect(claims.purpose).toBe(FINALIDADE_DIRETA);
   expect(claims.body_sha256).toBe(await sha256Hex(corpo)); expect(claims.sid).not.toContain('sess-synthetic');
   const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k.publicKey, Buffer.from(s, 'base64url'), new TextEncoder().encode(`${h}.${p}`));
   expect(ok).toBe(true);
   expect(claims.body_sha256).not.toBe(await sha256Hex(corpo + ' '));
 });
 test('nonce único e validade acima de 60s recusada', async () => {
-  const k = await par(); const d = { kid: 'synthetic-k', emissor: 'crm-homologacao-sintetico', crmUserRef: 'crm_ref_synthetic', sessao: 's', unidadeOS: unit, aba: 'frequencia' as const, corpo: '{}' };
+  const k = await par(); const d = { kid: 'synthetic-k', emissor: 'crm-homologacao-sintetico', audiencia: 'os-homologacao-sintetico', crmUserRef: 'crm_ref_synthetic', sessao: 's', unidadeOS: unit, aba: 'frequencia' as const, corpo: '{}' };
   const a = await assinarDeclaracao(k.privateKey, d), b = await assinarDeclaracao(k.privateKey, d);
   expect(a.claims.jti).not.toBe(b.claims.jti);
   await expect(assinarDeclaracao(k.privateKey, { ...d, validade: 61 })).rejects.toThrow();
@@ -48,7 +48,7 @@ test('limitador local por usuário', () => {
 });
 
 test('kid restrito a [A-Za-z0-9_-]{8,64} e emissor 8–200 sem literal evo-crm', async () => {
-  const k = await par(); const d = { kid: 'synthetic-k', emissor: 'crm-homologacao-sintetico', crmUserRef: 'r', sessao: 's', unidadeOS: unit, aba: 'frequencia' as const, corpo: '{}' };
+  const k = await par(); const d = { kid: 'synthetic-k', emissor: 'crm-homologacao-sintetico', audiencia: 'os-homologacao-sintetico', crmUserRef: 'r', sessao: 's', unidadeOS: unit, aba: 'frequencia' as const, corpo: '{}' };
   for (const kid of ['short', 'tem.ponto1', 'x'.repeat(65)]) await expect(assinarDeclaracao(k.privateKey, { ...d, kid })).rejects.toThrow();
   for (const e of ['evo-crm', 'curto', 'x'.repeat(201), 'com espaco 123']) expect(() => emissorCRM(e)).toThrow();
   expect(emissorCRM('x'.repeat(200))).toHaveLength(200);
@@ -71,4 +71,8 @@ test('v2 frequência: campos E5 oficiais, nulls e grupos suprimidos preservados,
   expect(r).not.toHaveProperty('cobertura'); expect(JSON.stringify(r)).not.toContain('taxa');
   expect(() => respostaDiretaV2(base('frequencia', { dias: 14 }), 'frequencia', unit, null, 30)).toThrow();
   expect(respostaDiretaV2({ ...base('frequencia', {}), status: 'indisponivel' }, 'frequencia', unit, null).estado).toBe('indisponivel');
+});
+test('aud exclusivo de ambiente é obrigatório', async () => {
+  const k = await par();
+  await expect(assinarDeclaracao(k.privateKey, { kid: 'synthetic-k', emissor: 'crm-homologacao-sintetico', audiencia: 'curto', crmUserRef: 'r', sessao: 's', unidadeOS: unit, aba: 'frequencia', corpo: '{}' })).rejects.toThrow();
 });
