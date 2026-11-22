@@ -93,6 +93,7 @@ export const lerAcompanhamento = criarConsumidorDireto(async (body, signal) => {
     if (context instanceof Response) {
       if (context.status === 401 || context.status === 403) return { estado: 'sem_acesso' };
       if (context.status === 409) return { estado: 'indisponivel' };
+      if (context.status === 503) return { estado: 'indisponivel' };
     }
     throw new Error('leitura_recusada');
   }
