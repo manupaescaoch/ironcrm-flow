@@ -1,5 +1,10 @@
 # Roadmap
 
+## FU Aniversariantes — preparação Nina — 22/11/2026
+- [x] Preparar 14h30 Recife, aniversariantes do dia, aviso individual, Abrir/Enviado e confirmação injetável sem automação ativa ou registro no webhook.
+- [x] 14 testes / 31 asserções simulados aprovados; três grupos COMERCIAL conectados conferidos por leitura; impedimentos em docs/acompanhamento-alunos/fu-aniversario-nina-preparacao.md. Sem implantação/publicação/envios.
+- [ ] Persistência real/ativação: dependem de escritor atômico de aniversário nas tarefas existentes, consumo automático autorizado, integração ao webhook/agendamento e resolução da janela diária versus fins de semana/feriados; nenhuma dessas operações foi ativada.
+
 ## Frequência por horário — períodos encerrados — 22/11/2026
 - [x] Corrigir apenas datas Recife, seleção de período e cobertura parcial da aba; preservar autenticação/endpoints/demais abas. 25 testes / 103 asserções e compilação OK.
 - [x] Executar três leituras reais de Setúbal: 25/10–21/11, 16–21/11 e 01–30/10; todas HTTP 401 sem cobertura, datas/estado visual conferidos. Relatório docs/acompanhamento-alunos/horario-periodos-encerrados.md; sem publicação.
