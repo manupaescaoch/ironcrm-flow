@@ -1,5 +1,11 @@
 # Roadmap
 
+## FU Renovação — preparação — 22/11/2026
+- [x] Preparar seis etapas por contrato/unidade, textos, destinos e bloqueios conservadores em planejador puro; sem gravações/agendas/envios reais.
+- [x] Exibir régua e status na aba Renovações; 28 testes novos + 10 regressões (142 asserções), navegador autenticado nas três unidades com respostas OS fictícias, desktop/celular sem erros ou overflow.
+- [x] Conferir nove grupos conectados por leitura e documentar impedimentos em docs/acompanhamento-alunos/regua-renovacao-preparacao.md; D+1 e disparos reais desligados, sem implantação/publicação.
+- [ ] Execução operacional: depende de evidência oficial contrato/renovação/cobertura/telefone e autorização específica para persistência/reserva atômica nas tarefas existentes e conexão ao agendamento; não inferir ausência de renovação. D+1 bloqueado até comprovação OS.
+
 ## FU Comercial — grupos Boa Viagem/Madalena — 22/11/2026
 - [x] Preparar bloqueio Z-API apenas FU Comercial nas duas unidades e direcionamento Telegram unitário/idempotente no agendamento existente; preservar Setúbal e outras famílias. Configuração default-off não inserida.
 - [x] Validar regras novas sem mensagens/alterações reais: 6 testes Deno e tipos aprovados; grupos COMERCIAL conectados nas duas unidades. Documentação em docs/fu-comercial-grupos-preparacao.md.

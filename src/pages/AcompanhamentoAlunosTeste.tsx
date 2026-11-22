@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { FrequenciaHorario } from '@/components/acompanhamento/FrequenciaHorario';
+import { ReguaRenovacao } from '@/components/acompanhamento/ReguaRenovacao';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { abasAcompanhamento } from '@/lib/acompanhamentoAlunosTeste';
@@ -67,6 +68,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
   const cards = cardsDaAba(item.id, filtros, janela);
   const ordenar = (col: number) => setOrdem(o => o?.col === col ? { col, desc: !o.desc } : { col, desc: false });
   return <>
+    {item.id === 'renovacoes' && <ReguaRenovacao unidadeId={unidadeId} />}
     <section aria-label={`Indicadores de ${item.titulo}`} className={cn('grid gap-2', cards.length > 4 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : cards.length === 1 ? 'grid-cols-1 sm:max-w-xs' : 'grid-cols-2 lg:grid-cols-4')}>
       {cards.map(c => {
         const valor = pagina?.indicadores[c.chave] ?? null;
