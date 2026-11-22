@@ -1,3 +1,4 @@
+import { getCronSecret } from "../_shared/cronAuth.ts";
 // Reenvia automaticamente anamneses cuja primeira tentativa falhou (ex.: chip offline).
 // Mesma lógica usada para FUs: cron periódico busca pendentes recentes e dispara.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -15,7 +16,7 @@ const JANELA_HORAS = 48;          // só reenvia anamneses dos últimos 2 dias
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-  const auth = authorizeCronOnly(req);
+  const auth = (await authorizeCronOnly(req));
   if (!auth.ok) {
     return new Response(JSON.stringify({ error: auth.error || 'Unauthorized' }), {
       status: auth.status || 401,
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const cronSecret = Deno.env.get('BACKUP_CRON_SECRET') ?? '';
+  const cronSecret = (await getCronSecret()) ?? "";
   const results: any[] = [];
 
   for (const p of pendentes) {

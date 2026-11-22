@@ -23,7 +23,7 @@ function hojeBrasilia(): string {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-  const auth = authorizeCronOnly(req);
+  const auth = (await authorizeCronOnly(req));
   if (!auth.ok) return json({ ok: false, erro: auth.error }, auth.status ?? 401);
 
   const supabase = createClient(

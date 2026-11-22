@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     const isInternalCall =
       !!internalSecret && !!internalHeader && timingSafeEqual(internalHeader, internalSecret);
     // Preserve both existing internal credentials; an anonymous JWT alone is never authorization.
-    if (isInternalCall && !authorizeCronOnly(req).ok) return jsonResp(401, { error: 'Não autenticado.' });
+    if (isInternalCall && !(await authorizeCronOnly(req)).ok) return jsonResp(401, { error: 'Não autenticado.' });
 
     let requestedBy: string | null = null;
     let isAdmin = false;

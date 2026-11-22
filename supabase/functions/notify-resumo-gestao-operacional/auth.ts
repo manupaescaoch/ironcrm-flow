@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { authorizeCronOnly, type AuthResult } from '../_shared/cronAuth.ts';
 /** Explicit privileged entrypoint: common JWTs can never substitute automation. */
 export async function authorizeCronOrRole(req: Request, roles: string[] = ['admin']): Promise<AuthResult> {
-  const cron = authorizeCronOnly(req);
+  const cron = (await authorizeCronOnly(req));
   if (cron.ok) return cron;
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) return cron;

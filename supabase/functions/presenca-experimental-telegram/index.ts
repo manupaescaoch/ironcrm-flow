@@ -233,7 +233,7 @@ async function sincronizar(admin: any, interacaoId: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
 
-  const auth = authorizeCronOnly(req);
+  const auth = (await authorizeCronOnly(req));
   if (!auth.ok) return json({ error: auth.error || 'Unauthorized' }, auth.status || 401);
 
   try {

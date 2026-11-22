@@ -512,6 +512,13 @@
       "when": 1795386117782,
       "tag": "0072_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795386512911,
+      "tag": "0073_comissao_ajuste_manual_auditado",
+      "breakpoints": true
     }
   ]
 }

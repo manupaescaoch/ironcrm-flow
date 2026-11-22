@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
   // SECURITY: require cron secret header OR valid Supabase JWT for any non-OPTIONS request.
   // Fixed literal password removed; secrets compared in constant time by cronAuth.
   {
-    const __auth = authorizeCronOnly(req);
+    const __auth = (await authorizeCronOnly(req));
     if (!__auth.ok) {
       return new Response(
         JSON.stringify({ error: __auth.error || 'Unauthorized' }),

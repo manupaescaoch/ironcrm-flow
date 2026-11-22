@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
     const deny = (status: number) => Response.json({ error: 'Acesso não autorizado.' }, { status, headers: corsHeaders });
-    const cron = authorizeCronOnly(req);
+    const cron = (await authorizeCronOnly(req));
     let userId: string | null = null;
     if (!cron.ok) {
       const header = req.headers.get('Authorization');

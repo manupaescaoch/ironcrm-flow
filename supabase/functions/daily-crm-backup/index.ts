@@ -318,7 +318,7 @@ serve(async (req) => {
     
     // AUTH METHOD 1: Cron job with secret header
     // Used for scheduled backups via pg_cron
-    if (backupCronAuthorized(req)) {
+    if (await backupCronAuthorized(req)) {
       console.log('Authorized via cron secret');
       isAuthorized = true;
       authMethod = 'cron_secret';

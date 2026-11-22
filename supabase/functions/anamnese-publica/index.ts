@@ -1,3 +1,4 @@
+import { getCronSecret } from "../_shared/cronAuth.ts";
 // Public edge function used by the anamnese form opened on a phone not logged into the CRM.
 // Public actions: open form by lead_id (returns minimal data only) + submit by phone.
 // Authenticated action: get_full (CRM-only, requires JWT + admin/user role + unit scope).
@@ -153,7 +154,7 @@ Deno.serve(async (req) => {
       }
 
       supabase.functions
-        .invoke("notify-anamnese-experimental", { body: { anamnese_id: saved.id }, headers: { "x-cron-secret": Deno.env.get("BACKUP_CRON_SECRET") ?? "" } })
+        .invoke("notify-anamnese-experimental", { body: { anamnese_id: saved.id }, headers: { "x-cron-secret": (await getCronSecret()) ?? "" } })
         .catch((e) => console.warn("[anamnese-publica] notify falhou", e));
 
       return json({ ok: true });
@@ -299,7 +300,7 @@ Deno.serve(async (req) => {
       }
 
       supabase.functions
-        .invoke("notify-anamnese-experimental", { body: { anamnese_id: saved.id }, headers: { "x-cron-secret": Deno.env.get("BACKUP_CRON_SECRET") ?? "" } })
+        .invoke("notify-anamnese-experimental", { body: { anamnese_id: saved.id }, headers: { "x-cron-secret": (await getCronSecret()) ?? "" } })
         .catch((e) => console.warn("[anamnese-publica] notify falhou", e));
 
       return json({ ok: true, lead_id: foundLeadId, created: !lead });

@@ -4185,6 +4185,50 @@ export type Database = {
           },
         ]
       }
+      interacoes_comissao_ajustes: {
+        Row: {
+          ajustado_por: string
+          anterior: Json
+          criado_em: string
+          id: string
+          interacao_id: string
+          justificativa: string
+          novo: Json
+          papel: string
+          unidade_id: string | null
+        }
+        Insert: {
+          ajustado_por: string
+          anterior: Json
+          criado_em?: string
+          id?: string
+          interacao_id: string
+          justificativa: string
+          novo: Json
+          papel: string
+          unidade_id?: string | null
+        }
+        Update: {
+          ajustado_por?: string
+          anterior?: Json
+          criado_em?: string
+          id?: string
+          interacao_id?: string
+          justificativa?: string
+          novo?: Json
+          papel?: string
+          unidade_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interacoes_comissao_ajustes_interacao_id_fkey"
+            columns: ["interacao_id"]
+            isOneToOne: false
+            referencedRelation: "interacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       investimentos_marketing: {
         Row: {
           created_at: string
@@ -7154,6 +7198,16 @@ export type Database = {
       }
       admin_update_cron_schedule: {
         Args: { p_jobid: number; p_schedule: string }
+        Returns: undefined
+      }
+      ajustar_comissao_manual: {
+        Args: {
+          p_comissao_cadastrador: number
+          p_comissao_comercial: number
+          p_comissao_recepcao: number
+          p_interacao_id: string
+          p_justificativa: string
+        }
         Returns: undefined
       }
       can_manage_contas_pagar: { Args: { _user_id: string }; Returns: boolean }

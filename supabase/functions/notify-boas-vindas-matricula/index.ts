@@ -6,7 +6,7 @@ import { sendEnrollmentWelcomeFu } from '../_shared/fuMatriculadosDigest.ts';
 import { boasVindasBodySchema } from './bodySchema.ts';
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', {headers:corsHeaders});
-  const auth=authorizeCronOnly(req);
+  const auth=(await authorizeCronOnly(req));
   const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
   if(!auth.ok) return json({error:auth.error},auth.status);
   try {

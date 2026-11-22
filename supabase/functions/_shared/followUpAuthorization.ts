@@ -22,7 +22,7 @@ export function permittedScope(operation: FollowUpOperation, roles: string[], un
 }
 
 export async function authorizeFollowUp(req: Request, operation: FollowUpOperation, requested?: string | null, injectedClient?: any): Promise<FollowUpScope> {
-  if (authorizeCronOnly(req).ok) return { automatic: true, caller: 'SISTEMA', units: requested ? [requested] : null };
+  if ((await authorizeCronOnly(req)).ok) return { automatic: true, caller: 'SISTEMA', units: requested ? [requested] : null };
   const header = req.headers.get('Authorization');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   // Existing health-check uses the actual server service credential, never a decoded role claim.

@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
 
   // SECURITY: only the scheduler secret authorizes this automatic routine.
   {
-    const __auth = authorizeCronOnly(req);
+    const __auth = (await authorizeCronOnly(req));
     if (!__auth.ok) {
       return new Response(
         JSON.stringify({ error: __auth.error || 'Unauthorized' }),

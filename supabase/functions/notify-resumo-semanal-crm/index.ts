@@ -10,7 +10,7 @@ const corsHeaders = {
 // Only the scheduled automation credential (x-cron-secret) is accepted; user sessions are refused.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-  const auth = authorizeCronOnly(req);
+  const auth = (await authorizeCronOnly(req));
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status ?? 401, headers: corsHeaders });
   return Response.json(legacyManagerWhatsAppResult(), { headers: corsHeaders });
 });

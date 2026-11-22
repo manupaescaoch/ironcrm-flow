@@ -337,7 +337,7 @@ Deno.serve(async (req) => {
 
   // Agendamento: só repete avisos pendentes do Telegram (nenhuma outra ação aceita o segredo do agendamento).
   if (req.headers.has('x-cron-secret')) {
-    const cron = authorizeCronOnly(req);
+    const cron = (await authorizeCronOnly(req));
     if (!cron.ok) return json(cron.status ?? 401, { error: 'nao_autorizado' });
     const adminCron = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     try {
