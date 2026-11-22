@@ -72,8 +72,10 @@ export async function receberBotaoComercial(admin: any, cq: any, api = telegramA
     if (accountError || !account?.user || (account.user.banned_until && new Date(account.user.banned_until) > new Date())) throw new Error('Usuário indisponível.');
     const { data: protection, error: protectionError } = await admin.rpc('termo_situacao', { _uid: linked.user_id });
     if (protectionError || !protection || protection.revogado || !Array.isArray(protection.bloqueadas) || protection.bloqueadas.includes(row.unidade_id)) throw new Error('Acesso à unidade não autorizado.');
-    // Existing service-only RPC validates role/unit, locks the FU and persists one stable history ID.
-    const { data: result, error } = await admin.rpc('fu_comercial_confirmar_transacional', { p_fu: fu, p_actor: linked.user_id, p_lead: row.lead_id, p_unidade: row.unidade_id, p_etapa: row.tipo });
+    // Telegram-only overload revalidates employee identity and original message atomically.
+    // The five-argument CRM operation and Setúbal remain unchanged.
+    const { data: result, error } = await admin.rpc('fu_comercial_confirmar_transacional', { p_fu: fu, p_actor: linked.user_id, p_lead: row.lead_id, p_unidade: row.unidade_id, p_etapa: row.tipo,
+      p_telegram_user: cq.from.id, p_chat: chat, p_message: message });
     if (error || !result?.row?.concluido_em) throw new Error('Não foi possível confirmar para seu perfil e unidade.');
     const confirmed = result.row;
     const text = `<b>✅ ENVIO CONFIRMADO | COMERCIAL | ${html(row.tipo)}</b>\n\n📍 <b>Unidade:</b> ${html(row.unidade_id === 'f3d048da-31d7-48df-b1f1-7e2a809c9a9a' ? 'EVO BOA VIAGEM' : 'EVO MADALENA')}\n👤 <b>Aluno:</b> ${html(row.leads.nome)}\n👤 <b>Responsável:</b> ${html(confirmed.concluido_por)}\n🕒 <b>Confirmado:</b> ${html(new Date(confirmed.concluido_em).toLocaleString('pt-BR', { timeZone: 'America/Recife' }))}\n\nConfirmação manual; não comprova entrega ou leitura pelo aluno.`;

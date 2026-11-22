@@ -8,6 +8,7 @@ export const FU_GRUPOS_UNIDADES = ['f3d048da-31d7-48df-b1f1-7e2a809c9a9a', 'b4df
 const schema = z.object({
   ativo: z.boolean(), unidades: z.array(z.enum(FU_GRUPOS_UNIDADES)).max(2),
   notificacoes_ativas: z.boolean().optional().default(false),
+  notificacoes_unidades: z.array(z.enum(FU_GRUPOS_UNIDADES)).max(2).optional(),
   inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict();
 export async function lerPoliticaFuGrupo(admin: any) {
@@ -26,8 +27,9 @@ export async function lerUnidadesFuGrupo(admin: any): Promise<Set<string>> {
   return new Set(politica?.ativo ? politica.unidades : []);
 }
 /** Routing protection is independent of notification readiness; missing approval never sends. */
-export function notificacaoFuGrupoLiberada(politica: Awaited<ReturnType<typeof lerPoliticaFuGrupo>>, dia: string) {
+export function notificacaoFuGrupoLiberada(politica: Awaited<ReturnType<typeof lerPoliticaFuGrupo>>, dia: string, unidade?: string) {
   return politica?.ativo === true && politica.notificacoes_ativas === true &&
+    (!unidade || !politica.notificacoes_unidades || politica.notificacoes_unidades.includes(unidade as typeof FU_GRUPOS_UNIDADES[number])) &&
     typeof politica.inicio === 'string' && dia >= politica.inicio;
 }
 export function fuComercialNoGrupo(units: Set<string>, unit: string, tipo: string) {
@@ -44,6 +46,7 @@ export async function avisarFuComercialGrupo(admin: any, units: Set<string>, all
   const results: { unidade_id?: string; status: string; pendentes?: number }[] = [];
   for (const unit of units) {
     if (!FU_GRUPOS_UNIDADES.includes(unit as typeof FU_GRUPOS_UNIDADES[number]) || (allowed && !allowed.includes(unit))) continue;
+    if (!notificacaoFuGrupoLiberada(politica, window.dia, unit)) { results.push({ unidade_id: unit, status: 'notificacao_bloqueada_homologacao' }); continue; }
     const rows: any[] = [];
     for (let from = 0; ; from += 200) {
       const { data, error } = await admin.from('follow_ups')

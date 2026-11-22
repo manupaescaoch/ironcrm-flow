@@ -1,5 +1,13 @@
 # Roadmap
 
+## Desbloquear confirmação Comercial BV/Madalena — 22/11/2026 21:37 UTC
+- [x] Conferir identidades: Madalena tem um vínculo ativo pela mesma identidade Telegram/recepção; BV não tem vínculo comercial inequívoco. Sem nomes/telefones/grants inventados.
+- [x] Implantar sobrecarga service-only comercial de oito argumentos e integrá-la ao webhook; assinatura CRM/Setúbal preservada. Permissões corrigidas sem trocar papéis.
+- [x] Validar 13 testes SQL locais/29 asserções, isolamento de ativação por unidade e encaminhamento de identidade; checagem/implantação aceitas. Avisos false e grupos/agendas relidos, zero mensagens.
+- [x] Entregar docs/fu-comercial-permissoes-2026-11-22.md; próximo agendamento 23/11 09h/10h30 Recife, sem avisos novos enquanto desligado.
+- [ ] Ativar BV: falta vínculo comercial confiável da equipe.
+- [ ] Ativar Madalena: falta homologação completa com permissões reais/situação PI e mensagem original; zero originais disponíveis, sem testes reais autorizados.
+
 ## Correções prioritárias pré-publicação — 22/11/2026 21:33 UTC
 - [x] Corrigir falha fechada das páginas permitidas e descartar leituras de sessão anterior; cinco testes novos/14 asserções e navegador falha → recuperação real aprovados; compilação OK.
 - [x] Conferir preparação Comercial BV/Madalena; avisos false/corte preservados, confirmação não contempla recepção, sem ampliar papéis/ativar/repetir testes.

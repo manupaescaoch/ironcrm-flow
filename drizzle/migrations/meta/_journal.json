@@ -491,6 +491,13 @@
       "when": 1795351227762,
       "tag": "0069_acompanhamento_oauth_servidor",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795383655008,
+      "tag": "0070_fu_comercial_confirmacao_telegram_unitaria",
+      "breakpoints": true
     }
   ]
 }
