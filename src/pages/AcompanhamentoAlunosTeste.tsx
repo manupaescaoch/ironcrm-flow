@@ -30,15 +30,15 @@ function cardsDaAba(id: string, filtros: FiltrosDiretos, janela: JanelaAniversar
     { chave: 'Vencem em até 7 dias', rotulo: 'Vencem em até 7 dias', destaque: true },
     { chave: 'Vencem de 8 a 15 dias', rotulo: 'Vencem de 8 a 15 dias' },
     { chave: 'Vencem de 16 a 30 dias', rotulo: 'Vencem de 16 a 30 dias' },
-    { chave: 'Vencimentos próximos', rotulo: `Total na janela de ${filtros.dias ?? 30} dias` },
+    { chave: 'Vencimentos próximos', rotulo: `Total na janela de ${filtros.dias ?? 7} dias` },
   ];
   if (id === 'frequencia') return [
     { chave: 'Alunos ativos', rotulo: 'Alunos ativos' },
-    ...['7', '14', '21', '30'].map(d => ({ chave: `Ausentes há ${d} dias`, rotulo: `Ausentes há ${d}+ dias`, destaque: String(filtros.dias ?? 30) === d })),
+    ...['7', '14', '21', '30'].map(d => ({ chave: `Ausentes há ${d} dias`, rotulo: `Ausentes há ${d}+ dias`, destaque: String(filtros.dias ?? 7) === d })),
   ];
   if (id === 'treinos') return [
     { chave: 'Treinos vencidos', rotulo: 'Treinos vencidos', destaque: true },
-    { chave: 'Treinos a vencer', rotulo: `A vencer em ${filtros.dias ?? 30} dias` },
+    { chave: 'Treinos a vencer', rotulo: `A vencer em ${filtros.dias ?? 7} dias` },
     { chave: 'Sem validade informada', rotulo: 'Sem validade (indisponíveis)' },
     { chave: 'Avaliações pendentes', rotulo: 'Avaliações pendentes' },
   ];
@@ -51,8 +51,8 @@ function Segmentado<T extends string>({ rotulo, valor, opcoes, alterar }: { rotu
 
 function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado }: { item: Item; nome: string; unidadeId: string; usuarioId: string; onEstado: (e: EstadoCabecalho) => void }) {
   const [cursores, setCursores] = useState<(string | null)[]>([null]);
-  const [janela, setJanela] = useState<JanelaAniversario>('hoje');
-  const [filtros, setFiltros] = useState<FiltrosDiretos>(() => item.id === 'aniversariantes' ? intervaloAniversario('hoje') : {});
+  const [janela, setJanela] = useState<JanelaAniversario>('sete_dias');
+  const [filtros, setFiltros] = useState<FiltrosDiretos>(() => item.id === 'aniversariantes' ? intervaloAniversario('sete_dias') : { dias: 7 });
   const [busca, setBusca] = useState('');
   const [ordem, setOrdem] = useState<{ col: number; desc: boolean } | null>(null);
   const alterarFiltros = (novo: FiltrosDiretos) => { setCursores([null]); setFiltros(novo); };
@@ -75,14 +75,14 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado }: { item: I
       })}
     </section>
     <div className="flex flex-wrap items-center gap-2 border-y border-border py-2" aria-label="Filtros">
-      {item.id === 'renovacoes' && <Segmentado rotulo="Janela de vencimento" valor={String(filtros.dias ?? 30)} opcoes={[['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />}
+      {item.id === 'renovacoes' && <Segmentado rotulo="Janela de vencimento" valor={String(filtros.dias ?? 7)} opcoes={[['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />}
       {item.id === 'frequencia' && <>
-        <Segmentado rotulo="Ausentes por período" valor={String(filtros.dias ?? 30)} opcoes={[['7', '7+ dias'], ['14', '14+ dias'], ['21', '21+ dias'], ['30', '30+ dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />
+        <Segmentado rotulo="Ausentes por período" valor={String(filtros.dias ?? 7)} opcoes={[['7', '7+ dias'], ['14', '14+ dias'], ['21', '21+ dias'], ['30', '30+ dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />
         <Segmentado rotulo="Lista de frequência" valor={filtros.grupo === 'sem_checkin' ? 'sem_checkin' : 'ausentes'} opcoes={[['ausentes', 'Ausentes'], ['sem_checkin', 'Sem check-in em 30 dias']]} alterar={v => alterarFiltros({ ...filtros, grupo: v === 'sem_checkin' ? 'sem_checkin' : undefined })} />
       </>}
       {item.id === 'treinos' && <>
         <Segmentado rotulo="Situação dos treinos" valor={filtros.grupo === 'a_vencer' ? 'a_vencer' : 'vencidos'} opcoes={[['vencidos', 'Vencidos'], ['a_vencer', 'A vencer']]} alterar={v => alterarFiltros({ ...filtros, grupo: v === 'a_vencer' ? 'a_vencer' : 'vencidos' })} />
-        {filtros.grupo === 'a_vencer' && <Segmentado rotulo="Janela" valor={String(filtros.dias ?? 30)} opcoes={[['7', '7 dias'], ['14', '14 dias'], ['30', '30 dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />}
+        {filtros.grupo === 'a_vencer' && <Segmentado rotulo="Janela" valor={String(filtros.dias ?? 7)} opcoes={[['7', '7 dias'], ['14', '14 dias'], ['30', '30 dias']]} alterar={v => alterarFiltros({ ...filtros, dias: Number(v) })} />}
       </>}
       {item.id === 'aniversariantes' && <Segmentado rotulo="Período dos aniversários" valor={janela} opcoes={[['hoje', 'Hoje'], ['sete_dias', 'Próximos 7 dias'], ['mes', 'Mês atual']]} alterar={v => { setJanela(v); alterarFiltros(intervaloAniversario(v)); }} />}
       <div className="relative ml-auto w-full sm:w-60">
