@@ -1,5 +1,11 @@
 # Roadmap
 
+## Acompanhamento — retorno OAuth — 22/11/2026
+- [x] Retorno https://ironclub-app.com/oauth/evo-os/callback reservado na prévia; candidato servidor/SQL fora da implantação, state único/PKCE/sessão/cifra preparados; relay desativado.
+- [x] Cadastro automático candidato e contrato docs/acompanhamento-alunos/oauth/contrato-retorno.md preparados; cliente não registrado, consentimento financeiro recusado.
+- [x] 19 testes novos locais aprovados/44 asserções, lint e compilação OK; navegador verificou retorno inativo/query removida/navegação/celular, sem concessão real.
+- [ ] Homologação hospedada: depende de configuração mínima do OS, vínculos oficiais, armazenamento/segredo exclusivo e liberação específica do candidato servidor; nenhuma mudança de produção autorizada por esta preparação.
+
 ## Acompanhamento — composição pendente — 22/11/2026 12:14 UTC
 - [x] Entregar configuração indispensável no EVO OS para cliente/consentimento/catálogo, conforme confirmação de 12:16 UTC de que não estão homologados; docs/acompanhamento-alunos/composicao-e-oauth-pendencias.md, sem tokens/chaves compartilhados.
 - [x] Núcleo puro E1/E3 e whitelist E4 implementados com unidade/período/foto estável, sem ativação remota ou mudanças nos leitores originais. Composição final E2/E5/envelopes das nove abas depende dos bloqueios abaixo.

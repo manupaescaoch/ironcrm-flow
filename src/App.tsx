@@ -17,6 +17,7 @@ const GestaoOperacionalLaboratorio = lazy(() => import('./pages/GestaoOperaciona
 import { escopoGestaoTeste } from '@/lib/gestaoOperacionalTeste';
 import Login from "./pages/Login";
 import OAuthConsent from "./pages/OAuthConsent";
+import EvoOsOAuthCallback from './pages/EvoOsOAuthCallback';
 
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
@@ -295,6 +296,7 @@ const AppRoutes = () => (
     <Route path="/design-system-teste/gestao-operacional/homologacao" element={<GestaoOperacionalTesteRoute laboratorio />} />
     <Route path="/design-system-teste/acompanhamento-alunos" element={import.meta.env.DEV ? <ProtectedRoute permissionPath="/crm"><AcompanhamentoAlunosTeste /></ProtectedRoute> : <NotFound />} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
+    <Route path="/oauth/evo-os/callback" element={<EvoOsOAuthCallback />} />
     <Route path="/anamnese" element={<AnamnesePublicaUniversal />} />
 
     <Route path="/nps" element={<NpsPublico />} />
