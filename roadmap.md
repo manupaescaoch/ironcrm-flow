@@ -1,5 +1,10 @@
 # Roadmap
 
+## Madalena — reativação de formulários — 22/11/2026
+- [x] Reativar 45 programações de encerramentos/Relatório Diário pausadas em 12/11 e remover pausa de novas respostas aos grupos; releitura confirma 30 encerramentos de turno, 5 gerenciais e 10 relatórios. Preservadas 170 grades antigas inativas, cancelamento já ativo e filas históricas.
+- [x] Nove links existentes abrem na prévia e no domínio publicado, sem inativo/404/erro JS; zero submissões ou notificações de teste. Sem alteração/publicação de interface.
+- [ ] Validar gravação/entrega integral após reativação: aguarda próxima resposta legítima; não inserir resposta fictícia nem enviar notificações reais como teste.
+
 ## Gestão de Alunos — desempenho — 22/11/2026
 - [x] Diagnosticar cache ausente fora da montagem e consultas antigas mantidas ao trocar aba; logs existentes confirmam HTTP 200 sem duração mensurável.
 - [x] Implementar cache de 60s em memória por usuário/unidade/aba/filtros/cursor, deduplicação/cancelamento, leitura apenas ativa e paginação progressiva por cursor do mapa; Atualizar ignora cache.
