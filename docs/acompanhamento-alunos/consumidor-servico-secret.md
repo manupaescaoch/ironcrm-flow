@@ -36,3 +36,9 @@ O único segredo consultado é `EVO_OS_SERVICE_API_KEY` via ambiente servidor. A
 - 12/12 consultas recusadas pelo EVO OS (401/403 → `sem_acesso / revogada_ou_nao_autorizada`).
 - Leituras homologadas: 0/12; comparação não realizada por ausência de dados.
 - Pendência: confirmar no EVO OS que a chave cadastrada é a credencial de serviço ativa (não a pessoal) e está autorizada para as três unidades.
+
+## Execução em 22/11/2026 23:58 UTC (após atualização da chave)
+
+- 12/12 consultas aceitas em modo serviço, sem sessão; unidade da resposta confere em todas; 0 repetições; 0 registros cruzados entre unidades; paginação completa (Aniversariantes Setúbal e Madalena em 2 páginas).
+- Treinos retorna `parcial` nas três unidades (cobertura incompleta no OS).
+- Comparação com as leituras logadas das abas: não realizada (exige sessão de usuário no CRM).
