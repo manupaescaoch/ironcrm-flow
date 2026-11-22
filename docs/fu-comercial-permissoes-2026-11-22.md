@@ -44,3 +44,11 @@ O controle de avisos pode selecionar unidades aprovadas separadamente da supress
 - Ativação futura: manter a supressão Z-API nas duas unidades, aprovar apenas a unidade homologada e revisar o corte para a data efetiva, evitando retroativos caso a liberação ocorra após 23/11.
 
 Nada será ativado automaticamente após o encerramento desta entrega.
+## Atualização — autorização pelo perfil do CRM (22/11/2026, 18h45 Recife)
+
+- A exigência de cadastro separado de funcionário foi retirada da confirmação pelo Telegram. Agora vale o que já existe no CRM: papel Comercial ou Recepção, vínculo à unidade, conta não suspensa, termo/segurança em dia e o Telegram conectado à própria conta.
+- Cadastro de funcionário explícito inativo na unidade continua recusando. Nome registrado: cadastro de funcionário quando único; senão, nome da conta CRM.
+- Mantidos: só serviço executa, só BV/Madalena, só D+1/D+7/D+15, grupo COMERCIAL e mensagem original, sem duplicidade, auditoria com usuário/data/hora. Administradores, gerentes e coordenadores não confirmam por este caminho.
+- Teste em banco em memória (`fuComercialPermissoesBanco_test.ts`): 4 cenários com 15 recusas; 25 testes do FU Comercial aprovados. Nenhuma mensagem real.
+- Situação real lida: BV tem 1 recepção apta agora (termo aceito, Telegram conectado) e 1 isenta apta; 1 recepção sem Telegram. Madalena tem 2 recepções com Telegram, ambas com termo pendente — ficam bloqueadas até aceitar.
+- Avisos continuam desligados (`notificacoes_ativas=false`); bloqueio Z-API BV/Madalena e Setúbal inalterados.

@@ -498,6 +498,13 @@
       "when": 1795383655008,
       "tag": "0070_fu_comercial_confirmacao_telegram_unitaria",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795384151329,
+      "tag": "0071_fu_comercial_confirmacao_perfil_crm",
+      "breakpoints": true
     }
   ]
 }
