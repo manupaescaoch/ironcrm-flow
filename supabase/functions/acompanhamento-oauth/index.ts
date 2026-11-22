@@ -23,6 +23,7 @@ Deno.serve(async req => {
   const json = (body:unknown,status=200) => new Response(JSON.stringify(body),{status,headers:{...headers,'Content-Type':'application/json'}});
   if (req.method==='OPTIONS') return new Response('ok',{headers});
   if (req.method!=='POST') return json({estado:'erro'},405);
+  let etapa='autenticacao';
   try {
     const auth = req.headers.get('Authorization') ?? '';
     if (!auth.startsWith('Bearer ')) return json({estado:'sem_acesso'},401);
@@ -56,6 +57,7 @@ Deno.serve(async req => {
     while(true){ const part=await reader.read(); if(part.done) break; count+=part.value.length; if(count>8192){await reader.cancel();return json({estado:'erro'},400);} text+=decoder.decode(part.value,{stream:true}); }
     const parsed=Body.safeParse(JSON.parse(text+decoder.decode())); if(!parsed.success)return json({estado:'erro'},400);
     const b=parsed.data;
+    etapa='sessao_crm';
     const sessaoAtual = await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
     if(b.acao==='ler_direto'){
       // Direct v2: off unless explicitly enabled AND a private key is stored; no OAuth/callback involved.
@@ -66,11 +68,17 @@ Deno.serve(async req => {
       const crmUserRef=await sha256Hex(`evo-crm:usuario:${userId}`);
       let pedido;try{pedido=pedidoDireto(b.aba,escopo.unidadeOS,crmUserRef,b.cursor,b.limite,b.dias,b.inicio,b.fim);}catch{return json({estado:'erro'},400);}
       const corpo=JSON.stringify(pedido);
+      etapa='chave_importacao';
       const chaveOS=await importarChavePrivada(vars('EVO_OS_CRM_ES256_PRIVATE_JWK'));
+      etapa='assinatura';
       const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),emissor:emissorCRM(vars('EVO_OS_CRM_ISSUER')),audiencia:vars('EVO_OS_CRM_AUDIENCE'),crmUserRef,sessao:sessionId,unidadeOS:escopo.unidadeOS,unidadesOS:escopo.unidadesOS,aba:b.aba,corpo});
+      etapa='envio_os';
       const r=await httpOS(LEITOR_OS,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:corpo});
+      console.log('[acompanhamento-oauth] resposta_os',{status:r.status});
       if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
+      etapa='resposta_os';
       const result=respostaDiretaV2(r.body,b.aba,escopo.unidadeOS,b.cursor,(pedido as {dias?:number}).dias);
+      etapa='sessao_crm_final';
       const final=escopoDireto((await sessaoCRM(b.unidade_id)).unidades,b.unidade_id);
       if(escopo.unidadesOS.some(id=>!final.unidadesOS.includes(id)))return json({estado:'sem_acesso'},403);
       return json({...result,unidadeId:b.unidade_id});
@@ -143,5 +151,9 @@ Deno.serve(async req => {
     ]);
     if(concessaoFinal.error||controleFinal.error||!concessaoFinal.data||concessaoFinal.data.cifra!==g.data.cifra||concessaoFinal.data.revogada_em||Date.parse(concessaoFinal.data.expira)<=Date.now()||!controleFinal.data?.oauth_habilitado||!controleFinal.data.leitura_habilitada||controleFinal.data.client_id!==config.data.client_id)return json({estado:'sem_acesso'},403);
     return json(result);
-  }catch{return json({estado:'indisponivel',motivo:'verificacao_falhou',leitoresAtivos:false},503);}
+  }catch(e){
+    // Stage + error category only: never keys, tokens, bodies or student data.
+    const nome=e instanceof Error?e.name:'desconhecido',msg=e instanceof Error?e.message:'';
+    console.error('[acompanhamento-oauth] falha',{etapa,tipo:/^[A-Za-z]{1,40}$/.test(nome)?nome:'outro',codigo:/^[a-z_]{3,40}$/.test(msg)?msg:'outro'});
+    return json({estado:'indisponivel',motivo:'verificacao_falhou',leitoresAtivos:false},503);}
 });
