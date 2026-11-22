@@ -6,7 +6,7 @@ export function useAcompanhamentoLeitura(pedido: PedidoLeitura) {
   const [atualizacao, setAtualizacao] = useState(0);
   const [estado, setEstado] = useState<Estado | null>(null);
   const sequencia = useRef(0);
-  const chave = JSON.stringify([pedido.usuarioId, pedido.unidadeId, pedido.aba, pedido.cursor, atualizacao]);
+  const chave = JSON.stringify([pedido.usuarioId, pedido.unidadeId, pedido.aba, pedido.cursor, pedido.dias, pedido.inicio, pedido.fim, pedido.grupo, atualizacao]);
   useEffect(() => {
     const controller = new AbortController();
     const atual = ++sequencia.current;

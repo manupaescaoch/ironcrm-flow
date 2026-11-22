@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { abasAcompanhamento } from './acompanhamentoAlunosTeste';
 import { leitoresPorAba, metadadosLeitura, unidadeOSDoCatalogo, type VinculoUnidadeOS } from './acompanhamentoAlunosContrato';
+import { criarConsumidorDireto, type FiltrosDiretos } from './acompanhamentoAlunosDireto';
+import { supabase } from '@/integrations/supabase/client';
 
 export type AbaAcompanhamento = typeof abasAcompanhamento[number]['id'];
 export type LeitorOS = 'E1' | 'E2' | 'E3' | 'E4' | 'E5';
 export type EscopoLeitura = { usuarioId: string; unidadeId: string };
-export type PedidoLeitura = EscopoLeitura & { aba: AbaAcompanhamento; cursor: string | null };
+export type PedidoLeitura = EscopoLeitura & { aba: AbaAcompanhamento; cursor: string | null } & FiltrosDiretos;
 
 // Presentation cells remain CRM-only; `fonte` follows the documented logical OS v2 envelope.
 // A future server reader must verify delegated authorization and compose the existing readers.
@@ -22,8 +24,11 @@ const envelope = z.object({
 }).strict();
 
 export type PaginaAcompanhamento = z.infer<typeof envelope>;
+export type PaginaVisual = Pick<PaginaAcompanhamento, 'atualizadoEm' | 'parcial' | 'indicadores' | 'registros' | 'proximoCursor'> & {
+  detalhes?: { titulo: string; colunas: string[]; registros: PaginaAcompanhamento['registros'] }[];
+};
 export type ResultadoLeitura =
-  | { estado: 'ok'; pagina: PaginaAcompanhamento }
+  | { estado: 'ok'; pagina: PaginaVisual }
   | { estado: 'indisponivel' | 'sem_acesso' | 'erro'; motivo: 'delegacao_pendente' | 'sem_cobertura' | 'autorizacao' | 'resposta_invalida' | 'falha_leitura' };
 
 // No tokens, endpoints, privilege decisions or browser-supplied delegation assertions.
@@ -80,6 +85,16 @@ export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>
   };
 }
 
-// Document received, but OAuth client/tokens and CRM↔OS catalog are not homologated.
-// Keep this disconnected: caller/unit claims in browser code never authorize OS reads.
-export const lerAcompanhamento = criarLeituraAcompanhamento({});
+// CRM authenticates and signs on the server; its default-off switch remains authoritative.
+export const lerAcompanhamento = criarConsumidorDireto(async (body, signal) => {
+  const { data, error } = await supabase.functions.invoke('acompanhamento-oauth', { body, signal });
+  if (error) {
+    const context = error.context;
+    if (context instanceof Response) {
+      if (context.status === 401 || context.status === 403) return { estado: 'sem_acesso' };
+      if (context.status === 409) return { estado: 'indisponivel' };
+    }
+    throw new Error('leitura_recusada');
+  }
+  return data;
+});

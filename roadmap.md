@@ -1,5 +1,10 @@
 # Roadmap
 
+## Acompanhamento — cinco seletores diretos v2 — 22/11/2026
+- [x] Conectar as cinco abas existentes ao consumidor servidor e normalizar contrato OS 190f106a, filtros/paginação e disponibilidade, sem reconstruir OAuth v1/ES256/permissões.
+- [x] 10 testes novos/57 asserções, Deno check, compilação automática e Chromium com sessão legítima/respostas sintéticas em Setúbal aprovados; desktop/celular, filtros e paginação. Zero consultas OS reais, conexão/E0 desligados, sem publicação/implantação. Relatório docs/acompanhamento-alunos/cinco-abas-diretas-v2.md.
+- [ ] Teste conectado: depende da implantação autorizada desta ampliação CRM, confirmação segura pública/kid/iss/aud operacionais e autorização específica de liberação/consulta nos dois lados; não homologado por testes sintéticos.
+
 ## Gestão Operacional — comandos originais em teste — 22/11/2026
 - [x] Reutilizar interfaces/callbacks originais em Comandos na página de teste, sem ampliar laboratório; persistência recusada pelo cliente herdado, sem tabelas, funções ou integrações novas.
 - [x] Corrigir Ver respostas: leitura paginada por usuário/formulário/unidade autorizada; originais preservados, gravações/integrações/storage bloqueados no contexto de teste.

@@ -1,4 +1,4 @@
-import { LEITOR_OS, COBERTURA_OS, pedidoOS, type AbaOS } from './acompanhamentoOSContrato.ts';
+import { pedidoOS, type AbaOS } from './acompanhamentoOSContrato.ts';
 
 /** Direct OS v2 reader: one-shot ES256 declaration, no OAuth/callback. */
 export const FINALIDADE_DIRETA = 'acompanhamento_alunos';
@@ -14,6 +14,18 @@ export function emissorCRM(valor: string) {
 }
 export const VALIDADE_MAX_S = 60;
 export const DIAS_FREQUENCIA = [7, 14, 21, 30] as const;
+export const ABAS_DIRETAS = ['renovacoes', 'aniversariantes', 'frequencia', 'treinos', 'operacao'] as const;
+export function filtrosDiretos(aba: string, dias?: number, inicio?: string, fim?: string) {
+  const aceitaDias = ['renovacoes', 'frequencia', 'treinos'].includes(aba);
+  const janelas = aba === 'renovacoes' ? [7, 15, 30] : aba === 'treinos' ? [7, 14, 30] : DIAS_FREQUENCIA;
+  if (dias !== undefined && (!aceitaDias || !(janelas as readonly number[]).includes(dias))) throw new Error('pedido_invalido');
+  const data = (v: string | undefined): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  if (inicio !== undefined || fim !== undefined) {
+    if (!['aniversariantes', 'operacao'].includes(aba) || !data(inicio) || !data(fim) || fim < inicio ||
+      (Date.parse(fim) - Date.parse(inicio)) / 86400000 > (aba === 'operacao' ? 29 : 365)) throw new Error('pedido_invalido');
+  }
+  return { ...(aceitaDias ? { dias: dias ?? DIAS_PADRAO } : {}), ...(inicio && fim ? { inicio, fim } : {}) };
+}
 
 /** Explicit official UUID pairs; names are never used to resolve authorization. */
 export const UNIDADES_DIRETAS_OS: Readonly<Record<string, string>> = Object.freeze({
@@ -28,16 +40,10 @@ export function escopoDireto(unidadesCRM: readonly string[], selecionada: string
   return { unidadeOS, unidadesOS };
 }
 
-export function pedidoDireto(aba: string, unidadeOS: string, ref: string, cursor: string | null, limite: number, dias?: number) {
-  if (!(COBERTURA_OS as readonly string[]).includes(aba)) throw new Error('sem_cobertura');
+export function pedidoDireto(aba: string, unidadeOS: string, ref: string, cursor: string | null, limite: number, dias?: number, inicio?: string, fim?: string) {
+  if (!(ABAS_DIRETAS as readonly string[]).includes(aba)) throw new Error('sem_cobertura');
   const base = pedidoOS(aba, unidadeOS, ref, cursor, limite);
-  if (aba === 'frequencia') {
-    const d = dias ?? DIAS_PADRAO;
-    if (!(DIAS_FREQUENCIA as readonly number[]).includes(d)) throw new Error('pedido_invalido');
-    return { ...base, dias: d };
-  }
-  if (dias !== undefined) throw new Error('pedido_invalido');
-  return base;
+  return { ...base, ...filtrosDiretos(aba, dias, inicio, fim) };
 }
 
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -63,7 +69,7 @@ export async function assinarDeclaracao(chave: CryptoKey, d: DadosDeclaracao) {
   if (!Array.isArray(d.unidadesOS) || d.unidadesOS.length < 1 || d.unidadesOS.length > 20 ||
     d.unidadesOS.some(id => !uuid.test(id)) || new Set(d.unidadesOS).size !== d.unidadesOS.length ||
     !d.unidadesOS.includes(d.unidadeOS)) throw new Error('permissao_unidade_ausente');
-  if (!(COBERTURA_OS as readonly string[]).includes(d.aba)) throw new Error('sem_cobertura');
+  if (!(ABAS_DIRETAS as readonly string[]).includes(d.aba)) throw new Error('sem_cobertura');
   const iss = emissorCRM(d.emissor);
   const iat = Math.floor((d.agora ?? Date.now()) / 1000);
   const claims = {
@@ -107,12 +113,48 @@ const obj = (v: unknown) => { if (!v || typeof v !== 'object' || Array.isArray(v
 const dataOuNull = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v !== 'string' || !Number.isFinite(Date.parse(v))) throw new Error('resposta_invalida'); return v; };
 const numOuNull = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v === 'number' && Number.isFinite(v)) return v; if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)) return v; throw new Error('resposta_invalida'); };
 const txtOuNull = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : null);
+function listaDireta(v: unknown, unit: string, cursor: string | null, horario = false) {
+  const r = obj(v);
+  if (r.status === 'indisponivel') return { status: 'indisponivel' as const, itens: [], total: null, proximoCursor: null };
+  if (!['ok', 'parcial'].includes(String(r.status)) || !Array.isArray(r.itens) || r.itens.length > 200) throw new Error('resposta_invalida');
+  const prox = r.proximo_cursor ?? null;
+  if (prox !== null && (typeof prox !== 'string' || !/^\d+$/.test(prox) || Number(prox) > 100000 || Number(prox) <= Number(cursor ?? 0))) throw new Error('resposta_invalida');
+  const itens = r.itens.map(v => {
+    const i = obj(v);
+    if (horario) {
+      if (!Number.isInteger(i.dia_semana) || Number(i.dia_semana) < 0 || Number(i.dia_semana) > 6 || !Number.isInteger(i.hora) || Number(i.hora) < 0 || Number(i.hora) > 23) throw new Error('resposta_invalida');
+      return { dia_semana: i.dia_semana as number, hora: i.hora as number, entradas: numOuNull(i.entradas), ocorrencias_cobertas: numOuNull(i.ocorrencias_cobertas), media: numOuNull(i.media) };
+    }
+    if (typeof i.student_uid !== 'string' || !i.student_uid.startsWith(`${unit}:`) || typeof i.registro_uid !== 'string' || !i.registro_uid.startsWith(`${unit}:`)) throw new Error('resposta_invalida');
+    return { student_uid: i.student_uid, registro_uid: i.registro_uid, nome: txtOuNull(i.nome), data: dataOuNull(i.data), dias: numOuNull(i.dias), status: txtOuNull(i.status), plano: txtOuNull(i.plano), professor: txtOuNull(i.professor) };
+  });
+  const ids = itens.map(i => 'registro_uid' in i ? i.registro_uid : `${i.dia_semana}:${i.hora}`);
+  if (new Set(ids).size !== ids.length) throw new Error('resposta_invalida');
+  const total = numOuNull(r.total);
+  if (total !== null && Number(total) < itens.length) throw new Error('resposta_invalida');
+  return { status: r.status as 'ok' | 'parcial', itens, total, proximoCursor: prox as string | null };
+}
 export function respostaDiretaV2(raw: unknown, aba: AbaOS, unit: string, cursor: string | null, diasPedido?: number) {
   const r = obj(raw);
   if (r.versao !== '2.0' || r.aba !== aba || r.unit_id !== unit || typeof r.respondido_em !== 'string' || !Number.isFinite(Date.parse(r.respondido_em))) throw new Error('resposta_invalida');
-  if (!(COBERTURA_OS as readonly string[]).includes(aba)) throw new Error('sem_cobertura');
-  if (r.status === 'indisponivel') return { estado: 'indisponivel', motivo: txtOuNull(r.motivo) ?? 'sem_cobertura', respondidoEm: r.respondido_em };
-  if (r.status !== 'ok') throw new Error('resposta_invalida');
+  if (!(ABAS_DIRETAS as readonly string[]).includes(aba)) throw new Error('sem_cobertura');
+  if (r.status === 'indisponivel') return { estado: 'indisponivel', motivo: 'sem_cobertura', respondidoEm: r.respondido_em };
+  if (r.status !== 'ok' && r.status !== 'parcial') throw new Error('resposta_invalida');
+  const base = { estado: 'ok' as const, versao: '2.0' as const, aba, unit_id: unit, respondidoEm: r.respondido_em, parcial: r.status === 'parcial', atualizado_em: dataOuNull(r.atualizado_em) };
+  if (aba === 'renovacoes') {
+    if (![7, 15, 30].includes(Number(r.dias)) || (diasPedido !== undefined && r.dias !== diasPedido)) throw new Error('resposta_invalida');
+    const faixas = r.faixas == null ? null : (() => { if (!Array.isArray(r.faixas) || r.faixas.length > 20) throw new Error('resposta_invalida'); return r.faixas.map(v => { const f = obj(v); return { faixa: txtOuNull(f.faixa), desde: numOuNull(f.desde), ate: numOuNull(f.ate), total: numOuNull(f.total) }; }); })();
+    return { ...base, ...listaDireta(r, unit, cursor), dias: r.dias, referencia: dataOuNull(r.referencia), faixas };
+  }
+  if (aba === 'treinos') {
+    if (![7, 14, 30].includes(Number(r.dias)) || (diasPedido !== undefined && r.dias !== diasPedido)) throw new Error('resposta_invalida');
+    return { ...base, dias: r.dias, referencia: dataOuNull(r.referencia), vencidos: listaDireta(r.vencidos, unit, cursor), a_vencer: listaDireta(r.a_vencer, unit, cursor), sem_treino: { status: 'indisponivel' }, validade_ausente: numOuNull(r.validade_ausente) };
+  }
+  if (aba === 'operacao') {
+    const presencas = listaDireta(r.presencas, unit, cursor, true);
+    const p = obj(r.presencas);
+    return { ...base, periodo_inicio: dataOuNull(r.periodo_inicio), periodo_fim: dataOuNull(r.periodo_fim), presencas: { ...presencas, total_entradas: numOuNull(p.total_entradas), dias_cobertos: Array.isArray(p.dias_cobertos) ? p.dias_cobertos.map(dataOuNull) : null, dias_esperados: numOuNull(p.dias_esperados) }, reservas: { status: 'indisponivel' }, ocupacao: { status: 'indisponivel' } };
+  }
   if (aba === 'aniversariantes') {
     if (!Array.isArray(r.itens) || r.itens.length > 200 ||
       (r.proximo_cursor !== null && r.proximo_cursor !== undefined && (typeof r.proximo_cursor !== 'string' || !/^\d+$/.test(r.proximo_cursor) || r.proximo_cursor === cursor))) throw new Error('resposta_invalida');
@@ -126,12 +168,13 @@ export function respostaDiretaV2(raw: unknown, aba: AbaOS, unit: string, cursor:
         return { ano: o.ano as number, confirmado_em: o.confirmado_em };
       });
       return { student_uid: i.student_uid, nome: txtOuNull(i.nome), nascimento: /^\d{4}-\d{2}-\d{2}$/.test(String(i.nascimento)) ? i.nascimento : null,
+        telefone: typeof i.telefone === 'string' && /^(?:55)?[1-9]\d(?:9\d{8}|[2-5]\d{7})$/.test(i.telefone) ? i.telefone : null, aniversario_em: dataOuNull(i.aniversario_em), idade: numOuNull(i.idade),
         contatos, atualizado_em: dataOuNull(i.atualizado_em) };
     });
     if (new Set(itens.map(i => i.student_uid)).size !== itens.length) throw new Error('resposta_invalida');
-    return { estado: 'ok', versao: '2.0', aba, respondidoEm: r.respondido_em, itens, total: numOuNull(r.total), proximoCursor: r.proximo_cursor ?? null };
+    return { ...base, itens, total: numOuNull(r.total), proximoCursor: r.proximo_cursor ?? null };
   }
-  const dias = r.dias;
+  const dias = r.dias ?? (r.acompanhamento ? obj(r.acompanhamento).dias : undefined) ?? diasPedido;
   if (!(DIAS_FREQUENCIA as readonly number[]).includes(dias as number) || (diasPedido !== undefined && dias !== diasPedido)) throw new Error('resposta_invalida');
   const dia = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v) || !Number.isFinite(Date.parse(v))) throw new Error('resposta_invalida'); return v; };
   const ag = r.agregados === null || r.agregados === undefined ? null : obj(r.agregados);
@@ -145,6 +188,12 @@ export function respostaDiretaV2(raw: unknown, aba: AbaOS, unit: string, cursor:
   const agregados = ag ? { ativos: numOuNull(ag.ativos), ausentes: numOuNull(ag.ausentes), sem_bairro: numOuNull(ag.sem_bairro), sem_cep: numOuNull(ag.sem_cep),
     sem_distancia: numOuNull(ag.sem_distancia), unidade_localizada: (loc ?? null) as boolean | null, regioes: grupos(ag.regioes, 'regiao'), faixas: grupos(ag.faixas, 'faixa') } : null;
   const periodo_inicio = dia(r.periodo_inicio), periodo_fim = dia(r.periodo_fim);
-  return { estado: 'ok', versao: '2.0', aba, respondidoEm: r.respondido_em, dias, periodo_inicio, periodo_fim, cobertura_inicio: dia(r.cobertura_inicio),
-    atualizado_em: dataOuNull(r.atualizado_em), parcial: !periodo_inicio || !periodo_fim || !agregados, agregados };
+  let acompanhamento = null;
+  if (r.acompanhamento != null) {
+    const a = obj(r.acompanhamento), indicadores = a.indicadores == null ? {} : obj(a.indicadores), totais = a.totais == null ? {} : obj(a.totais);
+    acompanhamento = { ...listaDireta(a, unit, cursor), atualizado_em: dataOuNull(a.atualizado_em), sem_checkin: a.sem_checkin ? listaDireta(a.sem_checkin, unit, cursor) : null,
+      totais: Object.fromEntries(DIAS_FREQUENCIA.map(n => [String(n), numOuNull(totais[String(n)])])), indicadores: { ativos: numOuNull(indicadores.ativos), contrato_recente_sem_presenca: numOuNull(indicadores.contrato_recente_sem_presenca), ultima_presenca_desconhecida: numOuNull(indicadores.ultima_presenca_desconhecida) }, retencao_historica: { status: 'indisponivel' } };
+  }
+  return { ...base, dias, periodo_inicio, periodo_fim, cobertura_inicio: dia(r.cobertura_inicio),
+    parcial: base.parcial || !periodo_inicio || !periodo_fim || !agregados, agregados, acompanhamento };
 }

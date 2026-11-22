@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { decifrar, iniciar, receber, type Deps, type Tokens } from '../_shared/acompanhamentoOAuth.ts';
-import { assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex } from '../_shared/acompanhamentoDireto.ts';
+import { ABAS_DIRETAS, assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex } from '../_shared/acompanhamentoDireto.ts';
 import { ISSUER_OS, LEITOR_OS, ABAS_OS, COBERTURA_OS, acessoCRM, pedidoOS, respostaOS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
 
 const Body = z.discriminatedUnion('acao', [
@@ -11,7 +11,7 @@ const Body = z.discriminatedUnion('acao', [
   z.object({ acao:z.literal('iniciar'), unidade_id:z.string().uuid() }).strict(),
   z.object({ acao:z.literal('retorno'), state:z.string().max(128), code:z.string().min(1).max(4096).optional(), error:z.literal('access_denied').optional() }).strict(),
   z.object({ acao:z.literal('revogar'), unidade_id:z.string().uuid() }).strict(),
-  z.object({ acao:z.literal('ler_direto'), unidade_id:z.string().uuid(), aba:z.enum(['aniversariantes','frequencia']), cursor:z.string().max(10).nullable().default(null), limite:z.number().int().min(1).max(200).default(100), dias:z.union([z.literal(7),z.literal(14),z.literal(21),z.literal(30)]).optional() }).strict(),
+  z.object({ acao:z.literal('ler_direto'), unidade_id:z.string().uuid(), aba:z.enum(ABAS_DIRETAS), cursor:z.string().max(10).nullable().default(null), limite:z.number().int().min(1).max(200).default(100), dias:z.number().int().optional(), inicio:z.string().optional(), fim:z.string().optional() }).strict(),
   z.object({ acao:z.literal('ler'), unidade_id:z.string().uuid(), aba:z.enum(ABAS_OS), cursor:z.string().max(10).nullable().default(null), limite:z.number().int().min(1).max(200).default(100) }).strict(),
 ]);
 const jwks = createRemoteJWKSet(new URL(`${ISSUER_OS}/.well-known/jwks.json`), { timeoutDuration: 10000 });
@@ -64,7 +64,7 @@ Deno.serve(async req => {
       // OS collective v2: no per-user OAuth links/grants. Scope comes only from current CRM permissions.
       let escopo;try{escopo=escopoDireto(sessaoAtual.unidades,b.unidade_id);}catch{return json({estado:'indisponivel',motivo:'sem_cobertura'},409);}
       const crmUserRef=await sha256Hex(`evo-crm:usuario:${userId}`);
-      let pedido;try{pedido=pedidoDireto(b.aba,escopo.unidadeOS,crmUserRef,b.cursor,b.limite,b.dias);}catch{return json({estado:'erro'},400);}
+      let pedido;try{pedido=pedidoDireto(b.aba,escopo.unidadeOS,crmUserRef,b.cursor,b.limite,b.dias,b.inicio,b.fim);}catch{return json({estado:'erro'},400);}
       const corpo=JSON.stringify(pedido);
       const chaveOS=await importarChavePrivada(vars('EVO_OS_CRM_ES256_PRIVATE_JWK'));
       const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),emissor:emissorCRM(vars('EVO_OS_CRM_ISSUER')),audiencia:vars('EVO_OS_CRM_AUDIENCE'),crmUserRef,sessao:sessionId,unidadeOS:escopo.unidadeOS,unidadesOS:escopo.unidadesOS,aba:b.aba,corpo});
@@ -73,7 +73,7 @@ Deno.serve(async req => {
       const result=respostaDiretaV2(r.body,b.aba,escopo.unidadeOS,b.cursor,(pedido as {dias?:number}).dias);
       const final=escopoDireto((await sessaoCRM(b.unidade_id)).unidades,b.unidade_id);
       if(escopo.unidadesOS.some(id=>!final.unidadesOS.includes(id)))return json({estado:'sem_acesso'},403);
-      return json(result);
+      return json({...result,unidadeId:b.unidade_id});
     }
     const config = await admin.from('acompanhamento_oauth_config').select('*').eq('singleton',true).maybeSingle();
     if(config.error) return json({estado:'indisponivel'},503);
