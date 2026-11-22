@@ -128,7 +128,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Users className="h-3.5 w-3.5" aria-hidden="true" /><span>Relacionamento</span></div>
-          <h1 className="flex flex-wrap items-center gap-2 break-words text-2xl font-semibold text-foreground">Acompanhamento de Alunos <Badge className="text-xs">{nome}</Badge></h1>
+          <h1 className="flex flex-wrap items-center gap-2 break-words text-2xl font-semibold text-foreground">Gestão de Alunos <Badge className="text-xs">{nome}</Badge></h1>
         </div>
         <Button asChild variant="outline" size="sm"><Link to="/crm"><ArrowLeft className="h-4 w-4" aria-hidden="true" />CRM</Link></Button>
       </div>

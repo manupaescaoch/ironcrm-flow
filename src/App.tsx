@@ -295,8 +295,9 @@ const AppRoutes = () => (
     <Route path="/design-system-teste" element={<DesignSystemTeste />} />
     <Route path="/design-system-teste/gestao-operacional" element={<GestaoOperacionalTesteRoute />} />
     <Route path="/design-system-teste/gestao-operacional/homologacao" element={<GestaoOperacionalTesteRoute laboratorio />} />
-    <Route path="/design-system-teste/acompanhamento-alunos" element={<Navigate to="/acompanhamento-alunos" replace />} />
-    <Route path="/acompanhamento-alunos" element={<ProtectedRoute permissionPath="/crm"><AcompanhamentoAlunosTeste /></ProtectedRoute>} />
+    <Route path="/design-system-teste/acompanhamento-alunos" element={<Navigate to="/gestao-alunos" replace />} />
+    <Route path="/acompanhamento-alunos" element={<Navigate to="/gestao-alunos" replace />} />
+    <Route path="/gestao-alunos" element={<ProtectedRoute permissionPath="/crm"><AcompanhamentoAlunosTeste /></ProtectedRoute>} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
     <Route path="/oauth/evo-os/callback" element={<EvoOsOAuthCallback />} />
     <Route path="/anamnese" element={<AnamnesePublicaUniversal />} />
