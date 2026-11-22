@@ -200,3 +200,86 @@ export function normalizarRecursoTecnicoE1(valor: unknown, unidadeOS: string, re
     due_date: r.expires, teacher_uid: null, teacher_label: r.trainer,
   })) };
 }
+
+const aniversarioBruto = z.object({ unit_id: uuid, id_member: decimal, nome: z.string().max(200),
+  birth_date: z.string().nullable(), telefone: z.string().nullable(), updated_at: timestamp });
+const contatoBruto = z.object({ id_member: decimal, year: z.number().int(), confirmed_at: z.string().datetime({ offset: true }) });
+
+/** Same occurrence/phone rules as OS studentBirthdays.ts; IDs stay decimal strings.
+ * Meta must be supplied by the future authenticated server from verified active-source coverage.
+ * No caller authentication, requests, birthday confirmations or student matching are performed here.
+ */
+export function normalizarAniversariosE2(valor: unknown, meta: MetadadosLeitura) {
+  const m = metadadosLeitura.safeParse(meta);
+  const parsed = z.object({ students: z.array(aniversarioBruto), contacts: z.array(contatoBruto).optional() }).safeParse(valor);
+  if (!m.success || !parsed.success || m.data.resource !== 'birthdays' || m.data.status === 'unavailable' ||
+    m.data.coverage.authorized_unit_ids.length !== 1 || m.data.coverage.covered_unit_ids.length !== 1) return null;
+  const unidade = m.data.coverage.covered_unit_ids[0];
+  const { students, contacts } = parsed.data;
+  if (students.some(s => s.unit_id !== unidade) || new Set(students.map(s => s.id_member)).size !== students.length ||
+    (contacts && new Set(contacts.map(c => `${c.id_member}:${c.year}`)).size !== contacts.length)) return null;
+  // RPC is unpaginated: a complete contacts array proves coverage, an omitted array does not.
+  const dados = students.map(s => {
+    const birth = s.birth_date && dataCalendario(s.birth_date) && s.birth_date <= m.data.reference_date ? s.birth_date : null;
+    let n = (s.telefone ?? '').replace(/\D/g, '');
+    if (n.startsWith('00')) n = n.slice(2);
+    if (n.length === 10 || n.length === 11) n = `55${n}`;
+    const phone = /^55[1-9]\d(?:[2-5]\d{7}|9\d{8})$/.test(n) ? `+${n}` : null;
+    let occurrence: { date: string; year: number; age: number } | null = null;
+    if (birth) {
+      const [by, month, day] = birth.split('-').map(Number);
+      const dateFor = (year: number) => `${year}-${String(month).padStart(2, '0')}-${String(month === 2 && day === 29 && new Date(year, 2, 0).getDate() === 28 ? 28 : day).padStart(2, '0')}`;
+      let year = Number(m.data.reference_date.slice(0, 4));
+      let date = dateFor(year);
+      if (date < m.data.reference_date) { year++; date = dateFor(year); }
+      occurrence = { date, year, age: year - by };
+    }
+    const contact = occurrence ? contacts?.find(c => c.id_member === s.id_member && c.year === occurrence.year) : undefined;
+    return { unit_id: s.unit_id, student_uid: `${s.unit_id}:${s.id_member}`, abc_member_id: s.id_member,
+      display_name: s.nome, membership_uids: [], is_active: true, active_reference_date: m.data.reference_date,
+      birth_date: birth, phone_e164: phone, birth_date_valid: birth !== null, phone_valid: phone !== null,
+      birthday_date: occurrence?.date ?? null, birthday_year: occurrence?.year ?? null, age_on_birthday: occurrence?.age ?? null,
+      contact_status: !occurrence || !contacts ? null : contact ? 'congratulated' as const : 'pending' as const,
+      contact_confirmed_at: contact?.confirmed_at ?? null, updated_at: s.updated_at };
+  });
+  // Unlike the DTO page validator this consumes the whole RPC, possibly over 200 students.
+  // Pagination/total must be applied later, after server-side filtering; never truncate here.
+  const validated = z.array(aluno).safeParse(dados);
+  return validated.success ? validated.data : null;
+}
+
+const contagem = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const agregadoGeo = z.object({ ativos: contagem, ausentes: contagem.nullable() }).superRefine((v, ctx) => {
+  if (v.ausentes !== null && v.ausentes > v.ativos) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'invalid_count' });
+});
+const regiaoGeo = z.object({ regiao: z.string().min(1).max(200), ativos: contagem, ausentes: contagem.nullable() });
+const faixaGeo = z.object({ faixa: z.enum(['Até 1 km', '1–2 km', '2–3 km', '3–5 km', 'Acima de 5 km']), ativos: contagem, ausentes: contagem.nullable() });
+
+/** E5 whitelist: region aggregates only. The RPC's nominal lista is never parsed or returned.
+ * The RPC contains no unit identity: the future authenticated transport must bind its request.
+ * This converter alone is NOT evidence of authorization, unit or source freshness.
+ */
+export function normalizarRegioesE5(valor: unknown, dias: 7 | 14 | 21 | 30, referencia: string) {
+  const indisponivel = () => ({ status: 'unavailable' as const, reason_code: 'source_missing' as const, data: null });
+  if (![7, 14, 21, 30].includes(dias) || !dataCalendario(referencia)) return indisponivel();
+  const p = z.object({ disponivel: z.literal(true), dias: z.number(), periodo_inicio: dataISO, periodo_fim: dataISO,
+    cobertura_inicio: dataISO, ativos: contagem, ausentes: contagem,
+    sem_bairro: contagem, sem_cep: contagem, sem_distancia: contagem, unidade_localizada: z.boolean(),
+    regioes: z.array(regiaoGeo), faixas: z.array(faixaGeo) }).safeParse(valor);
+  if (!p.success) return indisponivel();
+  const d = p.data;
+  const [ano, mes, dia] = referencia.split('-').map(Number);
+  const shifted = (days: number) => {
+    const date = new Date(ano, mes - 1, dia + days);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  if (d.dias !== dias || d.periodo_inicio !== shifted(-dias) || d.periodo_fim !== shifted(-1) ||
+    d.cobertura_inicio > d.periodo_inicio || d.ausentes > d.ativos ||
+    [d.sem_bairro, d.sem_cep, d.sem_distancia].some(n => n > d.ativos) ||
+    new Set(d.regioes.map(r => r.regiao)).size !== d.regioes.length || new Set(d.faixas.map(r => r.faixa)).size !== d.faixas.length ||
+    [...d.regioes, ...d.faixas].some(r => !agregadoGeo.safeParse(r).success || r.ativos > d.ativos)) return indisponivel();
+  const proteger = <T extends { ativos: number; ausentes: number | null }>(r: T) => ({ ...r,
+    ausentes: r.ausentes === null || r.ausentes < 3 || r.ativos - r.ausentes < 3 ? null : r.ausentes });
+  return { status: 'available' as const, reason_code: null,
+    data: { ...d, regioes: d.regioes.map(proteger), faixas: d.faixas.map(proteger) } };
+}

@@ -1,5 +1,39 @@
 # Acompanhamento — preparação de leitura v2.0
 
+## Retomada — 22/11/2026, 12:08 UTC
+
+### Resultados
+
+- O snapshot atual do EVO OS ficou acessível nesta etapa, somente leitura. Foram conferidos o leitor `abcevo-sync/acompanhamento`, a ação local `acompanhamento`, a RPC `student_birthdays`, os helpers `studentBirthdays`/`studentFollowup`, a RPC `frequencia_ausentes_geo` e o endpoint `comparison-local`. Nenhum banco do OS foi consultado com credenciais da cópia.
+- **OAuth: descoberta pública hospedada respondeu HTTP 200**, sem autenticação ou credencial. Publica autorização por código, renovação e PKCE S256, além dos campos de emissor, autorização, token, JWKS e registro. Isso confirma disponibilidade dos metadados, **não** cliente CRM registrado, consentimento, concessão, revogação ou aceitação do token em E1–E5. Nenhum cliente foi registrado e nenhum token do OS foi obtido.
+- O código MCP do OS exige token OAuth com identidade do cliente; existe uma página de consentimento. O texto desta página ainda descreve acesso ao Financeiro, não o contrato de Acompanhamento. Sua adequação deve ocorrer no OS antes de um consentimento de acompanhamento; não foi alterada por este projeto. A conexão MCP de chat não é transporte OAuth do aplicativo CRM e não foi usada como atalho.
+- Não existe App User Connector EVO OS no catálogo disponível. Não foi criado conector ABC, provedor OAuth paralelo, sessão compartilhada ou proxy genérico.
+- **E1:** formato da foto, unidade, registros técnicos, whitelist, limites de páginas e ação somente leitura conferidos contra o código original. Seu normalizador existente permanece; outras ações de `abcevo-sync` continuam proibidas.
+- **E2:** implementada conversão do payload bruto da RPC existente para aluno normalizado, preservando IDs decimais, regra OS de telefone brasileiro, ocorrência anual e 29/02→28/02 em ano não bissexto. Nascimento/telefone inválidos ficam null; contatos anuais omitidos ficam desconhecidos; confirmação de outro ano não confirma a próxima ocorrência. A RPC integral não é truncada em 200: filtragem e paginação de apresentação ainda cabem ao futuro leitor autenticado. Não são inferidas matrículas ou vínculos CRM por nome.
+- **E3:** projeções, filtros e ordenação existentes conferidos contra o contrato; preparação de requisição e coletor paginado preservados. Ainda falta a composição de base ativa/contratos/entradas, usando helpers OS e evidência de foto consistente, no leitor autenticado.
+- **E4:** formato real `rows/unitId/period/crm/chat/forms/stamps` e autorização independente de Comparativo conferidos no código original. A whitelist/composição de formulários por unidade e período ainda não está implementada; não se encaminha `forms.geral` nem agregados presumidos.
+- **E5:** implementada conversão somente de agregados por região/faixa, validando janela móvel solicitada, referência e cobertura. `lista`, endereço, CEP individual, coordenadas e permissão de endereço são descartados; contagens protegidas permanecem null. A RPC não traz unidade no corpo: só o futuro transporte autorizado poderá comprovar o vínculo da resposta com a unidade solicitada.
+- Transporte continua desligado e catálogo de vínculos CRM↔OS não foi presumido. As nove abas continuam com indisponibilidade, não zero inventado. **E0 permanece bloqueado**, inclusive Setúbal.
+
+### Testes desta retomada
+
+- **77 testes locais aprovados, zero falhas, 198 asserções, quatro arquivos**, incluindo dez novos casos dos formatos brutos E2/E5. Comando: `bun test src/lib/acompanhamentoAlunosContrato.bun.test.ts src/lib/acompanhamentoAlunosLeitura.bun.test.ts src/lib/acompanhamentoAlunosTeste.bun.test.ts docs/acompanhamento-alunos/delegacao-preparo.bun.test.ts`.
+- Cobertura local: IDs seguros, unidade cruzada, dados inválidos, 2.501 aniversariantes sem truncagem, ano da ocorrência, desconhecido versus pendente, minimização geográfica, proteção de grupos pequenos, janela/cobertura divergentes, limites E1–E5, paginação, cancelamento, fontes parciais/antigas, pedidos proibidos e E0.
+- Lint dos dois arquivos alterados: aprovado. A consulta pública de metadados OAuth foi a única verificação HTTP do OS nesta etapa; nenhuma consulta de alunos, consentimento, renovação ou negativa com token delegado foi exercitada.
+- Não foi repetida a revisão visual já concluída; nenhuma página, hook ou estilo foi alterado. **Testes com dependências sintéticas não comprovam integração, isolamento ou permissões reais do OS.**
+
+### Bloqueios restantes
+
+1. Cliente CRM/origem/callback aprovados no provedor OS, consentimento de acompanhamento correto, concessão por pessoa e prova de aceitação/revogação em cada leitor. Os metadados públicos não comprovam registro de cliente. Alterar cliente, armazenamento de concessões ou hospedagem neste backend compartilhado requer autorização específica; a proibição de alterar produção foi respeitada.
+2. Catálogo autorizado CRM↔OS por UUID, interseção de unidades e direitos atuais dos dois sistemas. O snapshot não contém sessões operacionais autorizadas ou dados oficiais para homologar esse catálogo; nenhuma correspondência nominal foi criada.
+3. Composição integral E1/E2/E3, whitelist agregada E4, vinculação autenticada E5, cursores seguros e atualização por referência/foto. Conversores puros não conectam as nove abas.
+4. Leitura real ponta a ponta, isolamento por unidade, perfis reais e atualização dos indicadores **não realizados** por falta de concessão e transporte homologados. Permanecem pendências, não resultados aprovados.
+5. E0: homologar pureza, filial/data, IDs, schema e cobertura separadamente. Contratos status 3, treinos legados, identidade de professores, filas/respostas individuais e reservas continuam sem cobertura confirmada.
+
+Não houve publicação, implantação, alteração de produção, migração, gravação de alunos, acesso a credenciais reais do OS, nova integração ou execução de automação.
+
+## Registro histórico da preparação anterior
+
 21/11/2026. **Parcial: adaptador interno preparado, conexão delegada real bloqueada.** Apenas no caminho de teste existente, no projeto atual; sem publicação, ambiente adicional, alterações de banco/permissões ou expansão do laboratório operacional.
 
 ## Atualização após recebimento do contrato — 21/11/2026, 21:45 UTC

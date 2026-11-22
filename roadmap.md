@@ -1,9 +1,14 @@
 # Roadmap
 
+## Acompanhamento — retomada sem publicação — 22/11/2026 12:08 UTC
+- [x] Auditar OAuth e leitores no snapshot atual do OS; descoberta pública OAuth HTTP 200 com código/refresh/PKCE S256, sem credenciais da cópia, dados de alunos ou alterações hospedadas.
+- [x] Completar conversores brutos E2/E5 no adaptador existente; 77 testes locais/198 asserções aprovados e lint OK; E0 e transporte desligados. Resultados em docs/acompanhamento-alunos/adaptador-leitura-v2.md.
+- [ ] Homologar OAuth e leitura real das nove abas: bloqueado por cliente/consentimento/concessão OS e catálogo CRM↔OS não homologados; composição integral E1/E3 e whitelist E4 ainda pendentes. Sem simular integração real, alterar produção ou criar ambiente.
+
 ## Acompanhamento — validação do contrato anexado — 22/11/2026
-- [ ] Corrigir divergências seguras de E1–E5, cobertura/identidade e atualização; manter transporte e E0 desligados.
-- [ ] Preparar contrato de delegação sem configurar provedores, credenciais ou produção; separar testes locais de integração real.
-- [ ] Executar regressões e verificação segura das nove abas; entregar resultado, pendências e bloqueios.
+- [x] Correções anteriores de catálogo explícito, fuso Recife, cobertura e atualização preservadas; transporte e E0 desligados. Complementação E2/E5 registrada na retomada acima.
+- [x] Candidato de delegação preparado sem configurar provedores, credenciais ou produção; testes sintéticos separados de integração real.
+- [x] Regressões anteriores (67 testes) preservadas e ampliadas para 77; nove abas já verificadas indisponíveis na etapa anterior, sem nova alegação de leitura real. Relatório atualizado na retomada.
 
 ## Acompanhamento — contrato recebido — 21/11/2026
 - [x] Adequar preparação ao inventário E1–E5 e validar DTO lógico v2, minimização, limites e cobertura; 49 testes/127 asserções sem rede, lint aprovado, build OK, nove abas/atualização indisponíveis no navegador, zero erros JS; E0 e transporte desligados.

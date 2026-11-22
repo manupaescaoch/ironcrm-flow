@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { coletarPaginasOS, dataCalendario, leitoresPorAba, metadadosLeitura, normalizarAlunosDTO, normalizarFollowupsDTO, normalizarRecursoTecnicoE1, unidadeOSDoCatalogo, prepararPedidoOS, type MetadadosLeitura } from './acompanhamentoAlunosContrato';
+import { coletarPaginasOS, dataCalendario, leitoresPorAba, metadadosLeitura, normalizarAlunosDTO, normalizarAniversariosE2, normalizarRegioesE5, normalizarFollowupsDTO, normalizarRecursoTecnicoE1, unidadeOSDoCatalogo, prepararPedidoOS, type MetadadosLeitura } from './acompanhamentoAlunosContrato';
 
 // Synthetic UUIDs/DTOs only; these are not OS rows or real permission sessions.
 const U = '11111111-1111-4111-8111-111111111111';
@@ -203,5 +203,71 @@ describe('divergências do contrato anexado — sem integração real', () => {
     for (const records of [[{ ...tecnico(), id: 'undefined' }], [tecnico(), tecnico()], [{ ...tecnico(), unit_id: V }]]) {
       expect(normalizarRecursoTecnicoE1({ status: 'ok', records }, U, 'workout').status).toBe('unavailable');
     }
+  });
+});
+
+describe('formatos brutos E2/E5 conferidos no snapshot OS — não integração real', () => {
+  const estudante = () => ({ unit_id: U, id_member: '9007199254740993', nome: 'SINTÉTICO', birth_date: '2000-02-29', telefone: '(81) 99999-9999', updated_at: null });
+  test('E2 conserva decimal e converte ocorrência bissexta/telefone pelas regras do OS', () => {
+    const rows = normalizarAniversariosE2({ students: [estudante()], contacts: [] }, meta());
+    expect(rows?.[0].student_uid).toBe(`${U}:9007199254740993`);
+    expect(rows?.[0].birthday_date).toBe('2027-02-28');
+    expect(rows?.[0].age_on_birthday).toBe(27);
+    expect(rows?.[0].phone_e164).toBe('+5581999999999');
+    expect(rows?.[0].membership_uids).toEqual([]);
+  });
+  test('E2 nascimento futuro/inválido e telefone inválido viram null, não correção no OS', () => {
+    const rows = normalizarAniversariosE2({ students: [{ ...estudante(), birth_date: '2026-02-29', telefone: '123' }], contacts: [] }, meta());
+    expect(rows?.[0].birth_date).toBeNull();
+    expect(rows?.[0].phone_e164).toBeNull();
+    expect(rows?.[0].contact_status).toBeNull();
+    expect(normalizarAniversariosE2({ students: [{ ...estudante(), birth_date: '2027-01-01' }], contacts: [] }, meta())?.[0].birth_date).toBeNull();
+  });
+  test('E2 contato anual ausente é desconhecido; array completo vazio significa pendente', () => {
+    expect(normalizarAniversariosE2({ students: [estudante()] }, meta())?.[0].contact_status).toBeNull();
+    expect(normalizarAniversariosE2({ students: [estudante()], contacts: [] }, meta())?.[0].contact_status).toBe('pending');
+    const rows = normalizarAniversariosE2({ students: [estudante()], contacts: [{ id_member: estudante().id_member, year: 2027, confirmed_at: '2026-11-21T10:00:00Z', confirmed_by: 'omitido' }] }, meta());
+    expect(rows?.[0].contact_status).toBe('congratulated');
+    expect(rows?.[0]).not.toHaveProperty('confirmed_by');
+  });
+  test('E2 contato de outro ano não confirma a próxima ocorrência', () => {
+    expect(normalizarAniversariosE2({ students: [estudante()], contacts: [{ id_member: estudante().id_member, year: 2026, confirmed_at: '2026-02-28T10:00:00Z' }] }, meta())?.[0].contact_status).toBe('pending');
+  });
+  test('E2 recusa unidade cruzada, ID arredondado e duplicatas', () => {
+    for (const students of [[{ ...estudante(), unit_id: V }], [{ ...estudante(), id_member: Number('9007199254740993') }], [estudante(), estudante()]]) {
+      expect(normalizarAniversariosE2({ students, contacts: [] }, meta())).toBeNull();
+    }
+  });
+  test('E2 processa a RPC integral sem truncar na paginação visual de 200', () => {
+    const students = Array.from({ length: 2501 }, (_, i) => ({ ...estudante(), id_member: String(i + 1), cpf: 'omitido', raw: { segredo: 'omitido' } }));
+    const rows = normalizarAniversariosE2({ students, contacts: [] }, meta());
+    expect(rows).toHaveLength(2501);
+    expect(rows?.[0]).not.toHaveProperty('cpf');
+    expect(rows?.[0]).not.toHaveProperty('raw');
+  });
+  const geo = () => ({ disponivel: true, dias: 7, periodo_inicio: '2026-11-14', periodo_fim: '2026-11-20', cobertura_inicio: '2026-10-01',
+    ativos: 20, ausentes: 8, sem_bairro: 0, sem_cep: 0, sem_distancia: 20, unidade_localizada: false,
+    regioes: [{ regiao: 'REGIÃO SINTÉTICA', ativos: 20, ausentes: null }], faixas: [{ faixa: 'Até 1 km', ativos: 0, ausentes: null }],
+    lista: [{ nome: 'NÃO REPASSAR', endereco: 'NÃO REPASSAR', cep: '00000000', distancia_km: 1 }], endereco_autorizado: true });
+  test('E5 nunca repassa lista, endereço, CEP ou permissão de endereço', () => {
+    const r = normalizarRegioesE5(geo(), 7, '2026-11-21');
+    expect(r.status).toBe('available');
+    expect(r.data).not.toHaveProperty('lista');
+    expect(r.data).not.toHaveProperty('endereco_autorizado');
+    expect(r.data?.sem_distancia).toBe(20);
+    expect(r.data?.regioes[0].ausentes).toBeNull();
+  });
+  test('E5 aplica proteção dos grupos pequenos sem inventar zero', () => {
+    const r = normalizarRegioesE5({ ...geo(), regioes: [{ regiao: 'PEQUENO', ativos: 4, ausentes: 2 }] }, 7, '2026-11-21');
+    expect(r.data?.regioes[0].ausentes).toBeNull();
+  });
+  test('E5 recusa intervalo diferente, janela sem cobertura e recurso indisponível', () => {
+    for (const patch of [{ dias: 14 }, { periodo_fim: '2026-11-21' }, { cobertura_inicio: '2026-11-15' }, { disponivel: false }, { ausentes: 21 }]) {
+      expect(normalizarRegioesE5({ ...geo(), ...patch }, 7, '2026-11-21').status).toBe('unavailable');
+    }
+  });
+  test('E5 agregados inconsistentes e repetidos invalidam o resultado', () => {
+    expect(normalizarRegioesE5({ ...geo(), regioes: [{ regiao: 'R', ativos: 10, ausentes: 11 }] }, 7, '2026-11-21').status).toBe('unavailable');
+    expect(normalizarRegioesE5({ ...geo(), regioes: [geo().regioes[0], geo().regioes[0]] }, 7, '2026-11-21').status).toBe('unavailable');
   });
 });
