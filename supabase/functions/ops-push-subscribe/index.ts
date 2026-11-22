@@ -43,6 +43,16 @@ Deno.serve(async (req) => {
       if (!endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
         return json({ error: 'Inscrição inválida' }, 400);
       }
+      // Só assume um endpoint de outra pessoa se for a mesma inscrição do navegador (mesma chave).
+      const { data: existente } = await supabase
+        .from('ops_push_subscriptions')
+        .select('usuario_id, subscription')
+        .eq('endpoint', endpoint)
+        .maybeSingle();
+      if (existente && existente.usuario_id !== user.id
+        && (existente.subscription as any)?.keys?.p256dh !== subscription.keys.p256dh) {
+        return json({ error: 'Inscrição inválida' }, 403);
+      }
       const deviceInfo = typeof body?.device_info === 'string' ? body.device_info.slice(0, 200) : null;
 
       const { error } = await supabase

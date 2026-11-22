@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(`Admin ${user.id} (${user.email}) deleting user ${userId}...`);
+    console.log(`Admin ${user.id} deleting user ${userId}...`);
 
     // Clean up direct ownership records before deleting the auth user
     const deleteOperations = [

@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log(`Admin ${user.id} (${user.email}) creating user ${email} with role ${role || 'none'}...`);
+    console.log(`Admin ${user.id} creating user with role ${role || 'none'}...`);
 
     // 6. Create user with user_metadata for the display name
     const { data: newUser, error: createError } = await supabase.auth.admin.createUser({

@@ -150,7 +150,7 @@ export async function handleGenerateFollowUps(req: Request) {
           console.error(`Error inserting follow-up ${tipo} for lead ${leadId}:`, insertError);
         } else {
           generatedCount++;
-          console.log(`Generated ${tipo} follow-up for lead ${info.nome}`);
+          console.log(`Generated ${tipo} follow-up for lead`);
         }
       }
     }

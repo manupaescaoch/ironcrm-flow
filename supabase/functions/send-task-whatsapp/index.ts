@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
     }
 
     const normalizedPhone = normalizePhone(phone);
-    console.log(`Sending WhatsApp to: ${normalizedPhone}`);
+    console.log(`Sending WhatsApp to staff recipient`);
 
     // Format deadline string
     let prazoStr = '';

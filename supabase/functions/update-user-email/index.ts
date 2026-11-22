@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       return json({ error: 'E-mail inválido' }, 400);
     }
 
-    console.log(`Admin ${user.id} (${user.email}) updating email for user ${userId} to "${normalizedEmail}"...`);
+    console.log(`Admin ${user.id} updating email for user ${userId}...`);
 
     // 6. Update the user's email via the admin API.
     // email_confirm=true so the new email is usable immediately (no confirmation loop).

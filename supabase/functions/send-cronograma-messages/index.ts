@@ -340,7 +340,7 @@ Deno.serve(async (req) => {
 
         // Se o número NÃO existe no WhatsApp, registra como nao_encontrado e pula (não é retentável).
         if (lookupResult.exists === false || !normalizedPhone) {
-          console.error(`[send-cronograma] ⚠️ Número sem WhatsApp: ${resp.nome} (${resp.telefone})`);
+          console.error(`[send-cronograma] ⚠️ Número sem WhatsApp (responsável da atividade)`);
           await supabase.from('whatsapp_envios_log').insert({
             funcao: 'send-cronograma-messages',
             destino: normalizePhone(resp.telefone),
@@ -445,7 +445,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      console.log(`[send-cronograma] Enviando para ${resp.nome} (${normalizedPhone}): ${atividade.titulo}`);
+      console.log(`[send-cronograma] Enviando atividade ${atividade.id}`);
 
       // Se Z-API está offline, registra erro imediatamente sem tentar enviar
       if (!zapiConnected) {
@@ -614,7 +614,7 @@ Deno.serve(async (req) => {
         }
 
       } catch (err) {
-        console.error(`[send-cronograma] ❌ Erro ao enviar para ${resp.nome}:`, err);
+        console.error(`[send-cronograma] ❌ Erro ao enviar para responsável:`, err);
         await supabase.from('whatsapp_envios_log').insert({
           funcao: 'send-cronograma-messages',
           destino: normalizedPhone,

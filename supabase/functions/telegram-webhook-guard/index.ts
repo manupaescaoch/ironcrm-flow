@@ -1,3 +1,4 @@
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 // Guardião do webhook do Telegram.
 // Verifica periodicamente se o bot ainda aponta para ESTE projeto. Se outro
 // aplicativo reapontar o webhook (roubando as mensagens do bot), reapontamos
@@ -21,6 +22,8 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  const auth = authorizeCronOnly(req);
+  if (!auth.ok) return json({ error: auth.error }, auth.status ?? 401);
 
   try {
     const admin = adminClient();

@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
             console.log(`[feedback] 🚫 D+1 cancelado (${cancelados.length}) p/ ${lead.nome}`);
           }
 
-          console.log(`[feedback] ✅ enviado p/ recepção (${phone}) — lead ${lead.nome}`);
+          console.log(`[feedback] ✅ enviado p/ recepção`);
         } else {
           console.error(`[feedback] ❌ Z-API ${r.status} ${lead.nome}`, r.body);
           errors.push(`Z-API ${r.status}: ${lead.nome}`);
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
           });
         }
       } catch (e: any) {
-        console.error(`[feedback] erro envio ${lead.nome}`, e);
+        console.error(`[feedback] erro envio lead`, e);
         errors.push(`Erro envio: ${lead.nome} - ${e?.message ?? e}`);
         await logEnvio(supabase, {
           funcao: FUNC,

@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { authorizeCronOrJwt } from '../_shared/cronAuth.ts';
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, sendTextIdempotent, logEnvio } from '../_shared/zapi.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
   // SECURITY: require cron secret header OR valid Supabase JWT for any non-OPTIONS request.
   // Fixed literal password removed; secrets compared in constant time by cronAuth.
   {
-    const __auth = await authorizeCronOrJwt(req);
+    const __auth = authorizeCronOnly(req);
     if (!__auth.ok) {
       return new Response(
         JSON.stringify({ error: __auth.error || 'Unauthorized' }),
@@ -317,7 +317,7 @@ Deno.serve(async (req) => {
       }
       isFirstSend = false;
 
-      console.log(`[notify-rotinas] Enviando para ${responsavel} (${normalizedPhone}): ${rotina.nome}`);
+      console.log(`[notify-rotinas] Enviando rotina ${rotina.id}`);
 
       try {
         const idemKey = buildIdempotencyKey(['notify-rotinas-diarias', rotina.id, todayStr, normalizedPhone]);

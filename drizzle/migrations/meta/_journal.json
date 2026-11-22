@@ -505,6 +505,13 @@
       "when": 1795384151329,
       "tag": "0071_fu_comercial_confirmacao_perfil_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795386117782,
+      "tag": "0072_migration",
+      "breakpoints": true
     }
   ]
 }

@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log(`Admin ${user.id} (${user.email}) updating user ${userId} role to ${role}...`);
+    console.log(`Admin ${user.id} updating user ${userId} role to ${role}...`);
 
     // 6. Convert display role to app_role enum
     let appRole: 'admin' | 'moderator' | 'user' | 'coordenador' | 'gerente';

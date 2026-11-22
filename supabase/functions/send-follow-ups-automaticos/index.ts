@@ -324,7 +324,7 @@ async function processFollowUps(
       continue;
     }
     if (lead.pausado_fu === true) {
-      console.log(`[fu] lead com FU pausado, mantendo pendente: ${lead.nome}`);
+      console.log(`[fu] lead com FU pausado, mantendo pendente`);
       continue;
     }
     const isPostMatricula = fu.tipo === 'M+7' || fu.tipo === 'M+30';

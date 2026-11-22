@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(`Admin ${user.id} (${user.email}) updating name for user ${userId} to "${name}"...`);
+    console.log(`Admin ${user.id} updating name for user ${userId}...`);
 
     // 6. Update user metadata
     const { data: updatedUser, error: updateError } = await supabaseAdmin.auth.admin.updateUserById(

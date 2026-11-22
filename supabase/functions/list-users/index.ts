@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     }
 
     const user = userData.user;
-    console.log(`User ${user.id} (${user.email}) authenticated successfully`);
+    console.log(`User ${user.id} authenticated successfully`);
 
     // 4. Check if user has an allowed role (admin, comercial, coordenador)
     const allowedRoles = ['admin', 'user', 'coordenador', 'gerente'] as const;
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     }
 
     // 5. List all users (admin operation)
-    console.log(`Admin ${user.id} (${user.email}) listing users...`);
+    console.log(`Admin ${user.id} listing users...`);
 
     const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
 
@@ -186,7 +186,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    const formattedUsers = users.map(u => ({
+    // Não administradores veem apenas colegas das próprias unidades, sem telefone ou notas.
+    const { data: isAdminData } = await supabaseAdmin.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+    const isAdmin = isAdminData === true;
+    const minhasUnidades = new Set(unidadesMap.get(user.id) || []);
+    const visiveis = isAdmin
+      ? users
+      : users.filter(u => (unidadesMap.get(u.id) || []).some(id => minhasUnidades.has(id)));
+
+    const formattedUsers = visiveis.map(u => isAdmin ? ({
       id: u.id,
       email: u.email || null,
       name: u.user_metadata?.full_name || null,
@@ -196,6 +204,12 @@ Deno.serve(async (req) => {
       unidade_ids: unidadesMap.get(u.id) || [],
       telefone: phoneMap.get(u.id) || null,
       admin_notes: adminNoteMap.get(u.id) || null,
+    }) : ({
+      id: u.id,
+      email: u.email || null,
+      name: u.user_metadata?.full_name || null,
+      role: roleMap.get(u.id) || null,
+      unidade_ids: (unidadesMap.get(u.id) || []).filter(id => minhasUnidades.has(id)),
     }));
 
     console.log(`Successfully listed ${formattedUsers.length} users`);

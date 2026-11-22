@@ -14,7 +14,9 @@ function arrayToCSV(data: Record<string, unknown>[], columns: string[]): string 
     columns.map(col => {
       const value = row[col];
       if (value === null || value === undefined) return '';
-      const str = String(value);
+      let str = String(value);
+      // Neutraliza fórmulas de planilha vindas de textos digitados (o CRM guarda o original).
+      if (typeof value === 'string' && /^[=+\-@\t\r]/.test(str)) str = `'${str}`;
       if (str.includes(',') || str.includes('"') || str.includes('\n')) {
         return `"${str.replace(/"/g, '""')}"`;
       }
@@ -341,11 +343,11 @@ serve(async (req) => {
           if (roleError) {
             console.log('Role check failed:', roleError.message);
           } else if (isAdmin) {
-            console.log(`Authorized via admin user: ${user.email}`);
+            console.log(`Authorized via admin user: ${user.id}`);
             isAuthorized = true;
             authMethod = 'admin_jwt';
           } else {
-            console.log(`User ${user.email} is not an admin - access denied`);
+            console.log(`User ${user.id} is not an admin - access denied`);
           }
         }
       }

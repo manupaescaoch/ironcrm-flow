@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(`Admin ${user.id} updating phone for user ${userId} to ${telefone || 'null'}`);
+    console.log(`Admin ${user.id} updating phone for user ${userId}`);
 
     // Check if profile exists
     const { data: existingProfile } = await supabase
