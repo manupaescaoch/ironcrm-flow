@@ -1,3 +1,4 @@
+import { usuariosVisiveis } from "./visibilidade.ts";
 import { adminCorsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
@@ -189,28 +190,10 @@ Deno.serve(async (req) => {
     // Não administradores veem apenas colegas das próprias unidades, sem telefone ou notas.
     const { data: isAdminData } = await supabaseAdmin.rpc('has_role', { _user_id: user.id, _role: 'admin' });
     const isAdmin = isAdminData === true;
-    const minhasUnidades = new Set(unidadesMap.get(user.id) || []);
-    const visiveis = isAdmin
-      ? users
-      : users.filter(u => (unidadesMap.get(u.id) || []).some(id => minhasUnidades.has(id)));
-
-    const formattedUsers = visiveis.map(u => isAdmin ? ({
-      id: u.id,
-      email: u.email || null,
-      name: u.user_metadata?.full_name || null,
-      role: roleMap.get(u.id) || null,
-      created_at: u.created_at,
-      last_sign_in_at: u.last_sign_in_at || null,
-      unidade_ids: unidadesMap.get(u.id) || [],
-      telefone: phoneMap.get(u.id) || null,
-      admin_notes: adminNoteMap.get(u.id) || null,
-    }) : ({
-      id: u.id,
-      email: u.email || null,
-      name: u.user_metadata?.full_name || null,
-      role: roleMap.get(u.id) || null,
-      unidade_ids: (unidadesMap.get(u.id) || []).filter(id => minhasUnidades.has(id)),
-    }));
+    const formattedUsers = usuariosVisiveis(users as any, {
+      isAdmin, solicitanteId: user.id, unidades: unidadesMap, papeis: roleMap as any,
+      telefones: phoneMap, notas: adminNoteMap,
+    });
 
     console.log(`Successfully listed ${formattedUsers.length} users`);
 
