@@ -1,5 +1,10 @@
 # Roadmap
 
+## Callback OAuth — diagnóstico restrito — 22/11/2026 12:50 UTC
+- [x] Domínio conectado e HTTP 200; aplicativo publicado exibe 404 e não contém o callback. Prévia reconhece rota, recarga, limpeza de query e retorno ao login; rota inexistente mantém 404, sem erros JS ou chamadas OAuth.
+- [x] Inventariar diferenças contra referência local de publicação e preparar patch mínimo documental, sem modificar código funcional, produção, cadastro, concessões ou E0; 26 testes anteriores não repetidos.
+- [ ] Disponibilizar callback no domínio oficial: aguarda aprovação de pacote de publicação; publicação normal captura o projeto inteiro, não permite selecionar apenas a rota. Referência local não certifica SHA exato da implantação atual.
+
 ## Acompanhamento — contrato OAuth v1.0 oficial — 22/11/2026 12:38 UTC
 - [x] Snapshot OS v1.0 e descoberta auditados; callback publicado mostra 404 apesar do HTTP 200. Cliente não registrado.
 - [x] Protocolo reutilizado e função acompanhamento-oauth hospedados; migração 0069 aplicada e chave exclusiva protegida. Cinco tabelas vazias/default-off, sem vínculos automáticos.
