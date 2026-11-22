@@ -1,8 +1,9 @@
 /** Inventory only, not an EVO OS payload schema. Never infer operational values here. */
 export const ACOMPANHAMENTO_TESTE_PATH = '/design-system-teste/acompanhamento-alunos';
+export const ACOMPANHAMENTO_PATH = '/acompanhamento-alunos';
 
 export function manterPaginaAcompanhamento(pathname: string, desenvolvimento: boolean): boolean {
-  return desenvolvimento && pathname === ACOMPANHAMENTO_TESTE_PATH;
+  return pathname === ACOMPANHAMENTO_PATH || (desenvolvimento && pathname === ACOMPANHAMENTO_TESTE_PATH);
 }
 
 export const abasAcompanhamento = [

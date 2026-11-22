@@ -73,6 +73,7 @@ const allNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/operacao', label: 'Operação', icon: ClipboardList, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
   { href: '/crm', label: 'CRM', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { href: '/acompanhamento-alunos', permissionPath: '/crm', label: 'Acompanhamento de Alunos', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/indicacoes', label: 'Clube de Indicações', icon: Gift, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isGroup: true },
   { href: '/backups', label: 'Backups', icon: Database, roles: ['admin'], masterOnly: false },
@@ -112,10 +113,10 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
   };
 
   // Filter nav items based on user role and master admin status
-  const canSee = (item: { href: string; masterOnly?: boolean; roles: string[] }) => {
+  const canSee = (item: { href: string; permissionPath?: string; masterOnly?: boolean; roles: string[] }) => {
     // Role comes from user_roles (server-validated); never fail open nor gate by e-mail.
     if (!userRole) return false;
-    if (!paginaPermitida(item.href, paginasPermitidas)) return false;
+    if (!paginaPermitida(item.permissionPath ?? item.href, paginasPermitidas)) return false;
     return item.roles.includes(userRole);
   };
 

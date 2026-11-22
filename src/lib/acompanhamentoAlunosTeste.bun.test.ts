@@ -7,7 +7,7 @@ describe('isolamento da navegação de acompanhamento', () => {
     expect(manterPaginaAcompanhamento('/design-system-teste/acompanhamento-alunos', false)).toBe(false);
   });
   test('não muda a navegação das páginas originais ou caminhos semelhantes', () => {
-    for (const path of ['/dashboard', '/operacao', '/tarefas', '/indicacoes', '/design-system-teste/acompanhamento-alunos/qualquer', '/acompanhamento-alunos']) {
+    for (const path of ['/dashboard', '/operacao', '/tarefas', '/indicacoes', '/design-system-teste/acompanhamento-alunos/qualquer', '/acompanhamento-alunos/qualquer']) {
       expect(manterPaginaAcompanhamento(path, true)).toBe(false);
     }
   });

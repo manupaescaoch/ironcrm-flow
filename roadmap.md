@@ -1,5 +1,12 @@
 # Roadmap
 
+## Acompanhamento — conclusão e rota definitiva — 22/11/2026 19:06 UTC
+- [x] Verificar a sessão disponível sem consultar alunos: token injetado não contém session_id; não mintar/contornar autenticação.
+- [x] Corrigir a rota antiga com redirecionamento sem DEV, reutilizar a página com cinco abas e navegação definitiva /acompanhamento-alunos na prévia.
+- [x] Preparar liberação de Boa Viagem/Madalena pelo catálogo existente e registrar requisitos em docs/acompanhamento-alunos/conclusao-rota-definitiva.md; bloqueio Setúbal vigente preservado.
+- [x] Verificar redirecionamento e cinco abas com sessão injetada, desktop/celular sem overflow, bloqueando transporte OS; compilação OK. Sem repetir testes de autenticação ou publicar.
+- [ ] Confirmar resposta real em Setúbal: aguarda sessão válida do navegador do usuário, pois a sessão disponível ao agente não contém session_id. Boa Viagem/Madalena aguardam aprovação OS e autorização de ampliação do escopo CRM.
+
 ## Acompanhamento — API Key candidata — 22/11/2026
 - [x] Preparar autenticação exclusivamente servidor com EVO_OS_API_KEY, contrato v2, cinco seletores e Setúbal; preservar ES256 para reversão e bloquear nova ativação por padrão.
 - [x] Validar cabeçalhos, identidade, conta ativa, sessão, unidade e bloqueios: 17 testes/97 asserções locais aprovados, incluindo consumidor completo com transporte fictício; compilação automática OK. Configuração/limites em docs/acompanhamento-alunos/api-key-candidata.md. Zero consultas reais, alterações de Secrets, implantação ou publicação.

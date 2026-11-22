@@ -13,6 +13,9 @@ import { abasAcompanhamento } from '@/lib/acompanhamentoAlunosTeste';
 import { useAcompanhamentoLeitura } from '@/hooks/useAcompanhamentoLeitura';
 import type { AbaAcompanhamento } from '@/lib/acompanhamentoAlunosLeitura';
 import type { FiltrosDiretos } from '@/lib/acompanhamentoAlunosDireto';
+import { seletoresDiretos } from '@/lib/acompanhamentoAlunosDireto';
+
+const abasDisponiveis = abasAcompanhamento.filter(item => seletoresDiretos.some(id => id === item.id));
 
 function diaLocal(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -74,26 +77,26 @@ function PeriodoHorario({ filtros, alterar }: { filtros: FiltrosDiretos; alterar
 }
 
 function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidadeId: string; usuarioId: string }) {
-  const [aba, setAba] = useState('central');
+  const [aba, setAba] = useState('renovacoes');
   return <main className="min-w-0 space-y-5 p-4 md:p-6" data-acompanhamento-teste>
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Users className="h-4 w-4" aria-hidden="true" /><span>Relacionamento</span><span aria-hidden="true">/</span><span>{nome}</span></div>
         <h1 className="break-words text-2xl font-semibold text-foreground">Acompanhamento de Alunos</h1>
       </div>
-      <Button asChild variant="outline" size="sm"><Link to="/design-system-teste"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Voltar ao teste</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link to="/crm"><ArrowLeft className="h-4 w-4" aria-hidden="true" />CRM</Link></Button>
     </header>
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 text-xs">
       <span className="flex items-center gap-2"><Database className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Fonte: EVO OS</span>
-      <Badge variant="outline">Conexão desligada</Badge>
+      <Badge variant="outline">Somente leitura</Badge>
     </div>
     <Tabs value={aba} onValueChange={setAba} className="min-w-0">
       <div className="overflow-x-auto pb-2">
         <TabsList aria-label="Áreas de acompanhamento" className="h-auto w-max justify-start gap-1 bg-transparent p-0">
-          {abasAcompanhamento.map(item => <TabsTrigger key={item.id} value={item.id} className="min-h-10 border-b-2 border-transparent px-3 data-[state=active]:border-primary data-[state=active]:text-primary">{item.titulo}</TabsTrigger>)}
+          {abasDisponiveis.map(item => <TabsTrigger key={item.id} value={item.id} className="min-h-10 border-b-2 border-transparent px-3 data-[state=active]:border-primary data-[state=active]:text-primary">{item.titulo}</TabsTrigger>)}
         </TabsList>
       </div>
-      {abasAcompanhamento.map(item => <TabsContent key={item.id} value={item.id} className="space-y-5">
+      {abasDisponiveis.map(item => <TabsContent key={item.id} value={item.id} className="space-y-5">
         <h2 className="sr-only">{item.titulo}</h2>
         <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} />
       </TabsContent>)}
