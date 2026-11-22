@@ -30,3 +30,9 @@ O único segredo consultado é `EVO_OS_SERVICE_API_KEY` via ambiente servidor. A
 - Consumidor preparado para uso interno após configuração; não conectado a automações nem implantado como endpoint.
 - Pendência: cadastro administrativo do Secret, seguido de execução explícita e comparação das 12 leituras.
 - Validação isolada: 45 testes aprovados nos cinco arquivos de contrato/consumidor; 12 combinações sintéticas não contam na homologação real. O teste antigo que ainda restringia o leitor pessoal a duas abas foi atualizado para o contrato atual de cinco abas, sem alterar o consumidor pessoal.
+## Execução em 22/11/2026 23:50 UTC
+
+- Secret encontrado: SIM (formato aceito pelo consumidor).
+- 12/12 consultas recusadas pelo EVO OS (401/403 → `sem_acesso / revogada_ou_nao_autorizada`).
+- Leituras homologadas: 0/12; comparação não realizada por ausência de dados.
+- Pendência: confirmar no EVO OS que a chave cadastrada é a credencial de serviço ativa (não a pessoal) e está autorizada para as três unidades.
