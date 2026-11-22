@@ -83,26 +83,6 @@ const obj = (v: unknown) => { if (!v || typeof v !== 'object' || Array.isArray(v
 const dataOuNull = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v !== 'string' || !Number.isFinite(Date.parse(v))) throw new Error('resposta_invalida'); return v; };
 const numOuNull = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v === 'number' && Number.isFinite(v)) return v; if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)) return v; throw new Error('resposta_invalida'); };
 const txtOuNull = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : null);
-const ESTADOS_COB = ['completa', 'parcial', 'indisponivel'];
-function cobertura(v: unknown) {
-  if (v === null || v === undefined) return { estado: 'indisponivel' as const, motivo: null };
-  if (typeof v === 'string') { if (!ESTADOS_COB.includes(v)) throw new Error('resposta_invalida'); return { estado: v, motivo: null }; }
-  const c = obj(v); const estado = String(c.estado ?? c.status ?? '');
-  if (!ESTADOS_COB.includes(estado)) throw new Error('resposta_invalida');
-  return { estado, motivo: txtOuNull(c.motivo ?? c.reason_code) };
-}
-/** Keeps every numeric field as-is or null; never derives rates. */
-function agregadoLivre(v: unknown): Record<string, number | string | null> | null {
-  if (v === null || v === undefined) return null;
-  const o = obj(v), r: Record<string, number | string | null> = {};
-  for (const [k, x] of Object.entries(o)) { if (!/^[a-z0-9_]{1,64}$/.test(k)) throw new Error('resposta_invalida'); r[k] = typeof x === 'string' && !/^-?\d/.test(x) ? txtOuNull(x) : numOuNull(x); }
-  return r;
-}
-const listaAgregada = (v: unknown, chave: string) => {
-  if (v === null || v === undefined) return null;
-  if (!Array.isArray(v) || v.length > 500) throw new Error('resposta_invalida');
-  return v.map(x => { const o = obj(x); const { [chave]: rotulo, ...resto } = o; return { [chave]: txtOuNull(rotulo), ...agregadoLivre(resto) }; });
-};
 export function respostaDiretaV2(raw: unknown, aba: AbaOS, unit: string, cursor: string | null, diasPedido?: number) {
   const r = obj(raw);
   if (r.versao !== '2.0' || r.aba !== aba || r.unit_id !== unit || typeof r.respondido_em !== 'string' || !Number.isFinite(Date.parse(r.respondido_em))) throw new Error('resposta_invalida');
@@ -115,21 +95,32 @@ export function respostaDiretaV2(raw: unknown, aba: AbaOS, unit: string, cursor:
     const itens = r.itens.map(v => {
       const i = obj(v);
       if (typeof i.student_uid !== 'string' || !i.student_uid.startsWith(`${unit}:`)) throw new Error('resposta_invalida');
-      if (i.contatos !== undefined && i.contatos !== null && (!Array.isArray(i.contatos) || i.contatos.length > 20)) throw new Error('resposta_invalida');
-      const contatos = (Array.isArray(i.contatos) ? i.contatos : []).map(c => { const o = obj(c); return { tipo: txtOuNull(o.tipo), valor: txtOuNull(o.valor), confirmado_em: dataOuNull(o.confirmado_em) }; });
-      const ano = i.ano === null || i.ano === undefined ? null : (Number.isInteger(i.ano) && (i.ano as number) >= 1900 && (i.ano as number) <= 2200 ? i.ano : (() => { throw new Error('resposta_invalida'); })());
+      if (i.contatos !== undefined && i.contatos !== null && (!Array.isArray(i.contatos) || i.contatos.length > 50)) throw new Error('resposta_invalida');
+      const contatos = (Array.isArray(i.contatos) ? i.contatos : []).map(c => {
+        const o = obj(c);
+        if (!Number.isInteger(o.ano) || (o.ano as number) < 1900 || (o.ano as number) > 2200 || typeof o.confirmado_em !== 'string' || !Number.isFinite(Date.parse(o.confirmado_em))) throw new Error('resposta_invalida');
+        return { ano: o.ano as number, confirmado_em: o.confirmado_em };
+      });
       return { student_uid: i.student_uid, nome: txtOuNull(i.nome), nascimento: /^\d{4}-\d{2}-\d{2}$/.test(String(i.nascimento)) ? i.nascimento : null,
-        contatos, ano, confirmado_em: dataOuNull(i.confirmado_em), atualizado_em: dataOuNull(i.atualizado_em) };
+        contatos, atualizado_em: dataOuNull(i.atualizado_em) };
     });
     if (new Set(itens.map(i => i.student_uid)).size !== itens.length) throw new Error('resposta_invalida');
     return { estado: 'ok', versao: '2.0', aba, respondidoEm: r.respondido_em, itens, total: numOuNull(r.total), proximoCursor: r.proximo_cursor ?? null };
   }
   const dias = r.dias;
   if (!(DIAS_FREQUENCIA as readonly number[]).includes(dias as number) || (diasPedido !== undefined && dias !== diasPedido)) throw new Error('resposta_invalida');
-  const p = r.periodo === null || r.periodo === undefined ? null : obj(r.periodo);
-  const periodo = p ? { inicio: dataOuNull(p.inicio), fim: dataOuNull(p.fim) } : null;
-  const cob = cobertura(r.cobertura);
-  return { estado: 'ok', versao: '2.0', aba, respondidoEm: r.respondido_em, dias, periodo, cobertura: cob,
-    parcial: cob.estado !== 'completa' || !periodo?.inicio || !periodo?.fim,
-    regioes: listaAgregada(r.regioes, 'regiao'), faixas: listaAgregada(r.faixas, 'faixa'), agregados: agregadoLivre(r.agregados) };
+  const dia = (v: unknown) => { if (v === null || v === undefined) return null; if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v) || !Number.isFinite(Date.parse(v))) throw new Error('resposta_invalida'); return v; };
+  const ag = r.agregados === null || r.agregados === undefined ? null : obj(r.agregados);
+  const grupos = (v: unknown, chave: 'regiao' | 'faixa') => {
+    if (v === null || v === undefined) return null;
+    if (!Array.isArray(v) || v.length > 500) throw new Error('resposta_invalida');
+    return v.map(x => { const o = obj(x); return { [chave]: txtOuNull(o[chave]), ativos: numOuNull(o.ativos), ausentes: numOuNull(o.ausentes) }; });
+  };
+  const loc = ag?.unidade_localizada;
+  if (loc !== undefined && loc !== null && typeof loc !== 'boolean') throw new Error('resposta_invalida');
+  const agregados = ag ? { ativos: numOuNull(ag.ativos), ausentes: numOuNull(ag.ausentes), sem_bairro: numOuNull(ag.sem_bairro), sem_cep: numOuNull(ag.sem_cep),
+    sem_distancia: numOuNull(ag.sem_distancia), unidade_localizada: (loc ?? null) as boolean | null, regioes: grupos(ag.regioes, 'regiao'), faixas: grupos(ag.faixas, 'faixa') } : null;
+  const periodo_inicio = dia(r.periodo_inicio), periodo_fim = dia(r.periodo_fim);
+  return { estado: 'ok', versao: '2.0', aba, respondidoEm: r.respondido_em, dias, periodo_inicio, periodo_fim, cobertura_inicio: dia(r.cobertura_inicio),
+    atualizado_em: dataOuNull(r.atualizado_em), parcial: !periodo_inicio || !periodo_fim || !agregados, agregados };
 }

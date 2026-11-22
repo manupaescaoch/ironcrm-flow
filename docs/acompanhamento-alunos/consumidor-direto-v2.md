@@ -32,4 +32,4 @@ Secrets previstos: `EVO_OS_CRM_ES256_PRIVATE_JWK` (JWK EC P-256 privado), `EVO_O
 - Frequência sem `dias` usa 30.
 - Normalizador exclusivo `respostaDiretaV2` (`versao: 2.0`, `respondido_em`); `respostaOS` v1/OAuth intacto.
 - Aniversariantes preserva `contatos[]`, `ano`, `confirmado_em`, `atualizado_em`; Frequência preserva `dias`, `periodo`, `cobertura`, `regioes`, `faixas`, `agregados` com null, sem taxas derivadas.
-- Pendente: confirmar formato exato de `contatos[]`/`cobertura`/`regioes` com o OS, valor aprovado do emissor, chaves, vínculos, implantação e ativação.
+- Formato E2/E5 ajustado ao contrato oficial v2 (contatos[] {ano, confirmado_em}; Frequência com periodo_inicio/fim, cobertura_inicio, atualizado_em e agregados com regioes/faixas). Pendente: emissor aprovado, chaves, vínculos, implantação e ativação.

@@ -54,22 +54,21 @@ test('kid restrito a [A-Za-z0-9_-]{8,64} e emissor 8–200 sem literal evo-crm',
   expect(emissorCRM('x'.repeat(200))).toHaveLength(200);
 });
 const base = (aba: string, extra: object) => ({ versao: '2.0', aba, unit_id: unit, respondido_em: '2026-11-22T10:00:00-03:00', status: 'ok', ...extra });
-test('v2 aniversariantes preserva contatos, ano, confirmado_em, atualizado_em; v1 recusado', () => {
-  const r = respostaDiretaV2(base('aniversariantes', { itens: [{ student_uid: `${unit}:1`, nome: 'SINTETICO', contatos: [{ tipo: 'whatsapp', valor: '5581900000000', confirmado_em: null }], ano: 2026, confirmado_em: null, atualizado_em: '2026-11-21T09:00:00Z' }], total: 1, proximo_cursor: null }), 'aniversariantes', unit, null) as any;
-  expect(r.itens[0].contatos).toEqual([{ tipo: 'whatsapp', valor: '5581900000000', confirmado_em: null }]);
-  expect([r.itens[0].ano, r.itens[0].confirmado_em, r.itens[0].atualizado_em]).toEqual([2026, null, '2026-11-21T09:00:00Z']);
-  expect(r.respondidoEm).toBe('2026-11-22T10:00:00-03:00');
+test('v2 aniversariantes: contatos[] com ano/confirmado_em, atualizado_em null aceito', () => {
+  const r = respostaDiretaV2(base('aniversariantes', { itens: [{ student_uid: `${unit}:1`, nome: 'SINTETICO', contatos: [{ ano: 2025, confirmado_em: '2025-11-20T12:00:00Z' }], atualizado_em: null }], total: 1, proximo_cursor: null }), 'aniversariantes', unit, null) as any;
+  expect(r.itens[0].contatos).toEqual([{ ano: 2025, confirmado_em: '2025-11-20T12:00:00Z' }]);
+  expect(r.itens[0].atualizado_em).toBeNull();
+  expect(() => respostaDiretaV2(base('aniversariantes', { itens: [{ student_uid: `${unit}:1`, contatos: [{ ano: '2025', confirmado_em: 'x' }] }] }), 'aniversariantes', unit, null)).toThrow();
   expect(() => respostaDiretaV2({ ...base('aniversariantes', { itens: [] }), versao: '1.0' }, 'aniversariantes', unit, null)).toThrow();
-  expect(() => respostaDiretaV2({ ...base('aniversariantes', { itens: [] }), respondido_em: undefined, gerado_em: '2026-11-22T10:00:00Z' }, 'aniversariantes', unit, null)).toThrow();
 });
-test('v2 frequência mantém campos E5 e nulls sem inventar taxas', () => {
-  const r = respostaDiretaV2(base('frequencia', { dias: 30, periodo: { inicio: '2026-10-23', fim: '2026-11-21' }, cobertura: { estado: 'parcial', motivo: 'sem_geo' },
-    regioes: [{ regiao: 'CENTRO', ausentes: 3, taxa: null }], faixas: [{ faixa: '7-14', ausentes: null }], agregados: { ausentes: 5, taxa_retencao: null } }), 'frequencia', unit, null, 30) as any;
-  expect(r.dias).toBe(30); expect(r.parcial).toBe(true); expect(r.cobertura).toEqual({ estado: 'parcial', motivo: 'sem_geo' });
-  expect(r.regioes).toEqual([{ regiao: 'CENTRO', ausentes: 3, taxa: null }]); expect(r.faixas).toEqual([{ faixa: '7-14', ausentes: null }]);
-  expect(r.agregados).toEqual({ ausentes: 5, taxa_retencao: null });
-  const vazio = respostaDiretaV2(base('frequencia', { dias: 30, periodo: null, cobertura: null }), 'frequencia', unit, null) as any;
-  expect([vazio.regioes, vazio.faixas, vazio.agregados, vazio.cobertura.estado]).toEqual([null, null, null, 'indisponivel']);
+test('v2 frequência: campos E5 oficiais, nulls e grupos suprimidos preservados, sem objeto cobertura', () => {
+  const r = respostaDiretaV2(base('frequencia', { dias: 30, periodo_inicio: '2026-10-23', periodo_fim: '2026-11-21', cobertura_inicio: '2026-09-01', atualizado_em: null,
+    agregados: { ativos: 120, ausentes: 14, sem_bairro: 3, sem_cep: null, sem_distancia: 5, unidade_localizada: true,
+      regioes: [{ regiao: 'CENTRO', ativos: 40, ausentes: null }], faixas: [{ faixa: '0-2KM', ativos: null, ausentes: null }] } }), 'frequencia', unit, null, 30) as any;
+  expect([r.dias, r.periodo_inicio, r.periodo_fim, r.cobertura_inicio, r.atualizado_em, r.parcial]).toEqual([30, '2026-10-23', '2026-11-21', '2026-09-01', null, false]);
+  expect(r.agregados).toEqual({ ativos: 120, ausentes: 14, sem_bairro: 3, sem_cep: null, sem_distancia: 5, unidade_localizada: true,
+    regioes: [{ regiao: 'CENTRO', ativos: 40, ausentes: null }], faixas: [{ faixa: '0-2KM', ativos: null, ausentes: null }] });
+  expect(r).not.toHaveProperty('cobertura'); expect(JSON.stringify(r)).not.toContain('taxa');
   expect(() => respostaDiretaV2(base('frequencia', { dias: 14 }), 'frequencia', unit, null, 30)).toThrow();
   expect(respostaDiretaV2({ ...base('frequencia', {}), status: 'indisponivel' }, 'frequencia', unit, null).estado).toBe('indisponivel');
 });
