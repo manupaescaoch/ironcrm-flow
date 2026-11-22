@@ -1,5 +1,10 @@
 # Roadmap
 
+## FU Comercial — grupos Boa Viagem/Madalena — 22/11/2026
+- [x] Preparar bloqueio Z-API apenas FU Comercial nas duas unidades e direcionamento Telegram unitário/idempotente no agendamento existente; preservar Setúbal e outras famílias. Configuração default-off não inserida.
+- [x] Validar regras novas sem mensagens/alterações reais: 6 testes Deno e tipos aprovados; grupos COMERCIAL conectados nas duas unidades. Documentação em docs/fu-comercial-grupos-preparacao.md.
+- [ ] Implantar/ativar: usuário confirmou SOMENTE PREPARAR em 22/11/2026 20:26 UTC; não alterar automações em funcionamento. Depende de autorização futura explícita.
+
 ## Operação Comercial — cards FU — 22/11/2026
 - [x] Organizar FU Comercial, FU Matriculados, FU Coordenador e FU Gerente; manter os três fluxos existentes e consultar somente tarefas técnicas reais via acesso autenticado/RLS da unidade, sem criar registros.
 - [x] Validar apenas filtro novo e apresentação: 5 testes; sessão autenticada confirma 68/8/20 pendências do coordenador em Setúbal/Boa Viagem/Madalena, cliques dos quatro cards, computador/celular sem overflow ou erros JS. Leitura indisponível não aparece como zero; sem alterações de servidor/publicação.

@@ -3,6 +3,7 @@ import { evaluateTransition } from '../_shared/fuTransition.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeFollowUp, FollowUpError } from '../_shared/followUpAuthorization.ts';
 import { followUpBodySchema } from './bodySchema.ts';
+import { avisarFuComercialGrupo, fuComercialNoGrupo, lerUnidadesFuGrupo } from '../_shared/fuComercialGrupos.ts';
 import {
   RATE_LIMIT_MS,
   checkZapiStatus,
@@ -94,15 +95,6 @@ export async function handleFollowUps(req: Request) {
     );
 
 
-    const creds = getZapiCreds('comercial');
-    if (!creds) {
-      return new Response(
-        JSON.stringify({ error: 'ZAPI credentials not configured' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
-    }
-
-
     const dryRun = body.dry_run === true;
     const force = body.force === true;
     const manual = !scope.automatic;
@@ -149,17 +141,9 @@ export async function handleFollowUps(req: Request) {
       }
     }
 
-    // Verifica chip antes de qualquer envio
-    if (!dryRun) {
-      const st = await checkZapiStatus(creds);
-      if (!st.connected) {
-        await logEnvio(supabase, { funcao: FUNC, sucesso: false, motivo_skip: 'zapi_offline', erro_msg: JSON.stringify(st.raw).slice(0, 500), canal: 'comercial' });
-        return new Response(
-          JSON.stringify({ error: 'WhatsApp comercial desconectado' }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 }
-        );
-      }
-    }
+    const groupUnits = await lerUnidadesFuGrupo(supabase);
+    // Only trusted automation emits group notices; a manual Z-API run cannot bypass routing.
+    const groupResults = !manual ? await avisarFuComercialGrupo(supabase, groupUnits, scope.units, dryRun) : [];
 
     let followUpsQuery = supabase
       .from('follow_ups')
@@ -171,7 +155,8 @@ export async function handleFollowUps(req: Request) {
       .lte('data_prevista', `${todayStr}T23:59:59-03:00`)
       .in('tipo', ['D+1', 'D+7', 'D+15', 'M+7', 'M+30']) // D+30 automático desativado; registros preservados;
     if (scope.units) followUpsQuery = followUpsQuery.in('unidade_id', scope.units).in('leads.unidade_id', scope.units);
-    const { data: followUps, error: fuErr } = await followUpsQuery;
+    const { data: loadedFollowUps, error: fuErr } = await followUpsQuery;
+    const followUps = (loadedFollowUps ?? []).filter(fu => !fuComercialNoGrupo(groupUnits, fu.unidade_id, fu.tipo));
 
     if (fuErr) {
       return new Response(
@@ -192,9 +177,21 @@ export async function handleFollowUps(req: Request) {
         });
       }
       return new Response(
-        JSON.stringify({ success: true, sent: 0, message: 'Nenhum follow-up vencido' }),
+        JSON.stringify({ success: true, sent: 0, message: 'Nenhum follow-up vencido para Z-API', grupos: groupResults }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    const creds = getZapiCreds('comercial');
+    if (!creds) return new Response(JSON.stringify({ error: 'ZAPI credentials not configured' }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 });
+    if (!dryRun) {
+      const st = await checkZapiStatus(creds);
+      if (!st.connected) {
+        await logEnvio(supabase, { funcao: FUNC, sucesso: false, motivo_skip: 'zapi_offline', erro_msg: JSON.stringify(st.raw).slice(0, 500), canal: 'comercial' });
+        return new Response(JSON.stringify({ error: 'WhatsApp comercial desconectado' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 });
+      }
     }
 
     // Modo manual: grava lock e responde 202 imediatamente; processamento em background
@@ -310,6 +307,8 @@ async function processFollowUps(
   const descBase = opts.manual ? 'manualmente' : 'automaticamente';
 
   for (const fu of followUps) {
+    // Recheck the persisted route before mutation/claim, including background and health-check retries.
+    if (fuComercialNoGrupo(await lerUnidadesFuGrupo(supabase), fu.unidade_id, fu.tipo)) continue;
     const lead = fu.leads;
     if (lead && lead.unidade_id !== fu.unidade_id) continue;
     if (!lead) {
@@ -412,6 +411,8 @@ async function processFollowUps(
       errors.push(`Telefone sem WhatsApp: ${lead.nome}`);
       continue;
     }
+
+    if (fuComercialNoGrupo(await lerUnidadesFuGrupo(supabase), fu.unidade_id, fu.tipo)) continue;
 
     // Claim atômico — impede envio duplicado mesmo com execuções concorrentes
     const { data: claimed, error: claimErr } = await supabase

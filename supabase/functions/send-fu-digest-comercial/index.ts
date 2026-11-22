@@ -3,6 +3,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, logEnvio, sendTextIdempotent } from '../_shared/zapi.ts';
+import { lerUnidadesFuGrupo } from '../_shared/fuComercialGrupos.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -72,6 +73,12 @@ Deno.serve(async (req) => {
     try { body = await req.json(); } catch { /* sem body */ }
     const targetUnidadeId: string | null = body?.unidade_id ?? null;
     const dryRun: boolean = body?.dry_run === true;
+    const groupUnits = await lerUnidadesFuGrupo(supabase);
+    // The existing automatic-FU callback owns Telegram notices. This retired destination
+    // cannot duplicate them or fall back to WhatsApp for these two units.
+    if (targetUnidadeId && groupUnits.has(targetUnidadeId)) return new Response(
+      JSON.stringify({ success: true, sent: 0, message: 'FU Comercial direcionado ao Telegram pelo agendamento existente' }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     if (!dryRun && !creds) {
       return new Response(JSON.stringify({ error: 'ZAPI not configured' }),
@@ -103,6 +110,7 @@ Deno.serve(async (req) => {
       .eq('ativo', true)
       .not('grupo_fu_id', 'is', null);
     if (targetUnidadeId) configQ = configQ.eq('unidade_id', targetUnidadeId);
+    for (const unit of groupUnits) configQ = configQ.neq('unidade_id', unit);
     const { data: configs, error: cfgErr } = await configQ;
     if (cfgErr) throw cfgErr;
 
