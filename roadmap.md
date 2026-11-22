@@ -1,5 +1,9 @@
 # Roadmap
 
+## Exportação de indicações — cobertura contratual — 22/11/2026
+- [x] Corrigir somente evo-os-formularios: leitura completa após paginação/contagem exata, registros únicos e recontagem verificadas; erros/truncamento/cobertura incerta retornam 503 sem declaração. 31 regressões Deno aprovadas.
+- [x] Implantar somente evo-os-formularios e validar endpoint real nas três unidades: HTTP 200, leitura completa, zero vínculos exportáveis no período 23/11/2025–22/11/2026. 150 pendentes intactos (30/43/77), zero evidências novas; 22 regressões de conciliação aprovadas e três proteções instaladas ativas. Orientações em docs/clube-indicacoes/cobertura-contratual.md; sem frontend/financeiro/IDs ABC fictícios.
+
 ## Madalena — reativação de formulários — 22/11/2026
 - [x] Reativar 45 programações de encerramentos/Relatório Diário pausadas em 12/11 e remover pausa de novas respostas aos grupos; releitura confirma 30 encerramentos de turno, 5 gerenciais e 10 relatórios. Preservadas 170 grades antigas inativas, cancelamento já ativo e filas históricas.
 - [x] Nove links existentes abrem na prévia e no domínio publicado, sem inativo/404/erro JS; zero submissões ou notificações de teste. Sem alteração/publicação de interface.

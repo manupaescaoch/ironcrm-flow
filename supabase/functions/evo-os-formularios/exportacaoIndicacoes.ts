@@ -41,6 +41,34 @@ export function vinculosConfirmados(rows: Linha[], unidadeId: string, ids: Set<s
       status_conciliacao: 'vinculada', indicador_abc_id: null, indicado_abc_id: null,
       identidade_abc: 'nao_verificada' }))
 }
+// A short page alone does not prove completeness (the API may cap rows).
+// Require exact coverage, stable counts and unique records before declaring it.
+async function lerCobertura(build: (head: boolean) => any): Promise<any[]> {
+  const rows: any[] = []
+  const ids = new Set<string>()
+  let total: number | undefined
+  for (let from = 0; ; from += 1000) {
+    const { data, error, count } = await build(false).range(from, from + 999)
+    if (error) throw error
+    if (!Array.isArray(data) || !Number.isSafeInteger(count) || count < 0 ||
+      (total !== undefined && count !== total) || data.length > 1000)
+      throw new Error('cobertura_nao_verificavel')
+    total = count
+    for (const row of data) {
+      if (typeof row.id !== 'string' || !row.id || ids.has(row.id))
+        throw new Error('cobertura_nao_verificavel')
+      ids.add(row.id)
+      rows.push(row)
+    }
+    if (rows.length > count || (data.length < 1000 && rows.length !== count))
+      throw new Error('cobertura_nao_verificavel')
+    if (rows.length === count) break
+  }
+  const { error, count } = await build(true)
+  if (error) throw error
+  if (count !== total) throw new Error('cobertura_nao_verificavel')
+  return rows
+}
 export async function exportarIndicacoes(body: unknown, header: string | null,
   deps: { secret?: string; scopes?: string; client: () => any }) {
   if (!deps.secret || !safeEqual(header, deps.secret)) return { status: 401, body: { error: 'unauthorized' } }
@@ -57,27 +85,23 @@ export async function exportarIndicacoes(body: unknown, header: string | null,
     const { data: unidade, error: ue } = await client.from('unidades').select('id').eq('id', uid).eq('ativo', true).maybeSingle()
     if (ue) throw ue
     if (!unidade) return { status: 403, body: { error: 'unidade_nao_autorizada' } }
-    const rows: Linha[] = []
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from('interacoes')
-        .select('id,unidade_id,lead_id,indicador_lead_id,fechou_matricula,data_interacao,data_fechamento,indicacao_vinculada_em,indicacao_vinculada_por,indicacao_evidencia')
+    const lerInteracoes = (head: boolean) => client.from('interacoes')
+        .select('id,unidade_id,lead_id,indicador_lead_id,fechou_matricula,data_interacao,data_fechamento,indicacao_vinculada_em,indicacao_vinculada_por,indicacao_evidencia', { count: 'exact', head })
         .eq('unidade_id', uid).eq('fechou_matricula', true).not('indicador_lead_id', 'is', null)
         .gte('data_interacao', `${p.periodo_inicio}T00:00:00-03:00`)
         .lt('data_interacao', new Date(Date.parse(`${p.periodo_fim}T00:00:00-03:00`) + 86400000).toISOString())
-        .order('data_interacao').order('id').range(from, from + 999)
-      if (error) throw error
-      rows.push(...(data ?? []))
-      if ((data ?? []).length < 1000) break
-    }
+        .order('data_interacao').order('id')
+    const rows: Linha[] = await lerCobertura(lerInteracoes)
     const wanted = Array.from(new Set(rows.flatMap(r => [r.lead_id, r.indicador_lead_id]).filter((id): id is string => !!id)))
     const ids = new Set<string>()
     for (let i = 0; i < wanted.length; i += 200) {
-      const { data, error } = await client.from('leads').select('id').eq('unidade_id', uid).in('id', wanted.slice(i, i + 200))
-      if (error) throw error
-      for (const lead of data ?? []) ids.add(lead.id)
+      const data = await lerCobertura(head => client.from('leads').select('id', { count: 'exact', head })
+        .eq('unidade_id', uid).in('id', wanted.slice(i, i + 200)).order('id'))
+      for (const lead of data) ids.add(lead.id)
     }
     const indicacoes = vinculosConfirmados(rows, uid, ids)
     return { status: 200, body: { versao: 1, unidade: p.unidade, unidade_id: uid,
+      leitura: 'completa',
       periodo_inicio: p.periodo_inicio, periodo_fim: p.periodo_fim, fuso: 'America/Recife',
       indicacoes, total_indicacoes: indicacoes.length, identidade_abc: 'nao_verificada',
       atualizado_em: new Date().toISOString() } }

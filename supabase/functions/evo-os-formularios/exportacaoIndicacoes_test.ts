@@ -56,15 +56,57 @@ Deno.test('consulta vazia preserva ausência e aplica escopo a todas as leituras
       return q
     }, not: () => q, gte: () => q, lt: () => q, order: () => q,
     maybeSingle: async () => ({ data: { id: UNIDADES.boa_viagem }, error: null }),
-    range: async () => ({ data: [], error: null }) }
+    range: async () => ({ data: [], error: null, count: 0 }),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ error: null, count: 0 }).then(resolve) }
     return q
   } })
   const res = await handle(request(secret), { exportSecret: secret, exportScopes: 'boa_viagem', client })
   const data = await res.json()
-  assert(res.status === 200 && data.indicacoes.length === 0 && data.total_indicacoes === 0)
-  assert(reads.join(',') === 'unidades,interacoes')
+  assert(res.status === 200 && data.leitura === 'completa' && data.indicacoes.length === 0 && data.total_indicacoes === 0)
+  assert(reads.join(',') === 'unidades,interacoes,interacoes')
 })
 Deno.test('falha de banco não é lista vazia nem revela erro interno', async () => {
   const r = await exportarIndicacoes(body, secret, { secret, scopes: 'boa_viagem', client: never })
   assert(r.status === 503 && JSON.stringify(r.body) === '{"error":"consulta_indisponivel"}')
+})
+
+function coverageClient(options: { total?: number | null; size?: number; failPage?: number; duplicate?: boolean; finalCount?: number; leadsNull?: boolean } = {}) {
+  const total = options.total === undefined ? 1001 : options.total
+  return () => ({ from: (table: string) => {
+    const q: any = {
+      select: () => q, eq: () => q, not: () => q, gte: () => q, lt: () => q, order: () => q, in: () => q,
+      maybeSingle: async () => ({ data: { id: UNIDADES.boa_viagem }, error: null }),
+      range: async (from: number) => {
+        if (table === 'leads') return { data: options.leadsNull ? null : [{ id: 'a' }, { id: 'b' }], count: 2, error: null }
+        const size = Math.min(options.size ?? 1000, Math.max(0, (total ?? 0) - from))
+        return { data: Array.from({ length: size }, (_, i) => ({ ...base, id: options.duplicate ? 'duplicate' : `i${from + i}` })),
+          count: total, error: options.failPage === from ? { message: 'private failure' } : null }
+      },
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ error: null,
+        count: table === 'leads' ? 2 : options.finalCount ?? total }).then(resolve),
+    }
+    return q
+  } })
+}
+Deno.test('leitura completa exige todas as páginas e identidades verificadas na unidade', async () => {
+  const r = await exportarIndicacoes(body, secret, { secret, scopes: 'boa_viagem', client: coverageClient() })
+  const j = r.body as any
+  assert(r.status === 200 && j.leitura === 'completa' && j.versao === 1)
+  assert(j.total_indicacoes === 1001 && j.indicacoes.length === 1001)
+  assert(j.fuso === 'America/Recife' && j.identidade_abc === 'nao_verificada')
+  assert(j.indicacoes.every((i: any) => i.indicado_abc_id === null && i.indicador_abc_id === null))
+})
+Deno.test('falha de paginação jamais declara leitura completa', async () => {
+  const r = await exportarIndicacoes(body, secret, { secret, scopes: 'boa_viagem', client: coverageClient({ failPage: 1000 }) })
+  assert(r.status === 503 && !('leitura' in r.body) && !('indicacoes' in r.body))
+})
+Deno.test('truncamento, contagem ausente, duplicação ou alteração de cobertura não declaram completa', async () => {
+  for (const options of [{ size: 500 }, { total: null }, { duplicate: true }, { finalCount: 1002 }]) {
+    const r = await exportarIndicacoes(body, secret, { secret, scopes: 'boa_viagem', client: coverageClient(options) })
+    assert(r.status === 503 && !('leitura' in r.body))
+  }
+})
+Deno.test('falha de leitura das identidades não declara cobertura completa', async () => {
+  const r = await exportarIndicacoes(body, secret, { secret, scopes: 'boa_viagem', client: coverageClient({ leadsNull: true }) })
+  assert(r.status === 503 && !('leitura' in r.body))
 })
