@@ -1,5 +1,11 @@
 # Roadmap
 
+## FU Técnico — Treinos a vencer — preparação — 22/11/2026
+- [x] Preparar segunda-feira 08h21 Recife, período segunda–domingo, lista consolidada paginada por unidade e partes numeradas, sem conectar a rotinas ativas.
+- [x] 18 testes novos e 21 regressões atuais aprovados (139 asserções); formato inspecionado com aluno fictício e três grupos COORDENADORES conectados conferidos por leitura. Nenhuma consulta de alunos ou entrega real.
+- [x] Documentar impedimentos em docs/acompanhamento-alunos/fu-treinos-vencer-preparacao.md; desligado, sem cron real, implantação, publicação ou alteração de outras automações.
+- [ ] Ativação: depende de autorização específica, adaptação do agendamento existente para 08h21, consumo automático autorizado/cobertura integral, reserva/registro de partes persistidos e definição para segunda-feira feriado.
+
 ## FU Aniversariantes — preparação Nina — 22/11/2026
 - [x] Preparar 14h30 Recife, aniversariantes do dia, aviso individual, Abrir/Enviado e confirmação injetável sem automação ativa ou registro no webhook.
 - [x] 14 testes / 31 asserções simulados aprovados; três grupos COMERCIAL conectados conferidos por leitura; impedimentos em docs/acompanhamento-alunos/fu-aniversario-nina-preparacao.md. Sem implantação/publicação/envios.
