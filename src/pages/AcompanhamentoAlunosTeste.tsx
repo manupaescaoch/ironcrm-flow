@@ -1,3 +1,5 @@
+// @refresh reset
+// Recreate the page during preview hot updates when imported read hooks gain state.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowDown, ArrowUp, ArrowUpDown, Search, Users, Unplug, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
