@@ -88,6 +88,7 @@ const allNavItems = [
   { secao: 'Gestão', href: '/admin/automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
   { secao: 'Administração', href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
   { secao: 'Administração', href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false },
+  { secao: 'Administração', href: '/configuracoes/integracoes', label: 'Configurações', icon: Settings, roles: ['admin'], masterOnly: false },
 ];
 
 // Acessos antigos mantidos até a unificação funcional ser homologada.

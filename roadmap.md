@@ -1,5 +1,11 @@
 # Roadmap
 
+## Menu publicado — 22/11/2026
+- [x] Comparar arquivo publicado e menu atual: agrupamentos já presentes; Configurações ausente em ambos.
+- [x] Acrescentar Configurações usando o destino administrativo existente, sem novas páginas ou permissões.
+- [x] Validar menu autenticado, grupos Financeiro/Gerencial e navegação Tarefas/Operacional/Configurações; compilação OK.
+- [ ] Publicar a correção autorizada e conferir o arquivo servido no domínio.
+
 ## Desbloquear confirmação Comercial BV/Madalena — 22/11/2026 21:37 UTC
 - [x] Conferir identidades: Madalena tem um vínculo ativo pela mesma identidade Telegram/recepção; BV não tem vínculo comercial inequívoco. Sem nomes/telefones/grants inventados.
 - [x] Implantar sobrecarga service-only comercial de oito argumentos e integrá-la ao webhook; assinatura CRM/Setúbal preservada. Permissões corrigidas sem trocar papéis.
