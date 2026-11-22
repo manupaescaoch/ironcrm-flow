@@ -116,7 +116,10 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado }: { item: I
 }
 
 function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidadeId: string; usuarioId: string }) {
-  const [aba, setAba] = useState('renovacoes');
+  const [aba, setAbaAtual] = useState('renovacoes');
+  // Tabs load on first visit and stay mounted: no parallel burst to EVO OS (it answered 503 to simultaneous reads) and no refetch when returning.
+  const [visitadas, setVisitadas] = useState<string[]>(['renovacoes']);
+  const setAba = (v: string) => { setAbaAtual(v); setVisitadas(l => l.includes(v) ? l : [...l, v]); };
   const [estados, setEstados] = useState<Record<string, EstadoCabecalho>>({});
   const reportar = useCallback((id: string) => (e: EstadoCabecalho) => setEstados(v => v[id]?.carregando === e.carregando && v[id]?.status === e.status && v[id]?.atualizadoEm === e.atualizadoEm ? v : { ...v, [id]: e }), []);
   const reporters = useMemo(() => Object.fromEntries(abasOrdenadas.map(i => [i.id, reportar(i.id)])), [reportar]);
@@ -137,7 +140,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
           {abasOrdenadas.map(item => <TabsTrigger key={item.id} value={item.id} className="-mb-px min-h-10 rounded-none border-b-2 border-transparent px-4 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{item.titulo}</TabsTrigger>)}
         </TabsList>
       </div>
-      {abasOrdenadas.map(item => <TabsContent key={item.id} value={item.id} forceMount className="mt-4 space-y-3 data-[state=inactive]:hidden">
+      {abasOrdenadas.filter(item => visitadas.includes(item.id)).map(item => <TabsContent key={item.id} value={item.id} forceMount className="mt-4 space-y-3 data-[state=inactive]:hidden">
         <h2 className="sr-only">{item.titulo}</h2>
         {item.id === 'operacao' ? <FrequenciaHorario nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} /> : <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} />}
       </TabsContent>)}
