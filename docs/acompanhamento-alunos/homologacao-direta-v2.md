@@ -1,6 +1,7 @@
 # Homologação controlada — API direta CRM → OS v2 (preparação, nada ativado)
 
-## Configuração do servidor CRM (nenhum valor criado)
+## Configuração do servidor CRM
+Em 22/11/2026 foram salvos `EVO_OS_CRM_ISSUER`, `EVO_OS_CRM_AUDIENCE` com os identificadores de homologação aprovados e `EVO_OS_DIRETO_HABILITADO=false`. Chave e kid ainda dependem do cadastro manual.
 | Secret | Conteúdo | Origem |
 |---|---|---|
 | EVO_OS_CRM_ISSUER | iss exclusivo do ambiente (8–200, sem espaços, ≠ `evo-crm`) | acordado com o OS |
@@ -11,7 +12,7 @@
 Faltando qualquer um: resposta `integracao_desligada`.
 
 ## Chaves
-`scripts/acompanhamento/gerar-par-es256.ts` (não executado). Ao OS vão apenas `public_jwk`, `kid`, `thumbprint_sha256` (RFC 7638). A privada nunca sai do servidor CRM.
+`scripts/acompanhamento/gerar-par-es256.ts` não foi executado operacionalmente. O procedimento manual foi adaptado para geração fora do Lovable, no Mac do responsável, com privada em memória → área de transferência → formulário seguro de Secrets; sem arquivo ou saída privada. Ao OS vão apenas `public_jwk`, `kid`, `thumbprint_sha256` (RFC 7638). Consulte `cadastro-manual-es256.md`; o assinante servidor permanece inalterado.
 
 ## Vínculos oficiais
 `acompanhamento_oauth_usuarios` e `acompanhamento_oauth_unidades`: 0 registros (consulta somente leitura, 22/11/2026). Preenchimento apenas a partir de lista oficial do OS (crm_user_ref ↔ usuário CRM por UUID; unidade CRM UUID ↔ unit_id OS). Nunca por nome ou e-mail.

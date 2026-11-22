@@ -1,5 +1,10 @@
 # Roadmap
 
+## API direta v2 — cadastro manual ES256 — 22/11/2026
+- [x] Substituir saída privada do gerador por procedimento local Mac: memória → clipboard → formulário seguro; somente pública/kid/RFC 7638 retornam. Nenhuma geração operacional executada.
+- [x] Preparar instruções de cadastro e testes sintéticos direcionados reutilizando o assinante existente; sem alteração em funções, produção ou Secrets nesta etapa.
+- [ ] Cadastro operacional e homologação real: dependem da geração no Mac do responsável, inserção manual da privada/kid, cadastro público OS, vínculos oficiais e aprovação posterior de implantação/ativação. Integração desligada e E0 bloqueado.
+
 ## Callback OAuth — pacote mínimo candidato — 22/11/2026 12:54 UTC
 - [x] Identificar artefatos JS/CSS publicados por SHA-256; fonte/commit exato continuam não comprovados pelas ferramentas disponíveis, sem presumir equivalência com origin/_agent-publish.
 - [x] Reutilizar patch mínimo, corrigir marcador de fim de arquivo e aplicar sem rejeições sobre referência local em /tmp; somente App.tsx (+2 linhas) e EvoOsOAuthCallback.tsx (byte a byte idêntico), sem modificar aplicação atual.
