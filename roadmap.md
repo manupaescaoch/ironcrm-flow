@@ -3,7 +3,9 @@
 ## Acompanhamento — cinco seletores diretos v2 — 22/11/2026
 - [x] Conectar as cinco abas existentes ao consumidor servidor e normalizar contrato OS 190f106a, filtros/paginação e disponibilidade, sem reconstruir OAuth v1/ES256/permissões.
 - [x] 10 testes novos/57 asserções, Deno check, compilação automática e Chromium com sessão legítima/respostas sintéticas em Setúbal aprovados; desktop/celular, filtros e paginação. Zero consultas OS reais, conexão/E0 desligados, sem publicação/implantação. Relatório docs/acompanhamento-alunos/cinco-abas-diretas-v2.md.
-- [ ] Teste conectado: depende da implantação autorizada desta ampliação CRM, confirmação segura pública/kid/iss/aud operacionais e autorização específica de liberação/consulta nos dois lados; não homologado por testes sintéticos.
+- [x] Implantar exclusivamente acompanhamento-oauth com os cinco seletores mediante autorização de 22/11/2026 17:38 UTC; implantação aceita e GET hospedado retorna 405, sem leitura. Nenhuma alteração visual, SQL, credencial, flag ou E0.
+- [ ] Autenticação operacional: bloqueada pela falta de acesso seguro à comparação da chave/kid/issuer/audience configurados com o cadastro privado OS. Ferramentas CRM listam apenas nomes de secrets; snapshot OS não inclui registros. Não há ação de diagnóstico sem leitura no consumidor atual. Não comprovada a aceitação ES256 operacional; nenhum teste local aprovado repetido.
+- [ ] Teste conectado: após verificação segura da autenticação, exige autorização específica de liberação/consulta nos dois lados; conexão preservada sem habilitação nesta etapa.
 
 ## Gestão Operacional — comandos originais em teste — 22/11/2026
 - [x] Reutilizar interfaces/callbacks originais em Comandos na página de teste, sem ampliar laboratório; persistência recusada pelo cliente herdado, sem tabelas, funções ou integrações novas.

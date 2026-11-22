@@ -28,7 +28,10 @@ Normalizador exclusivo v2 ampliado com whitelist de campos; OAuth v1 e suas flag
 - Estes testes **não constituem homologação conectada** nem comprovação de aceitação da chave operacional pelo OS.
 
 ## Impedimentos reais para teste conectado
-1. Implantar com autorização esta ampliação do consumidor CRM (servidor atualmente implantado foi preparado para apenas dois seletores). Nenhuma implantação executada aqui.
+1. **Resolvido em 22/11/2026, após autorização de 17:38 UTC:** implantada exclusivamente `acompanhamento-oauth`, incluindo os cinco seletores. Ferramenta confirmou implantação; GET hospedado retornou HTTP 405, conforme contrato POST. Isso comprova alcance da função, não autenticação OS. Nenhum teste local aprovado repetido.
 2. Confirmar com segurança correspondência da privada/kid CRM com a pública cadastrada no OS e aceitação de issuer/audience operacionais. Implementação ES256 pronta não comprova essa correspondência.
 3. Autorização específica para liberação controlada nos dois lados e consulta real. Snapshot OS documenta `enabled=false`; flag CRM não foi alterada nem habilitada.
 4. Página segue na rota de teste existente: publicação visual não solicitada/não executada. Isso não impede teste autorizado na prévia após as etapas anteriores.
+
+### Limite exato da verificação operacional nesta implantação
+Os cinco nomes de secrets necessários estão presentes, mas a ferramenta não disponibiliza seus valores nem executa comparação criptográfica dentro do armazenamento. O código atual CRM só importa/assina a chave após a flag de ativação; não oferece ação de diagnóstico. O snapshot OS `190f106a` confirma verificação ES256 por chave/kid e issuer/audience do cadastro privado, mas não disponibiliza esse cadastro hospedado. Seu handler não oferece modo exclusivo de diagnóstico: pedido inválido é recusado antes da assinatura, e pedido válido segue para reserva e leitura quando autorizado. Portanto não foi enviada uma consulta assinada, nem contornada a flag. Correspondência e comunicação autenticada continuam **não comprovadas**, não diagnosticadas como credenciais incorretas. Nenhuma chave gerada, credencial revelada, permissão ampliada, conexão habilitada ou dado de aluno consultado.
