@@ -26,6 +26,8 @@ const envelope = z.object({
 export type PaginaAcompanhamento = z.infer<typeof envelope>;
 export type PaginaVisual = Pick<PaginaAcompanhamento, 'atualizadoEm' | 'parcial' | 'indicadores' | 'registros' | 'proximoCursor'> & {
   detalhes?: { titulo: string; colunas: string[]; registros: PaginaAcompanhamento['registros'] }[];
+  /** Structured "operacao" reply; values stay null when EVO OS does not publish them. */
+  horario?: { itens: { dia: number; hora: number; entradas: number | null; media: number | null; ocorrencias: number | null }[]; totalEntradas: number | null; diasEsperados: number | null; diasCobertos: number | null };
 };
 export type ResultadoLeitura =
   | { estado: 'ok'; pagina: PaginaVisual }

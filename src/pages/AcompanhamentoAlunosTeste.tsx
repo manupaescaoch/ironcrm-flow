@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { FrequenciaHorario } from '@/components/acompanhamento/FrequenciaHorario';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { abasAcompanhamento } from '@/lib/acompanhamentoAlunosTeste';
@@ -98,7 +99,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
       </div>
       {abasDisponiveis.map(item => <TabsContent key={item.id} value={item.id} className="space-y-5">
         <h2 className="sr-only">{item.titulo}</h2>
-        <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} />
+        {item.id === 'operacao' ? <FrequenciaHorario nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} /> : <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} />}
       </TabsContent>)}
     </Tabs>
   </main>;

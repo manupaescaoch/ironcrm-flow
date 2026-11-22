@@ -11,6 +11,7 @@ const horario = z.object({ dia_semana: z.number().int().min(0).max(6), hora: z.n
 const lista = z.object({ status: z.enum(['ok', 'parcial', 'indisponivel']), itens: z.array(aluno).max(200), total: valor, proximoCursor: z.string().regex(/^\d+$/).nullable() });
 const resposta = z.object({ estado: z.literal('ok'), versao: z.literal('2.0'), aba: z.enum(seletoresDiretos), unidadeId: z.string(), unit_id: z.string().uuid(), respondidoEm: z.string().datetime({ offset: true }), atualizado_em: data, parcial: z.boolean() });
 const celula = (v: unknown): string | null => typeof v === 'string' || typeof v === 'number' ? String(v) : null;
+const numero = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; return Number.isFinite(n) ? n : null; };
 const formatarData = (v: string | null) => v && /^\d{4}-\d{2}-\d{2}/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : null;
 const regiao = z.object({ regiao: texto, ativos: valor, ausentes: valor });
 const faixa = z.object({ faixa: texto, ativos: valor, ausentes: valor });
@@ -62,6 +63,8 @@ export function apresentarDireto(raw: unknown, pedido: PedidoLeitura): Resultado
       if (r.presencas.proximoCursor && Number(r.presencas.proximoCursor) <= Number(pedido.cursor ?? 0)) throw new Error('cursor');
       pagina.indicadores = { 'Entradas físicas': r.presencas.total_entradas, 'Dias cobertos': r.presencas.dias_cobertos?.length ?? null, Ocupação: null };
       pagina.proximoCursor = r.presencas.proximoCursor;
+      pagina.parcial ||= r.presencas.status === 'parcial';
+      pagina.horario = { itens: r.presencas.itens.map(i => ({ dia: i.dia_semana, hora: i.hora, entradas: numero(i.entradas), media: numero(i.media), ocorrencias: numero(i.ocorrencias_cobertas) })), totalEntradas: numero(r.presencas.total_entradas), diasEsperados: numero(r.presencas.dias_esperados), diasCobertos: r.presencas.dias_cobertos?.length ?? null };
       pagina.registros = r.presencas.itens.map(i => ({ id: `${i.dia_semana}:${i.hora}`, celulas: [['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][i.dia_semana], `${String(i.hora).padStart(2, '0')}:00`, celula(i.entradas), celula(i.media), celula(i.ocorrencias_cobertas)] }));
     }
     return { estado: 'ok', pagina };
