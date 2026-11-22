@@ -1,5 +1,10 @@
 # Roadmap
 
+## Acompanhamento — API Key candidata — 22/11/2026
+- [x] Preparar autenticação exclusivamente servidor com EVO_OS_API_KEY, contrato v2, cinco seletores e Setúbal; preservar ES256 para reversão e bloquear nova ativação por padrão.
+- [x] Validar cabeçalhos, identidade, conta ativa, sessão, unidade e bloqueios: 17 testes/97 asserções locais aprovados, incluindo consumidor completo com transporte fictício; compilação automática OK. Configuração/limites em docs/acompanhamento-alunos/api-key-candidata.md. Zero consultas reais, alterações de Secrets, implantação ou publicação.
+- [ ] Implantação e teste conectado: aguardam autorização posterior e credencial pelo canal seguro; nenhuma ativação/publicação nesta etapa.
+
 ## Acompanhamento — cinco seletores diretos v2 — 22/11/2026
 - [x] Conectar as cinco abas existentes ao consumidor servidor e normalizar contrato OS 190f106a, filtros/paginação e disponibilidade, sem reconstruir OAuth v1/ES256/permissões.
 - [x] 10 testes novos/57 asserções, Deno check, compilação automática e Chromium com sessão legítima/respostas sintéticas em Setúbal aprovados; desktop/celular, filtros e paginação. Zero consultas OS reais, conexão/E0 desligados, sem publicação/implantação. Relatório docs/acompanhamento-alunos/cinco-abas-diretas-v2.md.

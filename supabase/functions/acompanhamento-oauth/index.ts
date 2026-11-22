@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { decifrar, iniciar, receber, type Deps, type Tokens } from '../_shared/acompanhamentoOAuth.ts';
 import { ABAS_DIRETAS, assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex } from '../_shared/acompanhamentoDireto.ts';
 import { ISSUER_OS, LEITOR_OS, ABAS_OS, COBERTURA_OS, acessoCRM, pedidoOS, respostaOS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
+import { apiKeyHabilitada, escopoApiKey, pedidoApiKey, usuarioAtivoCRM } from '../_shared/acompanhamentoApiKey.ts';
 
 const Body = z.discriminatedUnion('acao', [
   z.object({ acao:z.literal('status'), unidade_id:z.string().uuid() }).strict(),
@@ -36,13 +37,14 @@ Deno.serve(async req => {
     const userId = user.user.id;
     // getUser + current persisted session: a still-valid JWT from a revoked session is not enough.
     const sessaoCRM = async (unidade?:string) => {
-      const [s,roles,pages,blocked] = await Promise.all([
+      const [s,roles,pages,blocked,conta] = await Promise.all([
         admin.rpc('acompanhamento_oauth_sessao',{p_usuario:userId,p_sessao:sessionId}),
         db.from('user_roles').select('role').eq('user_id',userId),
         db.from('user_paginas_permitidas').select('paginas').eq('user_id',userId).maybeSingle(),
         db.rpc('termo_unidades_bloqueadas'),
+        admin.auth.admin.getUserById(userId),
       ]);
-      if (s.error||!s.data||roles.error||pages.error||blocked.error) throw new Error('sessao_invalida');
+      if (s.error||!s.data||roles.error||pages.error||blocked.error||conta.error||!usuarioAtivoCRM(conta.data.user,userId)) throw new Error('sessao_invalida');
       const links = await db.from('user_unidades').select('unidade_id').eq('user_id',userId);
       const units = await db.from('unidades').select('id').eq('ativo',true);
       if (links.error||units.error) throw new Error('sessao_invalida');
@@ -60,6 +62,28 @@ Deno.serve(async req => {
     etapa='sessao_crm';
     const sessaoAtual = await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
     if(b.acao==='ler_direto'){
+      const modo=vars('EVO_OS_CRM_AUTH_MODO')||'api_key';
+      if(modo==='api_key'){
+        // Independent default-off control: the earlier ES256 activation grants nothing here.
+        const chave=vars('EVO_OS_API_KEY');
+        if(!apiKeyHabilitada(vars('EVO_OS_DIRETO_HABILITADO'),vars('EVO_OS_API_KEY_HABILITADO'),chave))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
+        if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
+        try{escopoApiKey(sessaoAtual.unidades,b.unidade_id);}catch{return json({estado:'indisponivel',motivo:'sem_cobertura'},409);}
+        etapa='pedido_api_key';
+        let preparado;
+        try{preparado=await pedidoApiKey(chave,userId,sessionId,sessaoAtual.unidades,b.unidade_id,b.aba,b.cursor,b.limite,b.dias,b.inicio,b.fim);}catch{return json({estado:'erro'},400);}
+        etapa='envio_os';
+        const r=await httpOS(LEITOR_OS,preparado.init);
+        console.log('[acompanhamento-oauth] resposta_os',{status:r.status});
+        if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
+        etapa='resposta_os';
+        const result=respostaDiretaV2(r.body,b.aba,preparado.escopo.unidadeOS,b.cursor,(preparado.pedido as {dias?:number}).dias);
+        etapa='sessao_crm_final';
+        const final=escopoApiKey((await sessaoCRM(b.unidade_id)).unidades,b.unidade_id);
+        if(preparado.escopo.unidadesOS.some(id=>!final.unidadesOS.includes(id))||!apiKeyHabilitada(vars('EVO_OS_DIRETO_HABILITADO'),vars('EVO_OS_API_KEY_HABILITADO'),vars('EVO_OS_API_KEY')))return json({estado:'sem_acesso'},403);
+        return json({...result,unidadeId:b.unidade_id});
+      }
+      if(modo!=='es256')return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
       // Direct v2: off unless explicitly enabled AND a private key is stored; no OAuth/callback involved.
       if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID')||!vars('EVO_OS_CRM_ISSUER')||!vars('EVO_OS_CRM_AUDIENCE'))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
       if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
