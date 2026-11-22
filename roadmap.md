@@ -1,10 +1,16 @@
 # Roadmap
 
+## Consumidor OS com Secret administrativo — 22/11/2026 23:32 UTC
+- [x] Preparar consumidor server-only com EVO_OS_SERVICE_API_KEY, Bearer e modo service, sem sessão/fallback e com escopo das três unidades; módulo interno não conectado às agendas ou abas.
+- [x] Validar contrato, cobertura, paginação independente, limites e falhas com fixtures isoladas: 45 testes aprovados, incluindo preservação das cinco abas; nenhuma consulta operacional.
+- [ ] Homologar 12 leituras reais e comparar com integração existente: aguarda cadastro administrativo do Secret; nenhuma ativação automática.
+- [x] Documentar procedimento Settings → Secrets e preservar abas, agendas, FU e credenciais atuais; Secret ausente na consulta protegida de nomes, leituras reais 0/12.
+
 ## Receptor seguro de credencial OS — pedido de 22/11/2026 23:28 UTC
 - [x] Consultar documentação oficial: secrets disponíveis para leitura em execução, sem API documentada de gravação pelo servidor da aplicação.
 - [x] Documentar procedimento administrativo oficialmente suportado e sua incompatibilidade com entrega sem navegador; nenhuma chave solicitada ou emitida.
-- [ ] Implementar receptor e validar autenticação/uso único com credencial fictícia: bloqueado pela ausência de operação oficial de escrita servidor → cofre; não criar endpoint que receba segredo sem conseguir armazená-lo no destino exigido.
-- [ ] Habilitar emissão real: bloqueada até existir gravação direta oficialmente suportada ou autorização explícita para fluxo administrativo com entrada humana; segundo fator permanece no OS.
+- [x] Receptor automático abandonado pelo pedido de 23:32 UTC; usar exclusivamente Settings → Secrets, sem criar endpoint receptor.
+- [x] Substituir proposta de emissão direta por cadastro administrativo autorizado; nenhuma emissão real nesta etapa, segundo fator permanece no OS.
 - [x] Preservar integração, credenciais, 18 agendas, cinco abas e FU; nenhuma função implantada, automação ativada, mensagem enviada ou publicação.
 
 ## Emissão segura OS → CRM — pedido de 22/11/2026 23:25 UTC

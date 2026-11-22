@@ -11,8 +11,10 @@ test('dias só em frequência e apenas 7/14/21/30', () => {
   expect(pedidoDireto('frequencia', unit, 'crm_ref_synthetic', null, 50).dias).toBe(30);
   expect(() => pedidoDireto('aniversariantes', unit, 'crm_ref_synthetic', null, 50, 7)).toThrow();
 });
-test('outras sete abas e E0 ficam fora', () => {
-  for (const a of ['central', 'renovacoes', 'treinos', 'vencidos_professor', 'experiencia', 'comercial', 'operacao', 'E0'])
+test('cinco abas existentes preservadas; abas sem cobertura e E0 ficam fora', () => {
+  for (const a of ['renovacoes', 'frequencia', 'treinos', 'aniversariantes', 'operacao'])
+    expect(pedidoDireto(a, unit, 'crm_ref_synthetic', null, 10).aba).toBe(a);
+  for (const a of ['central', 'vencidos_professor', 'experiencia', 'comercial', 'E0'])
     expect(() => pedidoDireto(a, unit, 'crm_ref_synthetic', null, 10)).toThrow();
 });
 test('declaração ES256 vinculada ao corpo exato, válida por no máximo 60s', async () => {
