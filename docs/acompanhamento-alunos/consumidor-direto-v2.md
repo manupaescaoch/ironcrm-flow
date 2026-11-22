@@ -24,3 +24,12 @@ Secrets previstos: `EVO_OS_CRM_ES256_PRIVATE_JWK` (JWK EC P-256 privado), `EVO_O
 3. Vínculos `acompanhamento_oauth_usuarios`/`_unidades` (CRM↔OS) aprovados.
 4. Shape final da resposta v2 de frequência (hoje parcial, sem taxas).
 5. Implantação da função e ativação da flag — só com aprovação. Limite local é por instância; o OS segue autoritativo (Retry-After ainda não lido).
+
+## Correção de compatibilidade (22/11/2026)
+- Cabeçalho `typ: evo-crm-request+jwt`; claims assinados `method: POST`, `path: /functions/v1/crm-acompanhamento`.
+- `kid` restrito a `[A-Za-z0-9_-]{8,64}`.
+- Emissor vem de `EVO_OS_CRM_ISSUER` (8–200, sem espaços, nunca `evo-crm`); sem ele a leitura fica desligada.
+- Frequência sem `dias` usa 30.
+- Normalizador exclusivo `respostaDiretaV2` (`versao: 2.0`, `respondido_em`); `respostaOS` v1/OAuth intacto.
+- Aniversariantes preserva `contatos[]`, `ano`, `confirmado_em`, `atualizado_em`; Frequência preserva `dias`, `periodo`, `cobertura`, `regioes`, `faixas`, `agregados` com null, sem taxas derivadas.
+- Pendente: confirmar formato exato de `contatos[]`/`cobertura`/`regioes` com o OS, valor aprovado do emissor, chaves, vínculos, implantação e ativação.

@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { decifrar, iniciar, receber, type Deps, type Tokens } from '../_shared/acompanhamentoOAuth.ts';
-import { assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto } from '../_shared/acompanhamentoDireto.ts';
+import { assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM } from '../_shared/acompanhamentoDireto.ts';
 import { ISSUER_OS, LEITOR_OS, ABAS_OS, COBERTURA_OS, acessoCRM, pedidoOS, respostaOS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
 
 const Body = z.discriminatedUnion('acao', [
@@ -59,7 +59,7 @@ Deno.serve(async req => {
     await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
     if(b.acao==='ler_direto'){
       // Direct v2: off unless explicitly enabled AND a private key is stored; no OAuth/callback involved.
-      if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID'))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
+      if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID')||!vars('EVO_OS_CRM_ISSUER'))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
       if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
       const [p,u]=await Promise.all([
         admin.from('acompanhamento_oauth_usuarios').select('crm_user_ref').eq('usuario_crm',userId).eq('ativo',true).maybeSingle(),
@@ -69,10 +69,10 @@ Deno.serve(async req => {
       let pedido;try{pedido=pedidoDireto(b.aba,u.data.unidade_os,p.data.crm_user_ref,b.cursor,b.limite,b.dias);}catch{return json({estado:'erro'},400);}
       const corpo=JSON.stringify(pedido);
       const chaveOS=await importarChavePrivada(vars('EVO_OS_CRM_ES256_PRIVATE_JWK'));
-      const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),crmUserRef:p.data.crm_user_ref,sessao:sessionId,unidadeOS:u.data.unidade_os,aba:b.aba,corpo});
+      const {token}=await assinarDeclaracao(chaveOS,{kid:vars('EVO_OS_CRM_ES256_KID'),emissor:emissorCRM(vars('EVO_OS_CRM_ISSUER')),crmUserRef:p.data.crm_user_ref,sessao:sessionId,unidadeOS:u.data.unidade_os,aba:b.aba,corpo});
       const r=await httpOS(LEITOR_OS,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:corpo});
       if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
-      const result=respostaOS(r.body,b.aba,u.data.unidade_os,b.cursor);
+      const result=respostaDiretaV2(r.body,b.aba,u.data.unidade_os,b.cursor,(pedido as {dias?:number}).dias);
       await sessaoCRM(b.unidade_id); // re-check after the read: revoked session/unit discards the result
       return json(result);
     }
