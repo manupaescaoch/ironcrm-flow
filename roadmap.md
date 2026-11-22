@@ -1,5 +1,9 @@
 # Roadmap
 
+## Gestão Operacional — plano de homologação da unificação — 22/11/2026
+- [x] Preparar plano com barreira de isolamento hospedado, matriz de persistência/arquivos/recorrência/formulários/lote/integrações/permissões, critérios de aprovação e reversão; nenhuma execução ou criação de ambiente autorizada.
+- [ ] Executar homologação hospedada: bloqueada por isolamento completo, sessões por perfil e destinos de teste não comprovados; depende de revisão explícita de escopo. Preservar páginas e acessos antigos, sem ampliar laboratório ou publicar.
+
 ## Acompanhamento — conclusão e rota definitiva — 22/11/2026 19:06 UTC
 - [x] Verificar a sessão disponível sem consultar alunos: token injetado não contém session_id; não mintar/contornar autenticação.
 - [x] Corrigir a rota antiga com redirecionamento sem DEV, reutilizar a página com cinco abas e navegação definitiva /acompanhamento-alunos na prévia.
