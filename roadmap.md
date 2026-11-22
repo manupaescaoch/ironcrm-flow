@@ -1,5 +1,13 @@
 # Roadmap
 
+## Emissão segura OS → CRM — pedido de 22/11/2026 23:25 UTC
+- [x] Revalidar emissor administrativo existente, segundo fator e escopo de serviço sem executar emissão.
+- [x] Identificar procedimento de segundo fator na tela API direta EVO CRM do OS; o botão de geração dessa tela é da chave pessoal legada e não deve ser utilizado nesta etapa.
+- [x] Conferir armazenamento protegido: EVO_OS_SERVICE_API_KEY ausente; nenhuma ferramenta disponível comprova entrega direta OS → cofre CRM sem trânsito do valor pelo navegador ou argumentos do agente.
+- [ ] Autorizar e emitir: bloqueado pela falta de ponte autenticada entre a sessão OS com MFA, o emissor servidor e uma operação autorizada de gravação no cofre CRM; interrompido antes da emissão.
+- [ ] Confirmar primeira leitura em modo service: depende da emissão e armazenamento; nenhuma consulta com sessão pessoal ou administrativa executada.
+- [x] Registrar procedimento e recurso faltante no relatório existente; integração, agendas, abas e FU sem alterações, nenhuma ativação, mensagem ou publicação.
+
 ## Leitura automática EVO OS — 22/11/2026 23:23 UTC
 - [x] Inspecionar leitor e emissão no snapshot OS ff6e0414: geração no servidor, cadastro protegido por sessão administrativa persistida e MFA; modo serviço independente dos leitores pessoais.
 - [x] Conferir nomes de secrets CRM e ferramentas: credencial de serviço não configurada; conexão chamada EVO OS é Telegram, e MCP não anuncia emissão de credenciais.

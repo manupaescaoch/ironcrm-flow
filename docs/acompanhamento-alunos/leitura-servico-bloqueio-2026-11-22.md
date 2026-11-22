@@ -29,3 +29,38 @@ O código de emissão existe no snapshot; sua execução protegida e a gravaçã
 Após desbloqueio: testar somente leitura nas três unidades autorizadas, negar Aflitos/Santa Cruz, respeitar janelas e paginação independente de treinos, limites e metadados da fonte, e bloquear ações de aniversário sem contato ligado por identidade estável. Só então concluir as quatro preparações, desligadas.
 
 Nenhuma alteração funcional, implantação, emissão de credencial, gravação operacional, alteração de agendamento, coleta OS, mensagem ou publicação foi realizada.
+
+## Revalidação do pedido de emissão segura — 22/11/2026 23:25 UTC
+
+Inspeção do mesmo snapshot, sem requisição ao emissor e sem leitura de valores de secrets.
+
+### Procedimento administrativo localizado
+
+Na tela **API direta EVO CRM** do OS, o administrador legítimo pode usar **Segundo fator (obrigatório)**, informar o código do aplicativo autenticador e clicar **Confirmar**. A tela chama a verificação MFA e mostra **Confirmado (aal2)** quando a sessão está elevada. Se ainda não houver fator, existe **Cadastrar aplicativo autenticador**. Esse procedimento foi localizado no código, não executado nem comprovado no domínio nesta sessão.
+
+**Não clicar em Gerar chave de acesso nessa tela:** o botão usa a emissão pessoal legada, restrita a Setúbal, e mostra a chave no navegador. Não é a emissão de serviço solicitada.
+
+### Emissor existente e limites
+
+- O emissor de serviço rejeita chamadas de navegador, exige sessão administrativa válida e devolve o segredo somente ao servidor solicitante, sem cache.
+- O registro valida administrador ativo, termo, MFA e sessão persistida; o escopo de serviço é limitado a Setúbal, Boa Viagem e Madalena, com operações de leitura. Essas regras não foram modificadas.
+- A confirmação do segundo fator sozinha não implementa o transporte da autorização ao solicitante servidor nem a gravação do resultado no cofre CRM.
+- O snapshot é somente leitura: este chat não pode implantar a ponte no OS. A implantação remota do emissor não foi verificada.
+
+### Recurso exatamente faltante
+
+Uma **ponte de provisionamento autenticada, implantada e autorizada**, que receba a autorização da sessão administrativa OS com MFA, invoque o emissor existente do lado servidor e entregue sua resposta diretamente a uma operação de escrita no armazenamento protegido CRM sob o nome `EVO_OS_SERVICE_API_KEY`. Essa operação precisa confirmar armazenamento sem devolver o segredo, sem registrar corpo de resposta e sem usar credenciais administrativas nas leituras seguintes.
+
+As ferramentas disponíveis não fornecem essa ponte nem uma operação documentada de gravação entre servidores no cofre: o formulário de secrets exige entrada humana, e a ferramenta de gravação por valor exigiria transportar a chave nos argumentos do agente. Ambas são incompatíveis com a exigência deste pedido. A CLI consultada não anuncia escrita de secrets. Não substituir por chave pessoal, secret de outro serviço, gravação em tabela ou cópia manual.
+
+**Interrupção antes da emissão:** nenhum pedido de geração foi enviado. A lista protegida de nomes continua sem `EVO_OS_SERVICE_API_KEY`.
+
+### Resultado desta etapa
+
+- Autorização administrativa realizada: NÃO.
+- Credencial emitida: NÃO.
+- Segredo armazenado no CRM: NÃO.
+- Primeira leitura sem sessão: NÃO.
+- Impedimento: ponte de autorização/provisionamento e permissão de escrita direta no cofre ainda não disponíveis/comprovadas.
+
+Somente documentação foi alterada. Integração, 18 agendamentos, cinco abas e FU não foram modificados; sem ativação, mensagens ou publicação.
