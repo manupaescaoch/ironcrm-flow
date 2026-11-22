@@ -39,5 +39,4 @@
 - Recepção M+3/M+32 reuse FU Matriculados tasks with an explicit stage column, unique per enrollment+stage, created only for enrollments after activation; a BEFORE INSERT trigger drops non-completed D+30 rows, so generators stay untouched and manual completions persist.
 - Manager M+15 shares the M+30 manager task identity (stage column), scheduler and Telegram buttons, and is created only for enrollments after its own activation cutoff, so no retroactive tasks are generated.
 - IP notice: DB decides acceptance and hidden unit rows (RESTRICTIVE RLS; pre-wipe tokens see none); writes via `seguranca-termo`; append-only evidence; Telegram via unique-key outbox after commit; `termo_pi_modo` kill switch.
-- The automation credential has one source: server-only `app_config.cron_secret`, sent by schedules via `get_cron_secret()` and read by `_shared/cronAuth.ts`; rotating that row revokes the old value everywhere, so no env copy may be reintroduced.
-- Commission values follow the official formula for every signed-in caller; manual adjustments go only through `ajustar_comissao_manual` (admin or unit manager, justification, immutable before/after audit), so staff cannot inflate commissions.
+- Commissions follow the formula for signed-in callers; manual changes only via audited `ajustar_comissao_manual`, so staff cannot inflate them.
