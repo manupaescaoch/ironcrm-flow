@@ -12,7 +12,7 @@ function fake(config: unknown = { ativo: true, unidades: [bv, mad], notificacoes
       in: () => q, gte: () => q, lte: () => q, order: () => q,
       maybeSingle: async () => ({ data: config === null ? null : { valor: JSON.stringify(config) }, error: null }),
       range: async () => { scopes.push(unit); return { error: null, data: [
-        { id: `${unit}-1`, unidade_id: unit, tipo: 'D+1', leads: { id: 'l', unidade_id: unit, ativo: true, is_matriculado: false, pausado_fu: false, status_funil: 'lead' } },
+        { id: `${unit}-1`, unidade_id: unit, tipo: 'D+1', leads: { id: 'l', nome: 'ALUNO TESTE', telefone: '81999991234', cadastrado_por: 'COMERCIAL TESTE', unidade_id: unit, ativo: true, is_matriculado: false, pausado_fu: false, status_funil: 'lead' } },
         { id: 'foreign', unidade_id: unit, tipo: 'D+7', leads: { id: 'l2', unidade_id: setubal, ativo: true, is_matriculado: false } },
       ] }; },
       insert: async (row: any) => { assert(row.unidade === (row.unidade_id === bv ? 'EVO BOA VIAGEM' : 'EVO MADALENA')); writes.push(table); if(claims.has(row.idempotency_key)) return { error: { code: '23505' } }; claims.add(row.idempotency_key); return { error: null }; },

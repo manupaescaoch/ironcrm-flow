@@ -15,7 +15,8 @@ Deno.test('Individual manager reminders are unit-scoped sequential daily and nev
   if(table==='telegram_groups'){
    data=[{id:'g',group_type:'gerencia',telegram_chat_id:url.searchParams.get('unidade_id')==='eq.A'?-1:-2}];
   }
-  if(table==='cronograma_funcionarios')data=[];
+  if(table==='cronograma_funcionarios')data=[{nome:'GERENTE TESTE',user_id:'manager'}];
+  if(table==='user_roles')data=[{user_id:'manager'}];
   return Response.json(data);
  };
  try{

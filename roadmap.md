@@ -1,5 +1,15 @@
 # Roadmap
 
+## Concluir pendências FU — 22/11/2026 21:23 UTC
+- [x] Implementar/implantar Comercial individual BV/Madalena Abrir/Enviado fcc, reserva por FU e RPC existente; proteção Z-API/Setúbal preservadas. Avisos false por perfil comercial incompatível com RPC atual.
+- [x] Implantar responsáveis verificados/padrão Nina técnico/gerencial; nome ausente bloqueia antes da claim. Callbacks preservados e regressões de dependências alteradas aprovadas.
+- [x] Resposta 21:28 UTC: COORDENADOR singular; três títulos reais confirmados, guarda rejeita plural/outros sem mudar grupos.
+- [x] Verificar fonte OS existente; sessão humana não comprova leitura de serviço, contrato/cobertura/reserva não homologados. D+1 false e nenhuma agenda nova.
+- [x] Validar lotes sobrepostos 18/26 e 5 após singular (não somar), Deno check, quatro consultas HTTP 200/zero envio e config relida; docs/fu-pendencias-conclusao-2026-11-22.md. NÃO APTO; sem novas ativações/publicação/envios.
+- [ ] Ativar Comercial: bloqueado pela equipe moderator não coberta pela RPC admin/user existente e confirmação/eligibilidade sem homologação; não ampliar permissões sem aprovação.
+- [ ] Homologar técnico/gerencial plenamente: faltam responsáveis inequívocos e confirmação legítima dos callbacks; grupos singulares corretos.
+- [ ] Operacionalizar Renovação/Treinos/Retenção/Aniversários: leitura de serviço/cobertura/contrato/persistência não comprovados; nenhuma sessão humana inventada para cron.
+
 ## Auditoria final pré-publicação — 22/11/2026 21:16 UTC
 - [x] Conferir 42 caminhos com sessão autorizada; zero branco/404/erros JS, desktop 1718×580 e celular 390×844. Páginas antigas preservadas; consultas Folha/Ajuda/anamnese inicialmente retidas foram validadas após inspeção e abriram sem alertas.
 - [x] Abrir cinco abas nas três unidades; nove mapas reais HTTP 401, sem cobertura. Datas 25/10–21/11, 16–21/11 e 01–30/10 confirmadas. Grupos/status salvos, 45 programações Madalena e pausa vazia relidos; sem envio/submissão.

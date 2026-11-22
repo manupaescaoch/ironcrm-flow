@@ -1,3 +1,4 @@
+import { nomeResponsavelFu } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
@@ -45,19 +46,19 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
         }
         results.push({task:task.id,status:'sem_grupo'}); continue;
       }
+      const { data: staff, error: staffError } = await admin.from('cronograma_funcionarios').select('nome,user_id').eq('unidade_id',task.unidade_id).eq('ativo',true).not('user_id','is',null);
+      if (staffError) throw staffError;
+      const ids = (staff ?? []).map(s => s.user_id);
+      const { data: roles, error: roleError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role','gerente').in('user_id',ids) : {data:[],error:null};
+      if (roleError) throw roleError;
+      const manager = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []);
+      if (!manager) { results.push({task:task.id,status:'responsavel_nao_comprovado'}); continue; }
       if (dryRun) { results.push({task:task.id,status:'preview'}); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
       const { data: claimed, error: claimError } = await admin.rpc('fu_gerencial_claim',{p_task:task.id,p_dia:day});
       if (claimError) throw claimError;
       if (!claimed) { results.push({task:task.id,status:'ja_processado'}); continue; }
-      const { data: staff, error: staffError } = await admin.from('cronograma_funcionarios').select('nome,user_id').eq('unidade_id',task.unidade_id).eq('ativo',true).not('user_id','is',null);
-      if (staffError) throw staffError;
-      const ids = (staff ?? []).map(s => s.user_id);
-      const { data: roles, error: roleError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role','gerente').in('user_id',ids) : {data:[],error:null};
-      if (roleError) throw roleError;
-      const managers = (staff ?? []).filter(s => (roles ?? []).some(r => r.user_id === s.user_id));
-      const manager = task.responsavel !== '[GERENTE]' ? task.responsavel : managers.length === 1 ? managers[0].nome : null;
       const payload = notificacaoFuGerencial(context.aluno,context.unidade,context.telefone,manager,context.avisos ?? [],task.fu_gerencial_etapa ?? 'M+30');
       const sent = await sendTelegramMessage({chat_id:group.telegram_chat_id,text:payload.text,reply_markup:tecladoFuGerencial(task.id,payload.link),recipient_type:'grupo',recipient_id:group.id,message_type:'fu_gerencial_m30'},admin);
       const { error: saveError } = await admin.from('tasks').update({ fu_gerencial_contexto: context, fu_gerencial_envio_status:sent.ok?'enviado':'erro',fu_gerencial_envio_erro:sent.error ?? null,

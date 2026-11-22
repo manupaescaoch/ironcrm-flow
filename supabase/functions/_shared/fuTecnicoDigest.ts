@@ -1,3 +1,4 @@
+import { nomeResponsavelFu, destinoTecnicoSingular } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
@@ -27,13 +28,21 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
         catch { console.warn('[contato] observação de candidato indisponível; notificação interna preservada'); }
       }
       const grupo = await resolveGrupoUnidade(admin, task.unidade_id, ['coordenadores']);
-      if (!grupo) {
+      if (!grupo || !destinoTecnicoSingular(grupo.telegram_title)) {
         if (!dryRun) {
           const { error: pendingError } = await admin.from('tasks').update({ fu_tecnico_envio_status: 'sem_grupo', fu_tecnico_envio_erro: 'Grupo COORDENADOR não conectado nesta unidade' }).eq('id', task.id);
           if (pendingError) throw pendingError;
         }
         results.push({ task: task.id, status: 'sem_grupo' }); continue;
       }
+      // A single linked coordinator can be named; ambiguous assignments remain editable.
+      const { data: staff, error: staffError } = await admin.from('cronograma_funcionarios').select('nome,user_id').eq('unidade_id', task.unidade_id).eq('ativo', true).not('user_id', 'is', null);
+      if (staffError) throw staffError;
+      const ids = (staff ?? []).map(s => s.user_id);
+      const { data: roles, error: rolesError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role', 'coordenador').in('user_id', ids) : { data: [], error: null };
+      if (rolesError) throw rolesError;
+      const coordinator = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []);
+      if (!coordinator) { results.push({ task: task.id, status: 'responsavel_nao_comprovado' }); continue; }
       if (dryRun) { results.push({ task: task.id, status: 'preview' }); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
@@ -42,14 +51,6 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
       if (!claimed) { results.push({ task: task.id, status: 'ja_processado' }); continue; }
       const { data: unit, error: unitError } = await admin.from('unidades').select('nome').eq('id', task.unidade_id).single();
       if (unitError) throw unitError;
-      // A single linked coordinator can be named; ambiguous assignments remain editable.
-      const { data: staff, error: staffError } = await admin.from('cronograma_funcionarios').select('nome,user_id').eq('unidade_id', task.unidade_id).eq('ativo', true).not('user_id', 'is', null);
-      if (staffError) throw staffError;
-      const ids = (staff ?? []).map(s => s.user_id);
-      const { data: roles, error: rolesError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role', 'coordenador').in('user_id', ids) : { data: [], error: null };
-      if (rolesError) throw rolesError;
-      const coordinators = (staff ?? []).filter(s => (roles ?? []).some(r => r.user_id === s.user_id));
-      const coordinator = task.responsavel !== '[COORDENADOR]' ? task.responsavel : coordinators.length === 1 ? coordinators[0].nome : null;
       const payload = notificacaoFuTecnico(task.fu_tecnico_etapa, lead.nome, unit.nome, lead.telefone, coordinator, enrollment.treinador_responsavel);
       const sent = await sendTelegramMessage({ chat_id: grupo.telegram_chat_id, text: payload.text, reply_markup: tecladoFuTecnico(task.id, payload.link), recipient_type: 'grupo', recipient_id: grupo.id, message_type: 'fu_tecnico' }, admin);
       // Fail closed on uncertain network outcomes; retry on the next Recife day, not repeatedly today.
