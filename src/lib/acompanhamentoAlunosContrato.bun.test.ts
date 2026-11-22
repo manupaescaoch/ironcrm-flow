@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { coletarPaginasOS, dataCalendario, leitoresPorAba, metadadosLeitura, normalizarAlunosDTO, normalizarFollowupsDTO, prepararPedidoOS, type MetadadosLeitura } from './acompanhamentoAlunosContrato';
+import { coletarPaginasOS, dataCalendario, leitoresPorAba, metadadosLeitura, normalizarAlunosDTO, normalizarFollowupsDTO, normalizarRecursoTecnicoE1, unidadeOSDoCatalogo, prepararPedidoOS, type MetadadosLeitura } from './acompanhamentoAlunosContrato';
 
 // Synthetic UUIDs/DTOs only; these are not OS rows or real permission sessions.
 const U = '11111111-1111-4111-8111-111111111111';
@@ -173,5 +173,35 @@ describe('paginação REST preparada — nenhuma rede', () => {
     expect(await coletarPaginasOS(async () => ({ rows: [1], reference: 'foto', complete: true }), 1, 2)).toBeNull();
     expect(await coletarPaginasOS(async () => ({ rows: [], reference: 'foto', complete: false }))).toBeNull();
     expect(await coletarPaginasOS(async () => ({ rows: [], reference: 'foto', complete: true }))).toEqual({ rows: [], reference: 'foto' });
+  });
+});
+
+describe('divergências do contrato anexado — sem integração real', () => {
+  test('entradas físicas usam limites de dia Recife, não meia-noite UTC', () => {
+    const p = prepararPedidoOS({ reader: 'E3', resource: 'abc_evo_entries', unit_ids: [U], period: periodo }, [U]);
+    expect(p && 'query' in p && 'and' in p.query ? p.query.and : null).toBe('(data.gte.2026-11-01T00:00:00-03:00,data.lt.2026-11-22T00:00:00-03:00)');
+  });
+  test('catálogo ambíguo ou nominal não autoriza atribuição', () => {
+    expect(unidadeOSDoCatalogo(U, [{ crm_unit_id: U, os_unit_id: V }])).toBe(V);
+    expect(unidadeOSDoCatalogo(U, [{ crm_unit_id: U, os_unit_id: V }, { crm_unit_id: U, os_unit_id: U }])).toBeNull();
+    expect(unidadeOSDoCatalogo(U, [{ crm_unit_id: U, os_unit_id: 'setubal' }])).toBeNull();
+  });
+  const tecnico = () => ({ unit_id: U, id_member: '9007199254740993', id: '12', expires: null, trainer: 'PROFESSOR TESTE', raw: {}, ultimo_erro: 'privado' });
+  test('E1 conserva ID técnico e validade desconhecida sem professor inventado', () => {
+    const r = normalizarRecursoTecnicoE1({ status: 'ok', records: [tecnico()], pages: 1 }, U, 'workout');
+    expect(r.records[0]).toEqual({ unit_id: U, student_uid: `${U}:9007199254740993`, technical_uid: `${U}:workout:12`, due_date: null, teacher_uid: null, teacher_label: 'PROFESSOR TESTE' });
+  });
+  test('E1 limite de 20 páginas sem término é indisponível', () => {
+    expect(normalizarRecursoTecnicoE1({ status: 'ok', records: [], pages: 20 }, U, 'assessment')).toEqual({ status: 'unavailable', reason_code: 'incomplete_source', records: [] });
+  });
+  test('E1 falha de recurso e records ausentes não viram zero', () => {
+    expect(normalizarRecursoTecnicoE1({ status: 'indisponivel', records: [] }, U, 'workout').status).toBe('unavailable');
+    expect(normalizarRecursoTecnicoE1({ status: 'ok' }, U, 'workout').status).toBe('unavailable');
+    expect(normalizarRecursoTecnicoE1({ status: 'ok', records: [], pages: 0 }, U, 'assessment').status).toBe('available');
+  });
+  test('E1 IDs undefined, duplicados ou de outra unidade bloqueiam o recurso', () => {
+    for (const records of [[{ ...tecnico(), id: 'undefined' }], [tecnico(), tecnico()], [{ ...tecnico(), unit_id: V }]]) {
+      expect(normalizarRecursoTecnicoE1({ status: 'ok', records }, U, 'workout').status).toBe('unavailable');
+    }
   });
 });

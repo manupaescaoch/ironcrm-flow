@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { criarLeituraAcompanhamento, normalizarPagina, type LeitorOS, type PedidoLeitura } from './acompanhamentoAlunosLeitura';
+import { criarLeituraAcompanhamento as criar, normalizarPagina as normalizar, type CoberturaLeitura, type TransporteLeitura, type LeitorOS, type PedidoLeitura } from './acompanhamentoAlunosLeitura';
 import { abasAcompanhamento } from './acompanhamentoAlunosTeste';
 
 // Synthetic normalized envelopes, NOT captured OS responses or proof of real authorization.
 const pedido: PedidoLeitura = { usuarioId: 'teste-usuario', unidadeId: '11111111-1111-4111-8111-111111111111', aba: 'renovacoes', cursor: null };
+const catalogo = [{ crm_unit_id: pedido.unidadeId, os_unit_id: pedido.unidadeId }];
+const normalizarPagina = (valor: unknown, p: PedidoLeitura, leitor: LeitorOS) => normalizar(valor, p, leitor, catalogo);
+const criarLeituraAcompanhamento = (c: CoberturaLeitura, t?: TransporteLeitura) => criar(c, t, catalogo);
 const pagina = () => ({ unidadeId: pedido.unidadeId, aba: pedido.aba, leitor: 'E3', atualizadoEm: '2026-11-21T02:00:00-03:00', parcial: false,
   fonte: { contract_version: '2.0', resource: 'renovacoes', status: 'available', reference_date: '2026-11-21', period: null,
     updated_at: '2026-11-21T02:00:00-03:00', last_attempt_at: null, stale: false, reason_code: null,
@@ -90,5 +93,25 @@ describe('limite interno de leitura de acompanhamento', () => {
     const p = pagina();
     expect(normalizarPagina({ ...p, proximoCursor: 'diferente' }, pedido, 'E3')).toBeNull();
     expect(normalizarPagina({ ...p, fonte: { ...p.fonte, pagination: { ...p.fonte.pagination, limit: 201 } } }, pedido, 'E3')).toBeNull();
+  });
+  test('sem vínculo explícito não presume UUID CRM igual ao OS', () => {
+    expect(normalizar(pagina(), pedido, 'E3')).toBeNull();
+  });
+  test('UUIDs CRM e OS distintos usam somente o par comprovado', () => {
+    const os = '22222222-2222-4222-8222-222222222222';
+    const p = pagina();
+    const valor = { ...p, fonte: { ...p.fonte, coverage: { authorized_unit_ids: [os], covered_unit_ids: [os], missing_unit_ids: [], complete: true } } };
+    expect(normalizar(valor, pedido, 'E3', [{ crm_unit_id: pedido.unidadeId, os_unit_id: os }])?.unidadeId).toBe(pedido.unidadeId);
+    expect(normalizarPagina(valor, pedido, 'E3')).toBeNull();
+  });
+  test('fonte parcial mesmo com unidade coberta não confirma zero', () => {
+    const p = pagina();
+    expect(normalizarPagina({ ...p, parcial: true, fonte: { ...p.fonte, status: 'partial', reason_code: 'incomplete_source' } }, pedido, 'E3')?.indicadores['Renovações urgentes']).toBeNull();
+  });
+  test('HTTP lógico indisponível não vira página vazia disponível', async () => {
+    const p = pagina();
+    const ler = criarLeituraAcompanhamento({ renovacoes: 'E3' }, async () => ({ ...p, parcial: true, registros: [], fonte: { ...p.fonte,
+      status: 'unavailable', reason_code: 'source_missing', pagination: { ...p.fonte.pagination, total: null } } }));
+    expect(await ler(pedido, signal())).toEqual({ estado: 'indisponivel', motivo: 'sem_cobertura' });
   });
 });

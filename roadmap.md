@@ -1,5 +1,10 @@
 # Roadmap
 
+## Acompanhamento — validação do contrato anexado — 22/11/2026
+- [ ] Corrigir divergências seguras de E1–E5, cobertura/identidade e atualização; manter transporte e E0 desligados.
+- [ ] Preparar contrato de delegação sem configurar provedores, credenciais ou produção; separar testes locais de integração real.
+- [ ] Executar regressões e verificação segura das nove abas; entregar resultado, pendências e bloqueios.
+
 ## Acompanhamento — contrato recebido — 21/11/2026
 - [x] Adequar preparação ao inventário E1–E5 e validar DTO lógico v2, minimização, limites e cobertura; 49 testes/127 asserções sem rede, lint aprovado, build OK, nove abas/atualização indisponíveis no navegador, zero erros JS; E0 e transporte desligados.
 - [x] Entregar resultado em docs/acompanhamento-alunos/adaptador-leitura-v2.md e preservar contrato-os-v2.md; sem mudanças hospedadas/publicação.

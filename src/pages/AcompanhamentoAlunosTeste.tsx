@@ -23,7 +23,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId }: { item: typeof abas
         <Badge variant="outline">{pagina ? pagina.parcial ? 'Dados parciais' : 'Leitura disponível' : 'Leitura indisponível'}</Badge>
         <span className="text-muted-foreground">Última atualização: {pagina?.atualizadoEm ? new Date(pagina.atualizadoEm).toLocaleString('pt-BR') : 'indisponível'}</span>
       </div>
-      <Button variant="outline" size="sm" disabled={carregando} onClick={atualizar}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
+      <Button variant="outline" size="sm" disabled={carregando} onClick={() => { setCursores([null]); atualizar(); }}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
     </div>
     <section aria-label={`Indicadores de ${item.titulo}`} className="grid grid-cols-2 gap-4 border-b border-border py-4 lg:grid-cols-4">
       {item.indicadores.map(indicador => {

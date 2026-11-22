@@ -51,6 +51,15 @@ export const metadadosLeitura = z.object({
 });
 export type MetadadosLeitura = z.infer<typeof metadadosLeitura>;
 
+/** Explicit UUID pairs supplied by the authenticated server, never inferred from names. */
+export type VinculoUnidadeOS = { crm_unit_id: string; os_unit_id: string };
+export function unidadeOSDoCatalogo(crmId: string, catalogo: readonly VinculoUnidadeOS[]) {
+  if (!uuid.safeParse(crmId).success || catalogo.some(v => !uuid.safeParse(v.crm_unit_id).success || !uuid.safeParse(v.os_unit_id).success) ||
+    new Set(catalogo.map(v => v.crm_unit_id)).size !== catalogo.length ||
+    new Set(catalogo.map(v => v.os_unit_id)).size !== catalogo.length) return null;
+  return catalogo.find(v => v.crm_unit_id === crmId)?.os_unit_id ?? null;
+}
+
 const aluno = z.object({
   unit_id: uuid, student_uid: z.string(), abc_member_id: decimal, display_name: z.string().max(200),
   membership_uids: z.array(z.string()), is_active: z.boolean().nullable(), active_reference_date: dataISO.nullable(),
@@ -143,7 +152,7 @@ export function prepararPedidoOS(valor: unknown, catalogoAutorizado: readonly st
     case 'E3': {
       if ((p.resource === 'abc_evo_entries' || p.resource === 'abc_evo_sync_logs') && !p.period) return null;
       const scope = p.resource === 'units' ? { id: `in.(${ids.join(',')})` } : { unit_id: `in.(${ids.join(',')})` };
-      const janela = !p.period ? {} : p.resource === 'abc_evo_entries' ? { and: `(data.gte.${p.period.start},data.lt.${diaSeguinte(p.period.end)})` } :
+      const janela = !p.period ? {} : p.resource === 'abc_evo_entries' ? { and: `(data.gte.${p.period.start}T00:00:00-03:00,data.lt.${diaSeguinte(p.period.end)}T00:00:00-03:00)` } :
         p.resource === 'abc_evo_sync_logs' ? { and: `(iniciado_em.gte.${p.period.start}T00:00:00-03:00,iniciado_em.lt.${diaSeguinte(p.period.end)}T00:00:00-03:00)` } : {};
       return { reader: p.reader, method: 'GET', path: `/rest/v1/${p.resource}`, query: { ...recursosREST[p.resource], ...scope, ...janela, offset: p.offset, limit: p.limit } } as const;
     }
@@ -170,4 +179,24 @@ export async function coletarPaginasOS<T>(ler: (offset: number, limit: number) =
     }
   } catch { /* Discard all partial data; never return upstream errors. */ }
   return null;
+}
+
+const registroTecnico = z.object({ unit_id: uuid, id_member: decimal, id: decimal,
+  expires: dataISO.nullable(), trainer: z.string().max(200).nullable() });
+const fotoTecnica = z.object({ status: z.string(), records: z.array(z.unknown()).optional(), pages: z.number().int().nonnegative().optional() });
+/** E1 raw resource whitelist only. This does not calculate follow-ups or activate a reader. */
+export function normalizarRecursoTecnicoE1(valor: unknown, unidadeOS: string, recurso: 'workout' | 'assessment') {
+  const indisponivel = (reason: 'source_missing' | 'incomplete_source' | 'invalid_identity') =>
+    ({ status: 'unavailable' as const, reason_code: reason, records: [] });
+  const foto = fotoTecnica.safeParse(valor);
+  if (!uuid.safeParse(unidadeOS).success || !foto.success || foto.data.status !== 'ok' || !foto.data.records) return indisponivel('source_missing');
+  // Hitting the original collection cap does not prove that the source ended.
+  if (foto.data.pages !== undefined && foto.data.pages >= 20) return indisponivel('incomplete_source');
+  const parsed = z.array(registroTecnico).safeParse(foto.data.records);
+  if (!parsed.success || parsed.data.some(r => r.unit_id !== unidadeOS) ||
+    new Set(parsed.data.map(r => r.id)).size !== parsed.data.length) return indisponivel('invalid_identity');
+  return { status: 'available' as const, reason_code: null, records: parsed.data.map(r => ({
+    unit_id: r.unit_id, student_uid: `${r.unit_id}:${r.id_member}`, technical_uid: `${r.unit_id}:${recurso}:${r.id}`,
+    due_date: r.expires, teacher_uid: null, teacher_label: r.trainer,
+  })) };
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { abasAcompanhamento } from './acompanhamentoAlunosTeste';
-import { leitoresPorAba, metadadosLeitura } from './acompanhamentoAlunosContrato';
+import { leitoresPorAba, metadadosLeitura, unidadeOSDoCatalogo, type VinculoUnidadeOS } from './acompanhamentoAlunosContrato';
 
 export type AbaAcompanhamento = typeof abasAcompanhamento[number]['id'];
 export type LeitorOS = 'E1' | 'E2' | 'E3' | 'E4' | 'E5';
@@ -31,7 +31,7 @@ export type ResultadoLeitura =
 export type TransporteLeitura = (pedido: PedidoLeitura, signal: AbortSignal) => Promise<unknown>;
 export type CoberturaLeitura = Partial<Record<AbaAcompanhamento, LeitorOS>>;
 
-export function normalizarPagina(valor: unknown, pedido: PedidoLeitura, leitor: LeitorOS): PaginaAcompanhamento | null {
+export function normalizarPagina(valor: unknown, pedido: PedidoLeitura, leitor: LeitorOS, catalogo: readonly VinculoUnidadeOS[] = []): PaginaAcompanhamento | null {
   const parsed = envelope.safeParse(valor);
   if (!parsed.success) return null;
   const pagina = parsed.data;
@@ -39,9 +39,10 @@ export function normalizarPagina(valor: unknown, pedido: PedidoLeitura, leitor: 
   if (!aba || pagina.unidadeId !== pedido.unidadeId || pagina.aba !== pedido.aba || pagina.leitor !== leitor) return null;
   if (!(leitoresPorAba[pedido.aba] as readonly string[]).includes(leitor)) return null;
   const fonte = pagina.fonte;
-  // Until a server-verified CRM↔OS unit catalog exists, no actual response can pass this boundary.
-  if (fonte.resource !== pedido.aba || fonte.coverage.authorized_unit_ids.length !== 1 || fonte.coverage.authorized_unit_ids[0] !== pedido.unidadeId ||
-    (fonte.status !== 'unavailable' && !fonte.coverage.covered_unit_ids.includes(pedido.unidadeId)) ||
+  const unidadeOS = unidadeOSDoCatalogo(pedido.unidadeId, catalogo);
+  // Presentation scope is CRM; source coverage is OS. Even equal UUIDs need an explicit pair.
+  if (!unidadeOS || fonte.resource !== pedido.aba || fonte.coverage.authorized_unit_ids.length !== 1 || fonte.coverage.authorized_unit_ids[0] !== unidadeOS ||
+    (fonte.status !== 'unavailable' && !fonte.coverage.covered_unit_ids.includes(unidadeOS)) ||
     pagina.atualizadoEm !== fonte.updated_at || pagina.parcial !== (fonte.status !== 'available') ||
     pagina.proximoCursor !== fonte.pagination.next_cursor || pagina.registros.length > fonte.pagination.limit ||
     (fonte.pagination.total !== null && fonte.pagination.total < pagina.registros.length) ||
@@ -52,11 +53,12 @@ export function normalizarPagina(valor: unknown, pedido: PedidoLeitura, leitor: 
   if (pagina.proximoCursor !== null && pagina.proximoCursor === pedido.cursor) return null;
   // Omitted metrics mean unavailable, not zero; no totals inferred from a page of rows.
   return { ...pagina, indicadores: Object.fromEntries(aba.indicadores.map(key => [key,
-    fonte.stale || !fonte.coverage.complete || fonte.status === 'unavailable' ? null : pagina.indicadores[key] ?? null])) };
+    fonte.stale || !fonte.coverage.complete || fonte.status !== 'available' ? null : pagina.indicadores[key] ?? null])) };
 }
 
-export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>, transporte?: TransporteLeitura) {
+export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>, transporte?: TransporteLeitura, catalogo: readonly VinculoUnidadeOS[] = []) {
   const coberturaConfirmada = { ...cobertura };
+  const vinculos = catalogo.map(v => ({ ...v }));
   return async (pedido: PedidoLeitura, signal: AbortSignal): Promise<ResultadoLeitura> => {
     if (!pedido.usuarioId || !pedido.unidadeId) return { estado: 'sem_acesso', motivo: 'autorizacao' };
     if (!transporte) return { estado: 'indisponivel', motivo: 'delegacao_pendente' };
@@ -67,8 +69,10 @@ export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>
       if (signal.aborted) return { estado: 'erro', motivo: 'falha_leitura' };
       const valor = await transporte(pedido, signal);
       if (signal.aborted) return { estado: 'erro', motivo: 'falha_leitura' };
-      const pagina = normalizarPagina(valor, pedido, leitor);
-      return pagina ? { estado: 'ok', pagina } : { estado: 'erro', motivo: 'resposta_invalida' };
+      const pagina = normalizarPagina(valor, pedido, leitor, vinculos);
+      if (!pagina) return { estado: 'erro', motivo: 'resposta_invalida' };
+      if (pagina.fonte.status === 'unavailable') return { estado: 'indisponivel', motivo: 'sem_cobertura' };
+      return { estado: 'ok', pagina };
     } catch {
       // Never expose raw errors that may contain URLs, tokens or student payloads.
       return { estado: 'erro', motivo: 'falha_leitura' };
