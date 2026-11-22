@@ -4,6 +4,7 @@ import { KPICard } from '@/components/ui/kpi-card';
 import { FollowUpKPI } from '@/components/dashboard/FollowUpKPI';
 import { FollowUpMatriculadosKPI } from '@/components/dashboard/FollowUpMatriculadosKPI';
 import { FollowUpGerenteKPI } from '@/components/dashboard/FollowUpGerenteKPI';
+import { FollowUpCoordenadorKPI } from '@/components/dashboard/FollowUpCoordenadorKPI';
 import { TaxaComparecimentoKPI } from '@/components/dashboard/TaxaComparecimentoKPI';
 
 interface OperacaoKPIRowProps {
@@ -11,6 +12,11 @@ interface OperacaoKPIRowProps {
   followUpD1Count: number;
   followUpMatriculadosCount: number;
   followUpGerenteCount: number;
+  followUpCoordenadorCount: number;
+  coordenadorLoading: boolean;
+  coordenadorError: boolean;
+  showFollowUpCoordenadorSection: boolean;
+  onFollowUpCoordenadorClick: () => void;
   naoCompareceram: number;
   experimentaisSemanaCount: number;
   comparecimentos: number;
@@ -32,6 +38,11 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
   followUpD1Count,
   followUpMatriculadosCount,
   followUpGerenteCount,
+  followUpCoordenadorCount,
+  coordenadorLoading,
+  coordenadorError,
+  showFollowUpCoordenadorSection,
+  onFollowUpCoordenadorClick,
   naoCompareceram,
   experimentaisSemanaCount,
   comparecimentos,
@@ -48,7 +59,8 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
   onExperimentaisClick,
 }: OperacaoKPIRowProps) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+    <div className="space-y-2">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       <FollowUpKPI
         pendingCount={followUpPendingCount}
         d1Count={followUpD1Count}
@@ -60,11 +72,16 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
         onClick={onFollowUpMatriculadosClick}
         isActive={showFollowUpMatriculadosSection}
       />
+      <FollowUpCoordenadorKPI pendingCount={followUpCoordenadorCount}
+        loading={coordenadorLoading} error={coordenadorError}
+        onClick={onFollowUpCoordenadorClick} isActive={showFollowUpCoordenadorSection} />
       <FollowUpGerenteKPI
         pendingCount={followUpGerenteCount}
         onClick={onFollowUpGerenteClick}
         isActive={showFollowUpGerenteSection}
       />
+    </div>
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
       <KPICard
         variant="dashboard"
         title="Não Compareceram"
@@ -90,6 +107,7 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
         activeColor="purple"
       />
       <TaxaComparecimentoKPI comparecimentos={comparecimentos} agendados={agendados} />
+    </div>
     </div>
   );
 });

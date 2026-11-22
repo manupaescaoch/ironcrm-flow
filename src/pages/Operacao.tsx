@@ -6,6 +6,8 @@ import { useUnidade } from '@/contexts/UnidadeContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useFollowUpsMatriculados } from '@/hooks/useFollowUpsMatriculados';
 import { useFollowUpsGerente } from '@/hooks/useFollowUpsGerente';
+import { useFollowUpsCoordenador } from '@/hooks/useFollowUpsCoordenador';
+import { FollowUpCoordenadorSection } from '@/components/dashboard/FollowUpCoordenadorSection';
 import { useOpsGestao } from '@/hooks/useOpsGestao';
 import { EventosHoje, EventoItem } from '@/components/dashboard/EventosHoje';
 import { ConfirmacoesAmanha } from '@/components/dashboard/ConfirmacoesAmanha';
@@ -33,6 +35,7 @@ export default function Operacao() {
   const [showFollowUpSection, setShowFollowUpSection] = useState(false);
   const [showFollowUpMatriculadosSection, setShowFollowUpMatriculadosSection] = useState(true);
   const [showFollowUpGerenteSection, setShowFollowUpGerenteSection] = useState(false);
+  const [showFollowUpCoordenadorSection, setShowFollowUpCoordenadorSection] = useState(false);
   const [showExperimentaisSemana, setShowExperimentaisSemana] = useState(false);
   const [followUpTipoFilter, setFollowUpTipoFilter] = useState<string | null>(null);
   const [followUpRefreshKey, setFollowUpRefreshKey] = useState(0);
@@ -44,6 +47,7 @@ export default function Operacao() {
   const followUpSectionRef = useRef<HTMLDivElement>(null);
   const followUpMatriculadosSectionRef = useRef<HTMLDivElement>(null);
   const followUpGerenteSectionRef = useRef<HTMLDivElement>(null);
+  const followUpCoordenadorSectionRef = useRef<HTMLDivElement>(null);
   const experimentaisSemanaRef = useRef<HTMLDivElement>(null);
   const tarefasRef = useRef<HTMLDivElement>(null);
 
@@ -64,6 +68,7 @@ export default function Operacao() {
 
   const { urgentItems: urgentMatriculadosFU, loading: matriculadosLoading, error: matriculadosError, refetch: refetchMatriculadosFU, confirmarEnvio: confirmarMatriculadoFU, reagendar: reagendarMatriculadoFU } = useFollowUpsMatriculados();
   const { urgentItems: urgentGerenteFU, refetch: refetchGerenteFU, confirmarEnvio: confirmarGerenteFU, reagendar: reagendarGerenteFU } = useFollowUpsGerente();
+  const coordenadorFU = useFollowUpsCoordenador();
 
   const { tarefas, resumoPorUnidade, isLoading: tarefasLoading } = useOpsGestao();
 
@@ -108,6 +113,11 @@ export default function Operacao() {
   const handleFollowUpGerenteClick = useCallback(() => {
     setShowFollowUpGerenteSection(true);
     scrollTo(followUpGerenteSectionRef);
+  }, []);
+
+  const handleFollowUpCoordenadorClick = useCallback(() => {
+    setShowFollowUpCoordenadorSection(true);
+    scrollTo(followUpCoordenadorSectionRef);
   }, []);
 
   const handleExperimentaisClick = useCallback(() => {
@@ -223,6 +233,11 @@ export default function Operacao() {
           followUpD1Count={followUpD1Count}
           followUpMatriculadosCount={urgentMatriculadosFU.length}
           followUpGerenteCount={urgentGerenteFU.length}
+          followUpCoordenadorCount={coordenadorFU.items.length}
+          coordenadorLoading={coordenadorFU.loading}
+          coordenadorError={coordenadorFU.error}
+          showFollowUpCoordenadorSection={showFollowUpCoordenadorSection}
+          onFollowUpCoordenadorClick={handleFollowUpCoordenadorClick}
           naoCompareceram={naoCompareceram}
           experimentaisSemanaCount={experimentaisSemanaCount}
           comparecimentos={periodStats.comparecimentosPeriodo}
@@ -251,6 +266,13 @@ export default function Operacao() {
               onConfirmar={confirmarMatriculadoFU}
               onReagendar={reagendarMatriculadoFU}
             />
+          </div>
+        )}
+
+        {showFollowUpCoordenadorSection && (
+          <div ref={followUpCoordenadorSectionRef}>
+            <FollowUpCoordenadorSection items={coordenadorFU.items} loading={coordenadorFU.loading}
+              error={coordenadorFU.error} onRefresh={() => { void coordenadorFU.refetch(); }} />
           </div>
         )}
 

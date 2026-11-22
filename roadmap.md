@@ -1,5 +1,9 @@
 # Roadmap
 
+## Operação Comercial — cards FU — 22/11/2026
+- [x] Organizar FU Comercial, FU Matriculados, FU Coordenador e FU Gerente; manter os três fluxos existentes e consultar somente tarefas técnicas reais via acesso autenticado/RLS da unidade, sem criar registros.
+- [x] Validar apenas filtro novo e apresentação: 5 testes; sessão autenticada confirma 68/8/20 pendências do coordenador em Setúbal/Boa Viagem/Madalena, cliques dos quatro cards, computador/celular sem overflow ou erros JS. Leitura indisponível não aparece como zero; sem alterações de servidor/publicação.
+
 ## Exportação de indicações — cobertura contratual — 22/11/2026
 - [x] Corrigir somente evo-os-formularios: leitura completa após paginação/contagem exata, registros únicos e recontagem verificadas; erros/truncamento/cobertura incerta retornam 503 sem declaração. 31 regressões Deno aprovadas.
 - [x] Implantar somente evo-os-formularios e validar endpoint real nas três unidades: HTTP 200, leitura completa, zero vínculos exportáveis no período 23/11/2025–22/11/2026. 150 pendentes intactos (30/43/77), zero evidências novas; 22 regressões de conciliação aprovadas e três proteções instaladas ativas. Orientações em docs/clube-indicacoes/cobertura-contratual.md; sem frontend/financeiro/IDs ABC fictícios.

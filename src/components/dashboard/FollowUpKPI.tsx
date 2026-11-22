@@ -25,16 +25,12 @@ export function FollowUpKPI({ pendingCount, d1Count = 0, onClick, isActive }: Fo
     ? 'text-orange-500'
     : 'text-red-500';
 
-  const subtitle = d1Count > 0
-    ? `⚡ ${d1Count} D+1 — Prioridade`
-    : pendingCount === 0
-    ? 'Sem pendências'
-    : `${pendingCount} aguardando`;
+  const subtitle = 'aguardando contato';
 
   return (
     <KPICard
       variant="dashboard"
-      title="Follow Ups Pendentes"
+      title="FU Comercial"
       value={pendingCount}
       icon={MessageCircle}
       iconColor={iconColor}

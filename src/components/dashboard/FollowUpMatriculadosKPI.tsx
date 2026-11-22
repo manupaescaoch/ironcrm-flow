@@ -20,9 +20,7 @@ export function FollowUpMatriculadosKPI({ pendingCount, onClick, isActive }: Pro
       ? 'text-orange-500'
       : 'text-red-500';
 
-  const subtitle = pendingCount === 0
-    ? 'Sem pendências'
-    : `${pendingCount} aguardando contato`;
+  const subtitle = 'aguardando contato';
 
   return (
     <KPICard
