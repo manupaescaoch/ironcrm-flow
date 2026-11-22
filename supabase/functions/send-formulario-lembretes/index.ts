@@ -330,7 +330,8 @@ Deno.serve(async (req) => {
 
       const isComercial = tipo === 'relatorio_diario';
       const channel: 'comercial' | 'operacional' = isComercial ? 'comercial' : 'operacional';
-      const sendCreds = getZapiCreds(channel);
+      // Lembretes internos não usam WhatsApp (exclusivo do FU Comercial).
+      const sendCreds: ReturnType<typeof getZapiCreds> = null;
       const normalizedPhone = normalizePhone(resp.telefone);
 
       let status = 'erro';

@@ -33,6 +33,8 @@ const DAPI_BASE = 'https://api.d-api.cloud';
  * - 'operacional' → D-API (DAPI_*) se configurada, senão Z-API (ZAPI_OPERACIONAL_* / ZAPI_*)
  */
 export function getZapiCreds(channel: ZapiChannel = 'operacional'): ZapiCreds | null {
+  // WhatsApp é exclusivo do FU Comercial: canais operacionais ficam desligados no servidor.
+  if (channel !== 'comercial') return null;
   if (channel === 'operacional2') {
     const apiKey = Deno.env.get('DAPI_OPERACIONAL_API_KEY');
     const sessionId = Deno.env.get('DAPI_OPERACIONAL_SESSION_ID');

@@ -216,6 +216,11 @@ async function audit(
 }
 
 Deno.serve(async (req) => {
+  // Endpoint de WhatsApp operacional desativado: nunca conclui tarefas nem altera registros.
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  return new Response(JSON.stringify({ ok: false, desativado: true }), {
+    status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'method not allowed' }), {

@@ -144,6 +144,11 @@ function blocoUnidade(nome: string, sigla: string, u: any) {
 }
 
 Deno.serve(async (req) => {
+  // Endpoint de WhatsApp operacional desativado: nunca conclui tarefas nem altera registros.
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  return new Response(JSON.stringify({ ok: false, desativado: true }), {
+    status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   // Autenticação do webhook: exige x-webhook-secret válido (fail closed)

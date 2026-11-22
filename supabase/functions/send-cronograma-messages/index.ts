@@ -143,17 +143,10 @@ Deno.serve(async (req) => {
   try {
     const creds = getZapiCreds('operacional');
 
-    if (!creds) {
-      return new Response(
-        JSON.stringify({ error: 'ZAPI credentials not configured' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
-    }
-
-    // Verifica status do WhatsApp antes de qualquer envio
+    // WhatsApp operacional desligado: cronograma usa somente Telegram.
     let zapiConnected = false;
     let zapiStatusData: any = null;
-    try {
+    if (creds) try {
       const status = await checkZapiStatus(creds);
       zapiConnected = status.connected;
       zapiStatusData = status.raw;
@@ -325,17 +318,16 @@ Deno.serve(async (req) => {
       const alvoTexto = `${atividade.titulo || ''} ${(atividade as { tipo_atividade?: string }).tipo_atividade || ''}`;
       const isEncerramento = /encerramento|relat[oó]rio/i.test(alvoTexto);
       const managerOnlyTelegram = isManagerRecipient(resp.cargo);
-      const tgAlvo = isEncerramento || managerOnlyTelegram
-        ? await resolveTelegramUsuarioPorTelefone(supabase, resp.telefone)
-        : null;
-      if (managerOnlyTelegram && !tgAlvo) {
+      void isEncerramento; void managerOnlyTelegram;
+      const tgAlvo = await resolveTelegramUsuarioPorTelefone(supabase, resp.telefone);
+      if (!tgAlvo) {
         errors.push(`Telegram não conectado: ${resp.nome} - ${atividade.titulo}`);
         continue;
       }
 
       let normalizedPhone: string | null = null;
       if (!tgAlvo) {
-        const lookupResult = await resolveSendPhone(creds, resp.telefone);
+        const lookupResult = await resolveSendPhone(creds!, resp.telefone);
         normalizedPhone = lookupResult.phone;
 
         // Se o número NÃO existe no WhatsApp, registra como nao_encontrado e pula (não é retentável).

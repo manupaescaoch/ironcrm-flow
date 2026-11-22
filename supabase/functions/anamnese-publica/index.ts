@@ -228,8 +228,9 @@ Deno.serve(async (req) => {
       if (lead) {
         foundLeadId = lead.id;
         foundUnidadeId = lead.unidade_id;
+        // Envio público nunca reativa lead inativo.
         if (!lead.ativo) {
-          await supabase.from("leads").update({ ativo: true }).eq("id", foundLeadId);
+          return json({ error: "Não foi possível registrar a anamnese." }, 409);
         }
       } else {
         const { data: novo, error: cErr } = await supabase
