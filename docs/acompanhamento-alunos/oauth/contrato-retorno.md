@@ -1,5 +1,7 @@
 # Retorno OAuth CRM → EVO OS
 
+> Registro histórico da preparação inicial, substituído na etapa oficial v1.0: scope confirmado `openid`, armazenamento e função servidor implantados desligados. Estado vigente, bloqueios e testes em [oficial-v1-resultados.md](oficial-v1-resultados.md). As descrições abaixo de candidatos/ausência de infraestrutura referem-se à etapa anterior, não ao estado atual.
+
 ## Entrega e limite
 
 Retorno exato definido e reservado na aplicação:

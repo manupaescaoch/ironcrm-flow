@@ -14,6 +14,149 @@ export type Database = {
   }
   public: {
     Tables: {
+      acompanhamento_oauth_concessoes: {
+        Row: {
+          cifra: string | null
+          expira: string
+          revogada_em: string | null
+          unidade: string
+          unidade_os: string
+          usuario: string
+          usuario_os: string
+        }
+        Insert: {
+          cifra?: string | null
+          expira: string
+          revogada_em?: string | null
+          unidade: string
+          unidade_os: string
+          usuario: string
+          usuario_os: string
+        }
+        Update: {
+          cifra?: string | null
+          expira?: string
+          revogada_em?: string | null
+          unidade?: string
+          unidade_os?: string
+          usuario?: string
+          usuario_os?: string
+        }
+        Relationships: []
+      }
+      acompanhamento_oauth_config: {
+        Row: {
+          callback_homologado: boolean
+          client_id: string | null
+          leitura_habilitada: boolean
+          oauth_habilitado: boolean
+          singleton: boolean
+        }
+        Insert: {
+          callback_homologado?: boolean
+          client_id?: string | null
+          leitura_habilitada?: boolean
+          oauth_habilitado?: boolean
+          singleton?: boolean
+        }
+        Update: {
+          callback_homologado?: boolean
+          client_id?: string | null
+          leitura_habilitada?: boolean
+          oauth_habilitado?: boolean
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      acompanhamento_oauth_estados: {
+        Row: {
+          consumido_em: string | null
+          expira: string
+          hash: string
+          segredo: string
+          sessao: string
+          unidade: string
+          usuario: string
+        }
+        Insert: {
+          consumido_em?: string | null
+          expira: string
+          hash: string
+          segredo: string
+          sessao: string
+          unidade: string
+          usuario: string
+        }
+        Update: {
+          consumido_em?: string | null
+          expira?: string
+          hash?: string
+          segredo?: string
+          sessao?: string
+          unidade?: string
+          usuario?: string
+        }
+        Relationships: []
+      }
+      acompanhamento_oauth_unidades: {
+        Row: {
+          aprovado_em: string
+          aprovado_por: string
+          ativo: boolean
+          unidade_crm: string
+          unidade_os: string
+        }
+        Insert: {
+          aprovado_em?: string
+          aprovado_por: string
+          ativo?: boolean
+          unidade_crm: string
+          unidade_os: string
+        }
+        Update: {
+          aprovado_em?: string
+          aprovado_por?: string
+          ativo?: boolean
+          unidade_crm?: string
+          unidade_os?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acompanhamento_oauth_unidades_unidade_crm_fkey"
+            columns: ["unidade_crm"]
+            isOneToOne: true
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acompanhamento_oauth_usuarios: {
+        Row: {
+          aprovado_em: string
+          aprovado_por: string
+          ativo: boolean
+          crm_user_ref: string
+          usuario_crm: string
+          usuario_os: string
+        }
+        Insert: {
+          aprovado_em?: string
+          aprovado_por: string
+          ativo?: boolean
+          crm_user_ref: string
+          usuario_crm: string
+          usuario_os: string
+        }
+        Update: {
+          aprovado_em?: string
+          aprovado_por?: string
+          ativo?: boolean
+          crm_user_ref?: string
+          usuario_crm?: string
+          usuario_os?: string
+        }
+        Relationships: []
+      }
       agente_atendimentos: {
         Row: {
           agente_id: string
@@ -6931,6 +7074,28 @@ export type Database = {
       }
     }
     Functions: {
+      acompanhamento_oauth_consumir: {
+        Args: { p_hash: string; p_sessao: string; p_usuario: string }
+        Returns: {
+          consumido_em: string | null
+          expira: string
+          hash: string
+          segredo: string
+          sessao: string
+          unidade: string
+          usuario: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "acompanhamento_oauth_estados"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      acompanhamento_oauth_sessao: {
+        Args: { p_sessao: string; p_usuario: string }
+        Returns: boolean
+      }
       admin_assert_admin: { Args: never; Returns: undefined }
       admin_bulk_update_cronograma: {
         Args: {

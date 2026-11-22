@@ -484,6 +484,13 @@
       "when": 1795274993495,
       "tag": "0068_indicacao_confirmacao_evidencia",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795351227762,
+      "tag": "0069_acompanhamento_oauth_servidor",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Acompanhamento — contrato OAuth v1.0 oficial — 22/11/2026 12:38 UTC
+- [x] Snapshot OS v1.0 e descoberta auditados; callback publicado mostra 404 apesar do HTTP 200. Cliente não registrado.
+- [x] Protocolo reutilizado e função acompanhamento-oauth hospedados; migração 0069 aplicada e chave exclusiva protegida. Cinco tabelas vazias/default-off, sem vínculos automáticos.
+- [x] Consumidor exclusivo de Aniversariantes/agregados parciais de Frequência implementado; E0/demais leitores bloqueados, 26 testes locais/59 asserções aprovados. HTTP hospedado confirma 401 sem sessão persistida; concessão real não testada.
+- [x] Resultados e limites em docs/acompanhamento-alunos/oauth/oficial-v1-resultados.md; frontend/adapter não publicados/ativados. Cadastro automático continua candidato local.
+- [ ] Homologar callback/concessão/leitura: exige publicação autorizada do retorno, cadastro/administração OS/CRM, pares oficiais usuário/unidade e sessão legítima com session_id; metadados de Frequência e revogação OS permanecem pendentes.
+
 ## Acompanhamento — retorno OAuth — 22/11/2026
 - [x] Retorno https://ironclub-app.com/oauth/evo-os/callback reservado na prévia; candidato servidor/SQL fora da implantação, state único/PKCE/sessão/cifra preparados; relay desativado.
 - [x] Cadastro automático candidato e contrato docs/acompanhamento-alunos/oauth/contrato-retorno.md preparados; cliente não registrado, consentimento financeiro recusado.
