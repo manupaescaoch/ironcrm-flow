@@ -15,10 +15,10 @@ test('nova autenticação fica desligada mesmo com o controle anterior ativo', (
   expect(apiKeyHabilitada('true', 'true', '')).toBe(false);
   expect(apiKeyHabilitada('true', 'true', fixture)).toBe(true);
 });
-test('somente Setúbal autorizada no servidor entra no escopo, inclusive para admin multiunidade', () => {
-  expect(escopoApiKey([bv, setubal], setubal)).toEqual({ unidadeOS: os, unidadesOS: [os] });
+test('unidades aprovadas entram no escopo somente quando autorizadas no servidor', () => {
+  expect(escopoApiKey([bv, setubal], setubal)).toEqual({ unidadeOS: os, unidadesOS: ['26a78d7b-74c5-4685-a472-573ff4d1b235', os] });
   expect(() => escopoApiKey([bv], setubal)).toThrow('sem_cobertura');
-  expect(() => escopoApiKey([bv, setubal], bv)).toThrow('sem_cobertura');
+  expect(escopoApiKey([bv, setubal], bv).unidadeOS).toBe('26a78d7b-74c5-4685-a472-573ff4d1b235');
 });
 test('usuário ausente, excluído ou bloqueado não é ativo; bloqueio expirado é aceito', () => {
   const now = Date.parse('2026-11-22T18:44:00Z');
@@ -37,7 +37,7 @@ test('corpo e cabeçalhos usam mesma identidade autenticada, referência de sess
   expect(h.get('x-crm-user-ref')).toBe(p.pedido.crm_user_ref);
   expect(h.get('x-crm-session-ref')).toMatch(/^[a-f0-9]{64}$/);
   expect(h.get('x-crm-session-ref')).not.toBe('fixture-session');
-  expect(h.get('x-crm-unit-ids')).toBe('["fab23884-583b-483a-a40c-fa5161d6f710"]');
+  expect(h.get('x-crm-unit-ids')).toBe('["26a78d7b-74c5-4685-a472-573ff4d1b235","fab23884-583b-483a-a40c-fa5161d6f710"]');
   expect(JSON.parse(String(p.init.body))).toEqual(p.pedido);
   expect(String(p.init.body).includes(fixture)).toBe(false);
 });

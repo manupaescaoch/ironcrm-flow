@@ -1,5 +1,10 @@
 # Roadmap
 
+## Gestão de Alunos — três unidades — 22/11/2026
+- [x] Ampliar apenas o escopo API Key para os três pares oficiais, preservando permissões servidor, página, cinco seletores e mapa de calor.
+- [x] Validar escopo novo: 7 testes/66 asserções; navegador nas três unidades confirma cinco seletores, filtros reiniciados e registros separados com transporte fictício, zero consultas OS e erros JS. Consumidor existente implantado, compilação OK; interface não publicada.
+- [ ] Conferir dados reais de Boa Viagem/Madalena: depende de sessão válida com session_id; não contornar a autenticação.
+
 ## Gestão Operacional — plano de homologação da unificação — 22/11/2026
 - [x] Preparar plano com barreira de isolamento hospedado, matriz de persistência/arquivos/recorrência/formulários/lote/integrações/permissões, critérios de aprovação e reversão; nenhuma execução ou criação de ambiente autorizada.
 - [ ] Executar homologação hospedada: bloqueada por isolamento completo, sessões por perfil e destinos de teste não comprovados; depende de revisão explícita de escopo. Preservar páginas e acessos antigos, sem ampliar laboratório ou publicar.

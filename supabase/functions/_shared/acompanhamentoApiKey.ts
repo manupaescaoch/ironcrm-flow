@@ -12,11 +12,9 @@ export function usuarioAtivoCRM(user: { id: string; banned_until?: string; delet
   return Number.isFinite(fim) && fim <= agora;
 }
 
-const SETUBAL_CRM = '00000000-0000-0000-0000-000000000000';
-/** Intersect current server permissions with the approved pilot; no client list is accepted. */
+/** Intersect current server permissions with the three approved official pairs; no client list is accepted. */
 export function escopoApiKey(unidadesCRM: readonly string[], selecionada: string) {
-  if (selecionada !== SETUBAL_CRM) throw new Error('sem_cobertura');
-  return escopoDireto(unidadesCRM.filter(id => id === SETUBAL_CRM), selecionada);
+  return escopoDireto(unidadesCRM, selecionada);
 }
 
 export async function pedidoApiKey(chave: string, usuario: string, sessao: string, unidadesCRM: readonly string[], selecionada: string,
