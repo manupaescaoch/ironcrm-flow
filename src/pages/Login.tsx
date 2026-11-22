@@ -73,22 +73,22 @@ export default function Login() {
   };
 
   return (
-    <main className="min-h-svh bg-background flex items-center justify-center px-4 py-8 sm:px-6">
-      <Card className="w-full max-w-xl px-6 py-10 sm:px-12 sm:py-12">
-        <CardHeader className="p-0 text-center space-y-[24px]">
+    <main className="min-h-svh bg-background flex items-center justify-center px-4 py-5">
+      <Card className="w-full max-w-[346px] px-6 py-6">
+        <CardHeader className="p-0 text-center space-y-3">
           <img
             src={assetUrl(evoLogo.url)}
             alt="EVO Club CRM"
-            width={222}
-            height={50}
-            className="mx-auto h-auto w-[222px] max-w-full object-contain"
+            width={134}
+            height={30}
+            className="mx-auto h-auto w-[134px] max-w-full object-contain"
           />
-          <h1 className="text-2xl leading-tight font-bold sm:text-[32px] sm:leading-9">
+          <h1 className="text-xl leading-6 font-bold">
             Gestão inteligente para transformar oportunidades em novos alunos.
           </h1>
-          <div aria-hidden="true" className="mx-auto h-1 w-14 bg-primary" />
+          <div aria-hidden="true" className="mx-auto h-1 w-9 bg-primary" />
         </CardHeader>
-        <CardContent className="p-0 pt-7 space-y-5">
+        <CardContent className="p-0 pt-4 space-y-3">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -99,7 +99,7 @@ export default function Login() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               autoComplete="email"
-              className="h-12 bg-background px-4"
+              className="h-10 bg-background px-3"
             />
           </div>
           <div className="space-y-2">
@@ -114,7 +114,7 @@ export default function Login() {
                 disabled={loading}
                 onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
                 autoComplete="current-password"
-                className="h-12 bg-background pl-4 pr-12"
+                className="h-10 bg-background pl-3 pr-12"
               />
               <Button
                 type="button"
@@ -148,7 +148,7 @@ export default function Login() {
           )}
 
           <Button 
-            className="w-full h-12 text-lg font-semibold" 
+            className="w-full h-10 text-sm font-semibold" 
             onClick={handleLogin}
             disabled={loading}
           >
