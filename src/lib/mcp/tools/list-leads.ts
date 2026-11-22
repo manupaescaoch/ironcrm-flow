@@ -41,7 +41,12 @@ export default defineTool({
     }
     if (search) {
       const digits = search.replace(/\D/g, "");
-      const termo = `%${search}%`;
+      // Remove caracteres com significado na sintaxe de filtro para que a busca seja só texto.
+      const limpo = search.replace(/[,()*%\\:."']/g, " ").trim();
+      if (!limpo && digits.length < 4) {
+        return { content: [{ type: "text", text: JSON.stringify({ total: 0, leads: [] }) }], structuredContent: { total: 0, leads: [] } };
+      }
+      const termo = `%${limpo}%`;
       const filtros = [`nome.ilike.${termo}`, `email.ilike.${termo}`, `telefone.ilike.${termo}`];
       if (digits.length >= 4) filtros.push(`telefone_normalizado.ilike.%${digits}%`);
       query = query.or(filtros.join(","));

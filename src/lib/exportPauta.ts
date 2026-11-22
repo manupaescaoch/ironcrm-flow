@@ -64,21 +64,27 @@ export function exportPautaToTxt(ctx: PautaContext) {
   URL.revokeObjectURL(url);
 }
 
+function esc(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 export async function exportPautaToPdf(ctx: PautaContext) {
   const looksLikeHtml = /<[a-z][\s\S]*>/i.test(ctx.pauta || '');
   const pautaHtml = looksLikeHtml
     ? DOMPurify.sanitize(ctx.pauta || '', { USE_PROFILES: { html: true } })
-    : `<p>${(ctx.pauta || '').replace(/\n/g, '<br/>')}</p>`;
+    : `<p>${esc(ctx.pauta || '').replace(/\n/g, '<br/>')}</p>`;
 
   const container = document.createElement('div');
   container.style.cssText = 'padding:32px;font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; color:#111; max-width:780px;';
   container.innerHTML = `
     <div style="border-bottom:2px solid #111; padding-bottom:12px; margin-bottom:16px;">
-      <h1 style="font-size:20px; margin:0 0 6px 0;">Pauta da reunião — ${ctx.tipo}</h1>
+      <h1 style="font-size:20px; margin:0 0 6px 0;">Pauta da reunião — ${esc(ctx.tipo)}</h1>
       <div style="font-size:12px; color:#555;">
-        <div><strong>Data:</strong> ${ctx.data} &nbsp;•&nbsp; <strong>Unidade:</strong> ${ctx.unidade}</div>
-        ${ctx.responsavel ? `<div><strong>Responsável:</strong> ${ctx.responsavel}</div>` : ''}
-        <div><strong>Participantes:</strong> ${ctx.participantes.join(', ') || '—'}</div>
+        <div><strong>Data:</strong> ${esc(ctx.data)} &nbsp;•&nbsp; <strong>Unidade:</strong> ${esc(ctx.unidade)}</div>
+        ${ctx.responsavel ? `<div><strong>Responsável:</strong> ${esc(ctx.responsavel)}</div>` : ''}
+        <div><strong>Participantes:</strong> ${ctx.participantes.map(esc).join(', ') || '—'}</div>
       </div>
     </div>
     <div class="pauta-body" style="font-size:13px; line-height:1.55;">
@@ -89,7 +95,7 @@ export async function exportPautaToPdf(ctx: PautaContext) {
       <div style="font-size:13px; line-height:1.55;">${
         looksLikeHtml
           ? DOMPurify.sanitize(ctx.feedback, { USE_PROFILES: { html: true } })
-          : `<p>${ctx.feedback.replace(/\n/g, '<br/>')}</p>`
+          : `<p>${esc(ctx.feedback).replace(/\n/g, '<br/>')}</p>`
       }</div>
     ` : ''}
     <style>

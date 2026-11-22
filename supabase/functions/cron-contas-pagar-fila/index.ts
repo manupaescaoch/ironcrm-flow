@@ -2,6 +2,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { processarEnvio, TipoEnvio } from '../_shared/contasPagarEnvio.ts';
 import { sleep } from '../_shared/zapi.ts';
+import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -16,6 +17,9 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+
+  const auth = authorizeCronOnly(req);
+  if (!auth.ok) return json({ ok: false, erro: auth.error }, auth.status ?? 401);
 
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,

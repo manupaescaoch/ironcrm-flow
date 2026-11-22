@@ -278,9 +278,19 @@ Deno.serve(async (req) => {
         preenchido_por: null,
       };
 
+      // Nunca sobrescrever anamnese existente a partir de um envio público.
+      const { data: jaExiste } = await supabase
+        .from("anamneses_experimental")
+        .select("id")
+        .eq("lead_id", foundLeadId)
+        .maybeSingle();
+      if (jaExiste) {
+        return json({ error: "Anamnese já preenchida." }, 409);
+      }
+
       const { data: saved, error: sErr } = await supabase
         .from("anamneses_experimental")
-        .upsert(payload, { onConflict: "lead_id" })
+        .insert(payload)
         .select("id")
         .single();
       if (sErr) {
