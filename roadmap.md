@@ -1,5 +1,11 @@
 # Roadmap
 
+## Auditoria final pré-publicação — 22/11/2026 21:16 UTC
+- [x] Conferir 42 caminhos com sessão autorizada; zero branco/404/erros JS, desktop 1718×580 e celular 390×844. Páginas antigas preservadas; consultas Folha/Ajuda/anamnese inicialmente retidas foram validadas após inspeção e abriram sem alertas.
+- [x] Abrir cinco abas nas três unidades; nove mapas reais HTTP 401, sem cobertura. Datas 25/10–21/11, 16–21/11 e 01–30/10 confirmadas. Grupos/status salvos, 45 programações Madalena e pausa vazia relidos; sem envio/submissão.
+- [x] Reaproveitar auditoria FU e testes aprovados; detectar tratamento permissivo do erro de restrição de páginas e registrar riscos estáticos sessão/Folha. Nenhuma correção funcional de baixo risco necessária; segurança não alterada sem aprovação específica.
+- [x] Entregar docs/auditoria-pre-publicacao-2026-11-22.md com tabela por módulo/oito respostas: APTO PARA PUBLICAR NÃO. Bloqueios: restrição de páginas em erro, OS real não homologado, FU incompletos e credencial histórica sem resolução comprovada. Auditoria encerrada; nenhuma publicação/ativação.
+
 ## Auditoria final e ativação condicionada de FU — 22/11/2026 21:03 UTC
 - [x] Conferir código, grupos reais, fontes, cron/headers, confirmações e responsáveis sem disparos; 45 programações Madalena ativas e pausa vazia preservadas. Identificar Comercial sem botões e técnico sem coordenador vinculado, com homologação individual gerencial pendente.
 - [x] Implantar somente os dois endpoints comerciais e salvar proteção BV/Madalena: Z-API D+ bloqueado, destino COMERCIAL Telegram, notificações false, início 23/11. Setúbal e demais famílias preservados; zero novas ativações integrais de mensagem.
