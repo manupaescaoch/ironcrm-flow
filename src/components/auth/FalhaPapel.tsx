@@ -7,11 +7,11 @@ import { sairDesteAparelho } from '@/lib/segurancaTermo';
 
 /** Tela de espera/falha enquanto o papel do usuário não foi confirmado pelo servidor. */
 export function FalhaPapel() {
-  const { papelStatus, tentarPapelNovamente } = useAuth();
+  const { papelStatus, paginasStatus, tentarPapelNovamente } = useAuth();
   const navigate = useNavigate();
   const [saindo, setSaindo] = useState(false);
 
-  if (papelStatus === 'carregando') {
+  if (papelStatus === 'carregando' || paginasStatus === 'carregando') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3" role="status">
         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />

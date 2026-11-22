@@ -4,6 +4,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { sairDesteAparelho } from '@/lib/segurancaTermo';
 import { decidirPapel, lerComTentativas, type FalhaLeitura, type PapelConhecido, type PapelStatus, type ResultadoLeitura } from '@/lib/papelUsuario';
+import { criarEscopoAcesso, decidirPaginas, type PaginasStatus } from '@/lib/paginasPermitidas';
 
 export type UserRole = 'admin' | 'recepcao' | 'comercial' | 'coordenador' | 'gerente';
 
@@ -31,6 +32,7 @@ interface AuthContextType {
   canEditEscala: boolean;
   /** Páginas liberadas para o usuário; null = sem restrição. */
   paginasPermitidas: string[] | null;
+  paginasStatus: PaginasStatus;
 }
 
 // Mantém o mesmo contexto entre recargas do editor, para a tela não quebrar ao salvar arquivos.
@@ -47,19 +49,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Último papel confirmado pelo servidor; uma falha de comunicação nunca o troca por "sem papel".
   const papelConhecido = useRef<PapelConhecido<UserRole> | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
-  const [paginasPermitidas, setPaginasPermitidas] = useState<string[] | null>(null);
+  const [paginasPermitidas, setPaginasPermitidas] = useState<string[] | null>([]);
+  const [paginasStatus, setPaginasStatus] = useState<PaginasStatus>('carregando');
+  const escopoAcesso = useRef(criarEscopoAcesso());
+  const usuarioAtual = useRef<string | null>(null);
 
-  const fetchPaginasPermitidas = async (userId: string): Promise<string[] | null> => {
-    const { data, error } = await supabase
+  const fetchPaginasPermitidas = async (userId: string) => {
+    const resultado = await lerComTentativas(() => supabase
       .from('user_paginas_permitidas')
       .select('paginas')
       .eq('user_id', userId)
-      .maybeSingle();
-    if (error) {
-      console.error('Error fetching paginas permitidas:', error);
-      return null;
-    }
-    return data?.paginas ?? null;
+      .maybeSingle());
+    return decidirPaginas(resultado);
   };
 
   // O login dispara getSession e onAuthStateChange quase juntos; leituras simultâneas do mesmo
@@ -68,14 +69,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const senhaEmCurso = useRef<{ userId: string; p: Promise<void> } | null>(null);
 
   const carregarAcesso = (userId: string) => {
+    const atual = escopoAcesso.current.capturar(userId);
+    if (!atual()) return Promise.resolve();
     if (acessoEmCurso.current?.userId === userId) return acessoEmCurso.current.p;
     if (papelConhecido.current?.userId !== userId) setPapelStatus('carregando');
     const p = Promise.all([fetchUserRole(userId), fetchPaginasPermitidas(userId)]).then(([resultado, paginas]) => {
+      if (!atual()) return;
       const decisao = decidirPapel(papelConhecido.current, userId, resultado);
       if (resultado.ok) papelConhecido.current = { userId, role: decisao.role };
       setUserRole(decisao.role);
       setPapelStatus(decisao.status);
-      setPaginasPermitidas(paginas);
+      setPaginasPermitidas(paginas.paginas);
+      setPaginasStatus(paginas.status);
       setLoading(false);
     }).finally(() => {
       if (acessoEmCurso.current?.p === p) acessoEmCurso.current = null;
@@ -94,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const lerMustChangePassword = async (userId: string) => {
+    const atual = escopoAcesso.current.capturar(userId);
     try {
       const { data } = await supabase
         .from('user_profiles')
@@ -101,9 +107,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('user_id', userId)
         .maybeSingle();
       const row = data as unknown as { must_change_password?: boolean } | null;
-      setMustChangePassword(row?.must_change_password === true);
+      if (atual()) setMustChangePassword(row?.must_change_password === true);
     } catch {
-      setMustChangePassword(false);
+      if (atual()) setMustChangePassword(false);
     }
   };
 
@@ -122,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       () => supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
       {
         renovarSessao: async () => {
+          if (usuarioAtual.current !== userId) return false;
           const { data, error } = await supabase.auth.refreshSession();
           return !error && !!data.session;
         },
@@ -138,46 +145,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const tentarPapelNovamente = () => {
     if (!user) return;
+    escopoAcesso.current.invalidar();
     acessoEmCurso.current = null;
     setPapelStatus('carregando');
+    setPaginasPermitidas([]);
+    setPaginasStatus('carregando');
     carregarAcesso(user.id);
   };
 
   useEffect(() => {
+    let montado = true;
+    let eventoRecebido = false;
+    const aplicarSessao = (session: Session | null) => {
+      if (!montado) return;
+      const id = session?.user.id ?? null;
+      escopoAcesso.current.trocar(id);
+      if (usuarioAtual.current !== id) {
+        usuarioAtual.current = id;
+        acessoEmCurso.current = null;
+        senhaEmCurso.current = null;
+        papelConhecido.current = null;
+        setUserRole(null);
+        setPapelStatus('carregando');
+        setPaginasPermitidas([]);
+        setPaginasStatus('carregando');
+        setMustChangePassword(false);
+        setLoading(!!id);
+      }
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (id) {
+        const atual = escopoAcesso.current.capturar(id);
+        setTimeout(() => {
+          if (!montado || !atual()) return;
+          carregarAcesso(id);
+          fetchMustChangePassword(id);
+        }, 0);
+      } else setLoading(false);
+    };
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          setTimeout(() => {
-            carregarAcesso(session.user.id);
-            fetchMustChangePassword(session.user.id);
-          }, 0);
-        } else {
-          papelConhecido.current = null;
-          setPapelStatus('carregando');
-          setUserRole(null);
-          setPaginasPermitidas(null);
-          setMustChangePassword(false);
-          setLoading(false);
-        }
+        eventoRecebido = true;
+        aplicarSessao(session);
       }
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        carregarAcesso(session.user.id);
-        fetchMustChangePassword(session.user.id);
-      } else {
-        setLoading(false);
-      }
+      if (!eventoRecebido) aplicarSessao(session);
     });
 
-    return () => subscription.unsubscribe();
+    return () => { montado = false; escopoAcesso.current.invalidar(); subscription.unsubscribe(); };
   }, []);
 
   const signIn = async (email: string, password: string) => {
@@ -243,7 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canAccessAdminUsers,
       canEditLead,
       canEditEscala,
-      paginasPermitidas
+      paginasPermitidas,
+      paginasStatus
     }}>
       {children}
     </AuthContext.Provider>

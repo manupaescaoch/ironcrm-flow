@@ -103,7 +103,7 @@ function useLoginRedirect() {
 }
 
 function ProtectedRoute({ children, permissionPath }: { children: React.ReactNode; permissionPath?: string }) {
-  const { user, loading, papelStatus, mustChangePassword } = useAuth();
+  const { user, loading, papelStatus, paginasStatus, mustChangePassword } = useAuth();
   const bloqueadaPara = usePaginaBloqueada(permissionPath);
   const loginTo = useLoginRedirect();
   const location = useLocation();
@@ -115,7 +115,7 @@ function ProtectedRoute({ children, permissionPath }: { children: React.ReactNod
   }
 
   // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
-  if (papelStatus !== 'ok') return <FalhaPapel />;
+  if (papelStatus !== 'ok' || paginasStatus !== 'ok') return <FalhaPapel />;
 
   if (mustChangePassword && location.pathname !== '/trocar-senha') {
     return <Navigate to="/trocar-senha" replace />;
@@ -137,7 +137,7 @@ function GestaoOperacionalTesteRoute({ laboratorio = false }: { laboratorio?: bo
 
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, papelStatus, isAdmin, userRole } = useAuth();
+  const { user, loading, papelStatus, paginasStatus, isAdmin, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) return <FalhaPapel />;
@@ -147,7 +147,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   }
 
   // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
-  if (papelStatus !== 'ok') return <FalhaPapel />;
+  if (papelStatus !== 'ok' || paginasStatus !== 'ok') return <FalhaPapel />;
 
   // Missing/failed role lookup must never mount privileged page content.
   if (userRole !== 'admin' || !isAdmin) {
@@ -201,7 +201,7 @@ function AdminGeralRoute({ children }: { children: React.ReactNode }) {
 // visual gate; real access control lives in the backend.
 
 function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, papelStatus, userRole } = useAuth();
+  const { user, loading, papelStatus, paginasStatus, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) return <FalhaPapel />;
@@ -211,7 +211,7 @@ function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
   }
 
   // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
-  if (papelStatus !== 'ok') return <FalhaPapel />;
+  if (papelStatus !== 'ok' || paginasStatus !== 'ok') return <FalhaPapel />;
 
   if (!userRole || (userRole !== 'admin' && userRole !== 'comercial' && userRole !== 'gerente')) {
     return (
@@ -233,7 +233,7 @@ function AdminOrComercialRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, papelStatus, userRole } = useAuth();
+  const { user, loading, papelStatus, paginasStatus, userRole } = useAuth();
   const bloqueadaPara = usePaginaBloqueada();
 
   if (loading) return <FalhaPapel />;
@@ -243,7 +243,7 @@ function AdminOrCoordenadorRoute({ children }: { children: React.ReactNode }) {
   }
 
   // Papel ainda não confirmado pelo servidor (ou falhou): espera/aviso, nunca acesso de usuário comum.
-  if (papelStatus !== 'ok') return <FalhaPapel />;
+  if (papelStatus !== 'ok' || paginasStatus !== 'ok') return <FalhaPapel />;
 
   if (!userRole || (userRole !== 'admin' && userRole !== 'coordenador' && userRole !== 'gerente')) {
     return (

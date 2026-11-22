@@ -1,5 +1,15 @@
 # Roadmap
 
+## Correções prioritárias pré-publicação — 22/11/2026 21:33 UTC
+- [x] Corrigir falha fechada das páginas permitidas e descartar leituras de sessão anterior; cinco testes novos/14 asserções e navegador falha → recuperação real aprovados; compilação OK.
+- [x] Conferir preparação Comercial BV/Madalena; avisos false/corte preservados, confirmação não contempla recepção, sem ampliar papéis/ativar/repetir testes.
+- [x] Disponibilizar roteiro das cinco abas pela sessão legítima do administrador; integração preservada, sem repetir 401 da sessão interna.
+- [x] Classificar 18 agendas sem valores; preparar sequência de rotação segura com autorização separada, sem modificar credenciais/agendas.
+- [x] Entregar docs/correcoes-prioritarias-pre-publicacao-2026-11-22.md; sem publicação ou alterações de alunos.
+- [ ] Prontidão Comercial: depende de aprovação da autorização específica de confirmação para a equipe existente e homologação legítima; não alterar papéis globais.
+- [ ] Dados reais Gestão de Alunos: aguarda conferência pela sessão normal do administrador nas três unidades.
+- [ ] Rotação: aguarda autorização separada e confirmação de consumidores externos/literais; não expor valores ou ativar agendas.
+
 ## Concluir pendências FU — 22/11/2026 21:23 UTC
 - [x] Implementar/implantar Comercial individual BV/Madalena Abrir/Enviado fcc, reserva por FU e RPC existente; proteção Z-API/Setúbal preservadas. Avisos false por perfil comercial incompatível com RPC atual.
 - [x] Implantar responsáveis verificados/padrão Nina técnico/gerencial; nome ausente bloqueia antes da claim. Callbacks preservados e regressões de dependências alteradas aprovadas.
