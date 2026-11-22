@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { percentualOficial, podeConsultarUnidade, publicacaoDesatualizada, type ConsultaOS } from '@/lib/clubeIndicacoes';
 type Origem = { id: string; lead_id: string; lead_nome: string; indicador_lead_id: string | null; indicador_nome: string | null };
-const estados: Record<ConsultaOS['estado'],string>={ok:'Conferência publicada',sem_chave:'Integração aguardando chave',chave_invalida:'Chave inválida ou revogada',chave_sem_unidade:'Unidade não autorizada para esta chave',sem_conferencia:'Sem conferência',indisponivel:'EVO OS indisponível',resposta_invalida:'Resposta oficial inválida',sem_acesso:'Unidade não autorizada'};
+const estados: Record<ConsultaOS['estado'],string>={ok:'Conferência publicada',sem_chave:'Integração aguardando chave',chave_invalida:'Chave inválida ou revogada',chave_sem_unidade:'Unidade não autorizada para esta chave',sem_conferencia:'Sem conferência',indisponivel:'Conferência indisponível',resposta_invalida:'Resposta oficial inválida',sem_acesso:'Unidade não autorizada'};
 const status={pendente:'Pendente',carencia:'Em carência',elegivel:'Elegível',cancelado:'Cancelado',nao_verificado:'Não verificado'};
 export function ClubeIndicacoesBeneficios({unidadeId,origens,busca}:{unidadeId:string;origens:Origem[];busca:string}) {
  const {user,papelStatus}=useAuth();
@@ -32,12 +32,12 @@ export function ClubeIndicacoesBeneficios({unidadeId,origens,busca}:{unidadeId:s
  return <section className="space-y-4" aria-label="Benefícios conferidos">
   <div className="space-y-2">
    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Benefícios por aluno indicador</h2><Button size="sm" variant="outline" disabled={!autorizado||consulta.isFetching} onClick={()=>consulta.refetch()}><RefreshCw className={`mr-2 h-4 w-4 ${consulta.isFetching?'animate-spin motion-reduce:animate-none':''}`} />Atualizar consulta</Button></div>
-   <Badge variant="secondary" className="whitespace-normal">{consulta.isLoading&&autorizado?'Consultando EVO OS':estados[leitura.estado]}</Badge>
+   <Badge variant="secondary" className="whitespace-normal">{consulta.isLoading&&autorizado?'Consultando conferência':estados[leitura.estado]}</Badge>
    {leitura.estado==='sem_chave'&&<p className="text-sm text-muted-foreground">A leitura oficial aguarda configuração da chave exclusiva.</p>}
-   {leitura.estado==='sem_conferencia'&&<p className="text-sm text-muted-foreground">O EVO OS ainda não publicou uma conferência para esta unidade.</p>}
+   {leitura.estado==='sem_conferencia'&&<p className="text-sm text-muted-foreground">Ainda não há conferência publicada para esta unidade.</p>}
    <p className="text-sm text-muted-foreground">Última conferência: {atual?.ultima_conferencia?new Date(atual.ultima_conferencia).toLocaleString('pt-BR',{timeZone:'America/Recife'}):'Sem conferência'}</p>
-   <p className="text-sm text-muted-foreground">Leitura ABC EVO: {atual?(atual.estado==='ok'?'Confirmada na publicação':'Não verificada'):'Não disponível'}</p>
-   {stale&&<div role="alert" className="border border-destructive bg-destructive/10 p-3 text-sm text-destructive">Dados desatualizados: conferência com mais de 48 horas, alerta da origem ou ABC EVO não verificado. Os valores abaixo são da última publicação.</div>}
+   <p className="text-sm text-muted-foreground">Verificação de cadastro: {atual?(atual.estado==='ok'?'Confirmada na publicação':'Não verificada'):'Não disponível'}</p>
+   {stale&&<div role="alert" className="border border-destructive bg-destructive/10 p-3 text-sm text-destructive">Dados desatualizados: conferência com mais de 48 horas, alerta da origem ou cadastro não verificado. Os valores abaixo são da última publicação.</div>}
    {!atual&&<div className="flex flex-wrap gap-x-6 gap-y-2 text-sm"><span>Vigente: <strong>Não disponível</strong></span><span>Futuro: <strong>Não disponível</strong></span><span>Em carência: <strong>Não disponível</strong></span></div>}
    {pendentes>0&&<p className="text-sm text-muted-foreground">{pendentes} registros comerciais pendentes de vínculo nesta unidade.</p>}
   </div>

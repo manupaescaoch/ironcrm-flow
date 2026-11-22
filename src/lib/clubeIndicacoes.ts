@@ -21,7 +21,7 @@ export interface LeituraBeneficios {
   conferencia: ConferenciaIndicacoes | null;
 }
 export const nomesSituacoes: Record<SituacaoBeneficio, string> = {
-  elegivel: 'Elegível', carencia: 'Em carência', inativo: 'Inativo na ABC EVO', pendente_conferencia: 'Pendente de conferência',
+  elegivel: 'Elegível', carencia: 'Em carência', inativo: 'Inativo no cadastro', pendente_conferencia: 'Pendente de conferência',
 };
 const LIMITE_CONFERENCIA_MS = 48 * 60 * 60 * 1000;
 export function estadoConferencia(atual: ConferenciaIndicacoes | null, agora = Date.now()): EstadoLeituraBeneficios {

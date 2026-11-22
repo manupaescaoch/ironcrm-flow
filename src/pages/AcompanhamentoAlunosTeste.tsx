@@ -106,7 +106,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
           </tbody></table>
       </div>
       {pagina && <nav aria-label="Paginação dos alunos" className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>{ordem ? 'Ordenação aplicada à página atual' : 'Ordem original do EVO OS'}</span>
+        <span>{ordem ? 'Ordenação aplicada à página atual' : 'Ordem original'}</span>
         <span className="flex items-center gap-2">
           <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Página anterior" title="Página anterior" disabled={carregando || cursores.length === 1} onClick={() => setCursores(values => values.slice(0, -1))}><ChevronLeft className="h-4 w-4" /></Button>
           <span>Página {cursores.length}</span>

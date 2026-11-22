@@ -116,14 +116,14 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado, ativo 
       <ul className="space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
         <li>Cobertura: {horario?.diasCobertos != null && horario.diasEsperados != null ? `${horario.diasCobertos} de ${horario.diasEsperados} dias com registros de entrada` : 'Indisponível'}.</li>
         {intervalo.diasForaDoLimite > 0 && <li>Mês anterior consultado até o dia 30: a consulta aceita no máximo 30 dias, {intervalo.diasForaDoLimite} dia ficou de fora.</li>}
-        {estado?.paginasFaltando && <li>O EVO OS tem mais horários que o limite carregado; o mapa está parcial.</li>}
-        {pagina?.parcial && <li>O EVO OS marcou a leitura como parcial.</li>}
+        {estado?.paginasFaltando && <li>Há mais horários que o limite carregado; o mapa está parcial.</li>}
+        {pagina?.parcial && <li>A leitura do período está parcial.</li>}
         <li>Ocupação não é calculada a partir de entradas físicas.</li>
       </ul>
     </section> : <div role={resultado?.estado === 'erro' || resultado?.estado === 'sem_acesso' ? 'alert' : 'status'} aria-busy={carregando} className="mx-auto flex max-w-md flex-col items-center gap-3 py-12 text-center">
       <Unplug className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
       <p className="font-medium text-foreground">{pagina && !carregando ? 'Nenhum horário com entradas neste período.' : mensagem}</p>
-      {!pagina && !carregando && !erroPeriodo && resultado?.estado !== 'sem_acesso' && <p className="text-sm text-muted-foreground">Aguardando entradas físicas e cobertura do período no EVO OS.</p>}
+      {!pagina && !carregando && !erroPeriodo && resultado?.estado !== 'sem_acesso' && <p className="text-sm text-muted-foreground">Aguardando entradas físicas e cobertura do período.</p>}
       <Badge variant="outline">{nome}</Badge>
     </div>}
   </div>;

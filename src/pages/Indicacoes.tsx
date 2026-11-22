@@ -316,7 +316,7 @@ export default function Indicacoes() {
     <Layout>
       <Helmet>
         <title>Clube de Indicações | EVO CLUB CRM</title>
-        <meta name="description" content="Indicações comerciais e benefícios conferidos pelo EVO OS" />
+        <meta name="description" content="Indicações comerciais e benefícios conferidos" />
       </Helmet>
 
       <div className="p-6 space-y-6">
@@ -712,7 +712,7 @@ export default function Indicacoes() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Após vincular, a indicação fica consolidada: não pode ser trocada nem removida. Descontos e conferência são feitos no EVO OS.
+              Após vincular, a indicação fica consolidada: não pode ser trocada nem removida. Descontos e conferência são feitos pela gestão.
             </p>
             {indicadorSel && <div className="space-y-3">
               <div className="space-y-2">
@@ -728,7 +728,7 @@ export default function Indicacoes() {
               </div>
               <div className="flex items-start gap-2">
               <Checkbox id="confirmar-identidade-indicador" checked={identidadeConfirmada} onCheckedChange={v => setIdentidadeConfirmada(v === true)} />
-              <Label htmlFor="confirmar-identidade-indicador" className="text-sm leading-relaxed">Conferi a identidade de {indicadorSel.nome} como indicador de {vinculando?.lead_nome}. Este vínculo é comercial, não confirma identidade ABC ou benefício.</Label>
+              <Label htmlFor="confirmar-identidade-indicador" className="text-sm leading-relaxed">Conferi a identidade de {indicadorSel.nome} como indicador de {vinculando?.lead_nome}. Este vínculo é comercial, não confirma cadastro de aluno ou benefício.</Label>
               </div>
             </div>}
           </div>

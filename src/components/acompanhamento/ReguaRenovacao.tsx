@@ -14,7 +14,7 @@ export function ReguaRenovacao({ unidadeId }: { unidadeId: string }) {
     <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {ETAPAS_RENOVACAO.map(e => <details key={e.id} className="min-w-0 border border-border bg-card">
         <summary className="cursor-pointer space-y-1 px-3 py-2 text-sm">
-          <span className="inline-flex flex-wrap items-center gap-2 font-semibold">FU Renovação {e.id}<Badge variant="outline">{e.id === 'D+1' ? 'Bloqueado · comprovação OS' : 'Pausado'}</Badge></span>
+          <span className="inline-flex flex-wrap items-center gap-2 font-semibold">FU Renovação {e.id}<Badge variant="outline">{e.id === 'D+1' ? 'Bloqueado · aguardando comprovação' : 'Pausado'}</Badge></span>
           <span className="block text-xs text-muted-foreground">{e.responsavel} · {grupos[e.grupo]}</span>
         </summary>
         <div className="space-y-2 border-t border-border px-3 py-3">
