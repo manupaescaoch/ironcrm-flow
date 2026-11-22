@@ -1,5 +1,12 @@
 # Roadmap
 
+## Receptor seguro de credencial OS — pedido de 22/11/2026 23:28 UTC
+- [x] Consultar documentação oficial: secrets disponíveis para leitura em execução, sem API documentada de gravação pelo servidor da aplicação.
+- [x] Documentar procedimento administrativo oficialmente suportado e sua incompatibilidade com entrega sem navegador; nenhuma chave solicitada ou emitida.
+- [ ] Implementar receptor e validar autenticação/uso único com credencial fictícia: bloqueado pela ausência de operação oficial de escrita servidor → cofre; não criar endpoint que receba segredo sem conseguir armazená-lo no destino exigido.
+- [ ] Habilitar emissão real: bloqueada até existir gravação direta oficialmente suportada ou autorização explícita para fluxo administrativo com entrada humana; segundo fator permanece no OS.
+- [x] Preservar integração, credenciais, 18 agendas, cinco abas e FU; nenhuma função implantada, automação ativada, mensagem enviada ou publicação.
+
 ## Emissão segura OS → CRM — pedido de 22/11/2026 23:25 UTC
 - [x] Revalidar emissor administrativo existente, segundo fator e escopo de serviço sem executar emissão.
 - [x] Identificar procedimento de segundo fator na tela API direta EVO CRM do OS; o botão de geração dessa tela é da chave pessoal legada e não deve ser utilizado nesta etapa.
