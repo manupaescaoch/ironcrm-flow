@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -13,6 +13,7 @@ export interface TaskComment {
 }
 
 export function useTaskComments(taskId: string | null) {
+  const supabase = useOperacionalClient();
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();

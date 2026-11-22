@@ -25,17 +25,19 @@ export function TaskSubtasks({ taskId }: TaskSubtasksProps) {
     try {
       await addSubtask(newTitle.trim());
       setNewTitle('');
+    } catch {
+      // Hook reports failure; keep the input for retry.
     } finally {
       setAdding(false);
     }
   };
 
   const handleToggle = async (subtask: TaskSubtask) => {
-    await toggleSubtask(subtask.id, !subtask.concluido);
+    try { await toggleSubtask(subtask.id, !subtask.concluido); } catch { /* hook reports refusal */ }
   };
 
   const handleDelete = async (subtask: TaskSubtask) => {
-    await deleteSubtask(subtask.id);
+    try { await deleteSubtask(subtask.id); } catch { /* hook reports refusal */ }
   };
 
   if (loading) {

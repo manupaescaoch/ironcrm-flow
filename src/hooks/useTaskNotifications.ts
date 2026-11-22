@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export interface TaskNotification {
@@ -21,6 +21,7 @@ export interface TaskNotification {
 const SEM_AVISOS: TaskNotification[] = [];
 
 export function useTaskNotifications() {
+  const supabase = useOperacionalClient();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const userId = user?.id;
@@ -31,10 +32,11 @@ export function useTaskNotifications() {
     enabled: !!userId,
     staleTime: 60_000,
     queryFn: async (): Promise<TaskNotification[]> => {
+      if (!userId) return [];
       const { data, error } = await supabase
         .from('task_notifications')
         .select('*')
-        .eq('user_id', userId!)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50);
       if (error) {

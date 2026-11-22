@@ -1,5 +1,11 @@
 # Roadmap
 
+## Gestão Operacional — comandos originais em teste — 22/11/2026
+- [x] Reutilizar interfaces/callbacks originais em Comandos na página de teste, sem ampliar laboratório; persistência recusada pelo cliente herdado, sem tabelas, funções ou integrações novas.
+- [x] Corrigir Ver respostas: leitura paginada por usuário/formulário/unidade autorizada; originais preservados, gravações/integrações/storage bloqueados no contexto de teste.
+- [x] 11 testes novos/21 asserções; navegador admin com registros sintéticos verifica criar/editar/concluir recusados, respostas lidas e construtor sem serviço externo; zero tentativas de escrita operacional e erros JS na rodada final, compilação OK. Relatório docs/gestao-operacional/unificacao-comandos-originais.md.
+- [ ] Homologar persistência/comandos, arquivos, recorrência, integrações e perfis reais: bloqueado por ausência de contexto hospedado isolado/sessões autorizadas; não criar ambientes adicionais. Navegação antiga somente pode ser eliminada depois dessa homologação e aprovação. Sem publicação.
+
 ## API direta v2 — unidades assinadas — 22/11/2026
 - [x] Incluir `unit_ids` derivadas das permissões CRM com catálogo oficial por UUID e sujeito estável autenticado; preservar ES256, OAuth v1, E2/E5 e bloqueios.
 - [x] 25 testes/97 asserções aprovados; verificador oficial OS aceita assinatura sintética E2/E5 e rejeita adulteração, Deno check aprovado; endpoint alcançável com HTTP 400 sem token/dados reais.

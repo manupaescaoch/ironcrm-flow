@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, GripVertical, ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { useCreateFormulario, useUpdateFormulario, useFormularioCampos, FormularioCampo } from '@/hooks/useFormulariosData';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient, useOperacionalTeste } from '@/contexts/OperacionalComandosContext';
 import { useQuery } from '@tanstack/react-query';
 
 interface WhatsAppGroup {
@@ -44,6 +44,8 @@ const TURNOS = [
 ];
 
 export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderProps) {
+  const supabase = useOperacionalClient();
+  const teste = useOperacionalTeste();
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [setor, setSetor] = useState('geral');
@@ -56,6 +58,7 @@ export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderPro
   // em vez de consultar o WhatsApp toda vez que o construtor abre.
   const gruposQuery = useQuery({
     queryKey: ['whatsapp-grupos-zapi'],
+    enabled: !teste,
     staleTime: 10 * 60_000,
     gcTime: 30 * 60_000,
     retry: false,
@@ -66,7 +69,7 @@ export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderPro
       return data as WhatsAppGroup[];
     },
   });
-  const whatsappGroups = gruposQuery.data ?? [];
+  const whatsappGroups = teste ? [] : gruposQuery.data ?? [];
   const loadingGroups = gruposQuery.isLoading;
   const groupsFailed = gruposQuery.isError && !gruposQuery.data;
 
@@ -126,6 +129,8 @@ export function FormularioBuilder({ formularioId, onBack }: FormularioBuilderPro
         await createFormulario.mutateAsync({ titulo, descricao, setor, turno, whatsapp_grupo: whatsappGrupo, campos });
       }
       onBack();
+    } catch {
+      // Mutation hooks report the error; retain unsaved fields.
     } finally {
       setLoading(false);
     }

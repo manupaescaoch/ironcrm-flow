@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
+import type { supabase as Client } from '@/integrations/supabase/client';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/utils/errorMessages';
 import { getTodayInBrasilia } from '@/lib/brasilia';
 
-async function sendRotinaWhatsApp(rotinaId: string, responsavel: string, rotinaNome: string, rotinaDescricao: string | null, unidadeNome: string, creatorName: string): Promise<{ success: boolean; reason?: string }> {
+async function sendRotinaWhatsApp(supabase: typeof Client, rotinaId: string, responsavel: string, rotinaNome: string, rotinaDescricao: string | null, unidadeNome: string, creatorName: string): Promise<{ success: boolean; reason?: string }> {
   if (!responsavel) return { success: false, reason: 'no_responsavel' };
   try {
     const { data, error } = await supabase.functions.invoke('send-task-whatsapp', {
@@ -99,6 +100,7 @@ export const PRIORIDADES_ROTINA = [
 ] as const;
 
 export function useRotinasData() {
+  const supabase = useOperacionalClient();
   const { unidadeAtual } = useUnidade();
   const { user, userName } = useAuth();
   const { toast } = useToast();
@@ -163,7 +165,7 @@ export function useRotinasData() {
     toast({ title: 'Rotina criada com sucesso' });
 
     if (rotina && data.responsavel_principal && unidadeAtual?.nome) {
-      const result = await sendRotinaWhatsApp(rotina.id, data.responsavel_principal, data.nome, data.descricao, unidadeAtual.nome, userName || 'Sistema');
+      const result = await sendRotinaWhatsApp(supabase, rotina.id, data.responsavel_principal, data.nome, data.descricao, unidadeAtual.nome, userName || 'Sistema');
       if (!result.success) {
         const reasonMap: Record<string, string> = {
           user_not_found: `Usuário "${data.responsavel_principal}" não encontrado no sistema`,
@@ -176,7 +178,7 @@ export function useRotinasData() {
     const notified = new Set<string>([data.responsavel_principal || '']);
     for (const a of newAtividades) {
       if (rotina && a.responsavel && !notified.has(a.responsavel) && unidadeAtual?.nome) {
-        const result = await sendRotinaWhatsApp(rotina.id, a.responsavel, data.nome, data.descricao, unidadeAtual.nome, userName || 'Sistema');
+        const result = await sendRotinaWhatsApp(supabase, rotina.id, a.responsavel, data.nome, data.descricao, unidadeAtual.nome, userName || 'Sistema');
         if (!result.success && result.reason === 'no_phone_registered') {
           toast({ title: 'WhatsApp não enviado', description: `Telefone não cadastrado para "${a.responsavel}"`, variant: 'destructive' });
         }

@@ -27,6 +27,8 @@ export function TaskComments({ taskId }: TaskCommentsProps) {
     try {
       await addComment(newComment.trim());
       setNewComment('');
+    } catch {
+      // Hook reports failure; keep the input for retry.
     } finally {
       setSending(false);
     }
@@ -34,7 +36,7 @@ export function TaskComments({ taskId }: TaskCommentsProps) {
 
   const handleDelete = async (comment: TaskComment) => {
     if (confirm('Excluir este comentário?')) {
-      await deleteComment(comment.id);
+      try { await deleteComment(comment.id); } catch { /* hook reports refusal */ }
     }
   };
 

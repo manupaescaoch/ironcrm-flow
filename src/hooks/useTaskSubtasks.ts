@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useToast } from '@/hooks/use-toast';
 
 export interface TaskSubtask {
@@ -12,6 +12,7 @@ export interface TaskSubtask {
 }
 
 export function useTaskSubtasks(taskId: string | null) {
+  const supabase = useOperacionalClient();
   const [subtasks, setSubtasks] = useState<TaskSubtask[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();

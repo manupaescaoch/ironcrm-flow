@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { Fragment, useState, useCallback, useMemo } from 'react';
 import { Plus, Kanban, Calendar, List, Loader2, Archive, ArchiveRestore } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ import { TarefasKPIGrid } from '@/components/tarefas/TarefasKPIGrid';
 import { TarefasFilters, TarefasFiltersState, filterTasks } from '@/components/tarefas/TarefasFilters';
 import { TarefasExport } from '@/components/tarefas/TarefasExport';
 
-export default function GestaoTarefas() {
+export default function GestaoTarefas({ embedded = false }: { embedded?: boolean } = {}) {
+  const Shell = embedded ? Fragment : Layout;
   const { unidadeAtual, loading: unidadeLoading } = useUnidade();
   const { tasks, loading, createTask, updateTask, deleteTask, updateTaskStatus } =
     useTarefasData();
@@ -79,21 +80,21 @@ export default function GestaoTarefas() {
 
   const handleStatusChange = useCallback(
     async (taskId: string, newStatus: Task['status']) => {
-      await updateTaskStatus(taskId, newStatus);
+      try { await updateTaskStatus(taskId, newStatus); } catch { /* Original hook reports refusal, without optimistic success. */ }
     },
     [updateTaskStatus]
   );
 
   const handleArchiveTask = useCallback(
     async (taskId: string) => {
-      await updateTask(taskId, { arquivada: true });
+      try { await updateTask(taskId, { arquivada: true }); } catch { /* Original hook reports refusal. */ }
     },
     [updateTask]
   );
 
   const handleUnarchiveTask = useCallback(
     async (taskId: string) => {
-      await updateTask(taskId, { arquivada: false });
+      try { await updateTask(taskId, { arquivada: false }); } catch { /* Original hook reports refusal. */ }
     },
     [updateTask]
   );
@@ -108,33 +109,33 @@ export default function GestaoTarefas() {
 
   if (unidadeLoading) {
     return (
-      <Layout>
+      <Shell>
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
-      </Layout>
+      </Shell>
     );
   }
 
   if (!unidadeAtual) {
     return (
-      <Layout>
+      <Shell>
         <div className="p-6">
           <div className="text-center text-muted-foreground py-12">
             Nenhuma unidade selecionada
           </div>
         </div>
-      </Layout>
+      </Shell>
     );
   }
 
   return (
-    <Layout>
-      <div className="p-4 md:p-6 space-y-4">
+    <Shell>
+      <div className={embedded ? 'min-w-0 space-y-4' : 'p-4 md:p-6 space-y-4'}>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold">Gestão de Tarefas</h1>
+            {embedded ? <h2 className="text-xl font-bold">Tarefas</h2> : <h1 className="text-xl font-bold">Gestão de Tarefas</h1>}
             <Badge variant="outline" className="text-xs">
               {unidadeAtual.nome}
             </Badge>
@@ -233,6 +234,6 @@ export default function GestaoTarefas() {
           isLoading={isSaving}
         />
       </div>
-    </Layout>
+    </Shell>
   );
 }

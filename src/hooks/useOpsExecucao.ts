@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
+import type { supabase as Client } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 export type OpsStatus = 'pendente' | 'em_andamento' | 'concluida' | 'atrasada' | 'cancelada';
@@ -51,7 +52,7 @@ export function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-async function currentUser() {
+async function currentUser(supabase: typeof Client) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) throw new Error('Usuário não autenticado');
@@ -72,6 +73,7 @@ interface UseOpsExecucaoArgs {
 }
 
 export function useOpsExecucao({ atividadeId, unidadeId, data, exigeEvidencia, exigeConfirmacao }: UseOpsExecucaoArgs) {
+  const supabase = useOperacionalClient();
   const [execucao, setExecucao] = useState<OpsExecucao | null>(null);
   const [comentarios, setComentarios] = useState<OpsComentario[]>([]);
   const [anexos, setAnexos] = useState<OpsAnexo[]>([]);
@@ -225,7 +227,7 @@ export function useOpsExecucao({ atividadeId, unidadeId, data, exigeEvidencia, e
     const comentario = texto.trim();
     if (!comentario || !atividadeId) return;
     try {
-      const user = await currentUser();
+      const user = await currentUser(supabase);
       const { error } = await supabase.from('ops_comentarios').insert({
         atividade_id: atividadeId,
         execucao_id: execucao?.id ?? null,
@@ -249,7 +251,7 @@ export function useOpsExecucao({ atividadeId, unidadeId, data, exigeEvidencia, e
     setUploading(true);
     let path: string | null = null;
     try {
-      const user = await currentUser();
+      const user = await currentUser(supabase);
       // Garante execução do dia para vincular a evidência.
       let exec = execucao;
       if (!exec) {

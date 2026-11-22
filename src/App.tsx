@@ -11,6 +11,7 @@ import { TermoPropriedadeGate } from "@/components/seguranca/TermoPropriedadeGat
 import { RegistrarAcessoNegado } from "@/components/seguranca/RegistrarAcessoNegado";
 import DesignSystemTeste from './pages/DesignSystemTeste';
 import GestaoOperacionalTeste from './pages/GestaoOperacionalTeste';
+import { OperacionalComandosTeste } from '@/contexts/OperacionalComandosContext';
 import AcompanhamentoAlunosTeste from './pages/AcompanhamentoAlunosTeste';
 import { lazy, Suspense } from 'react';
 const GestaoOperacionalLaboratorio = lazy(() => import('./pages/GestaoOperacionalLaboratorio'));
@@ -131,7 +132,7 @@ function GestaoOperacionalTesteRoute({ laboratorio = false }: { laboratorio?: bo
   const { paginasPermitidas, userRole } = useAuth();
   const scope = escopoGestaoTeste(paginasPermitidas, userRole);
   if (!import.meta.env.DEV) return <NotFound />;
-  return <ProtectedRoute permissionPath={scope.tarefas ? '/tarefas' : '/operacional'}>{laboratorio ? <Suspense fallback={<p role="status">Abrindo laboratório…</p>}><GestaoOperacionalLaboratorio /></Suspense> : <GestaoOperacionalTeste />}</ProtectedRoute>;
+  return <ProtectedRoute permissionPath={scope.tarefas ? '/tarefas' : '/operacional'}>{laboratorio ? <Suspense fallback={<p role="status">Abrindo laboratório…</p>}><GestaoOperacionalLaboratorio /></Suspense> : <OperacionalComandosTeste><GestaoOperacionalTeste /></OperacionalComandosTeste>}</ProtectedRoute>;
 }
 
 

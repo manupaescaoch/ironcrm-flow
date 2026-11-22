@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useUnidadeFilter } from '@/hooks/useUnidadeFilter';
 import { toast } from '@/hooks/use-toast';
 
@@ -29,6 +29,7 @@ export interface CronogramaAtividade {
 
 
 export function useCronogramaAtividades() {
+  const supabase = useOperacionalClient();
   const { unidadeId, hasUnidade } = useUnidadeFilter();
   const queryClient = useQueryClient();
 

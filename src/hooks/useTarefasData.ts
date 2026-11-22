@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { addDays, addMonths, nextDay } from 'date-fns';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { useToast } from '@/hooks/use-toast';
 import type { EtapaTecnica, StatusTecnico, RegistroTecnico } from '@/lib/fuTecnico';
@@ -84,6 +84,7 @@ export const STATUS_CONFIG = [
 ] as const;
 
 export function useTarefasData() {
+  const supabase = useOperacionalClient();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

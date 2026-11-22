@@ -197,14 +197,22 @@ export function TarefaModal({
       ...(gerencial ? { fu_gerencial_status: gerencialStatus, fu_gerencial_registro: gerencialRegistro } : {}),
     };
 
-    await onSave(taskData);
-    onOpenChange(false);
+    try {
+      await onSave(taskData);
+      onOpenChange(false);
+    } catch {
+      // Persistence reports its own error; keep the form and input intact.
+    }
   };
 
   const handleDelete = async () => {
     if (task && onDelete) {
-      await onDelete(task.id);
-      onOpenChange(false);
+      try {
+        await onDelete(task.id);
+        onOpenChange(false);
+      } catch {
+        // Do not close or imply deletion when the original command is refused.
+      }
     }
   };
 

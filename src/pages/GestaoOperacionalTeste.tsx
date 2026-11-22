@@ -27,6 +27,7 @@ import { CronogramaSemanaConsulta } from '@/components/operacional/CronogramaSem
 import { OperacionalDashboard } from '@/components/operacional/OperacionalDashboard';
 import { valoresUnidadesOperacionais } from '@/lib/operacionalEscopoRelatorios';
 import { toast } from 'sonner';
+import { GestaoOperacionalComandos } from '@/components/operacional/GestaoOperacionalComandos';
 
 function SelectFiltro({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }) {
   return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="w-full min-w-0"><SelectValue placeholder={label} /></SelectTrigger><SelectContent>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>;
@@ -128,7 +129,11 @@ export default function GestaoOperacionalTeste() {
         <TabsTrigger value="hoje" className="gap-1.5"><CalendarDays className="h-4 w-4" />Hoje</TabsTrigger>
         {scope.tarefas && <TabsTrigger value="tarefas" className="gap-1.5"><ClipboardList className="h-4 w-4" />Tarefas</TabsTrigger>}
         {scope.operacional && <><TabsTrigger value="cronograma" className="gap-1.5"><Calendar className="h-4 w-4" />Cronograma</TabsTrigger><TabsTrigger value="rotinas" className="gap-1.5"><Repeat className="h-4 w-4" />Rotinas</TabsTrigger><TabsTrigger value="relatorios" className="gap-1.5"><BarChart3 className="h-4 w-4" />Relatórios</TabsTrigger></>}
+        {(scope.tarefas || scope.operacional) && <TabsTrigger value="comandos" className="gap-1.5"><ClipboardList className="h-4 w-4" />Comandos</TabsTrigger>}
       </TabsList></div>
+      <TabsContent value="comandos" className="min-w-0">
+        {user && unidadeAtual && unidadeAlvo === unidadeAtual.id && unidadesPermitidas.some(u => u.id === unidadeAtual.id) ? <GestaoOperacionalComandos key={`${user.id}:${unidadeAtual.id}:${scope.tarefas}:${scope.operacional}`} tarefas={scope.tarefas} operacional={scope.operacional} /> : <p role="status" className="py-8 text-sm text-muted-foreground">Comandos indisponíveis para este recorte.</p>}
+      </TabsContent>
       <TabsContent value="hoje" className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-base font-semibold">Hoje e atrasos</h2><span className="text-xs text-muted-foreground">{hojeDate.toLocaleDateString('pt-BR')} · Recife</span></div>
         {scope.operacional && (hoje < inicio || hoje > fim) && <p className="text-sm text-muted-foreground">Hoje está fora do período consultado; atividades e rotinas de hoje não estão incluídas.</p>}

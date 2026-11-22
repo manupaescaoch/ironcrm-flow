@@ -45,7 +45,7 @@ function horaConclusao(iso: string | null) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
-export function GestaoDiaTab() {
+export function GestaoDiaTab({ unidadeFixa = false }: { unidadeFixa?: boolean } = {}) {
   const [dia, setDia] = useState<Date>(() => new Date());
   const [fTipo, setFTipo] = useState('todos');
   const [fResponsavel, setFResponsavel] = useState('todos');
@@ -59,7 +59,7 @@ export function GestaoDiaTab() {
   const { unidadeAtual, unidadesPermitidas } = useUnidade();
   const multiUnidade = unidadesPermitidas.length > 1;
   const [unidadeAlvo, setUnidadeAlvo] = useState<string>(() => unidadeAtual?.id ?? '');
-  const unidadeSel = unidadeAlvo || unidadeAtual?.id || '';
+  const unidadeSel = unidadeFixa ? unidadeAtual?.id || '' : unidadeAlvo || unidadeAtual?.id || '';
 
   const { tarefas, resumoPorUnidade, criticasAtrasadas, responsaveis, isLoading, isFetching, refetch } =
     useOpsGestao(dia, unidadeSel);
@@ -185,7 +185,7 @@ export function GestaoDiaTab() {
 
       {/* Filtros */}
       <div className="flex flex-wrap gap-2">
-        {multiUnidade && (
+        {multiUnidade && !unidadeFixa && (
           <Select value={unidadeSel} onValueChange={setUnidadeAlvo}>
             <SelectTrigger className="w-[200px]">
               <SelectValue placeholder="Unidade" />

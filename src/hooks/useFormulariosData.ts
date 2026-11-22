@@ -1,6 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { useUnidade } from '@/contexts/UnidadeContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { paginaPermitida } from '@/lib/paginasPermitidas';
+import { escopoRespostasValido, intervaloRespostas } from '@/lib/formularioRespostasConsulta';
 import { toast } from '@/hooks/use-toast';
 
 export interface FormularioCampo {
@@ -39,6 +42,7 @@ export interface FormularioResposta {
 }
 
 export function useFormularios() {
+  const supabase = useOperacionalClient();
   const { unidadeAtual } = useUnidade();
 
   return useQuery({
@@ -58,6 +62,7 @@ export function useFormularios() {
 }
 
 export function useFormularioCampos(formularioId: string | null) {
+  const supabase = useOperacionalClient();
   return useQuery({
     queryKey: ['formulario_campos', formularioId],
     queryFn: async () => {
@@ -74,26 +79,35 @@ export function useFormularioCampos(formularioId: string | null) {
   });
 }
 
-export function useFormularioRespostas(formularioId: string | null) {
-  const { unidadeAtual } = useUnidade();
+export function useFormularioRespostas(formularioId: string | null, pagina = 0) {
+  const supabase = useOperacionalClient();
+  const { unidadeAtual, unidadesPermitidas } = useUnidade();
+  const { user, isAdmin, paginasPermitidas, papelStatus } = useAuth();
+  const permitido = escopoRespostasValido({ userId: user?.id ?? null, unidadeId: unidadeAtual?.id ?? null, formularioId,
+    unidadesPermitidas: unidadesPermitidas.map(u => u.id), permitido: papelStatus === 'ok' && isAdmin && paginaPermitida('/operacional', paginasPermitidas) });
+  const intervalo = intervaloRespostas(pagina);
 
   return useQuery({
-    queryKey: ['formulario_respostas', formularioId, unidadeAtual?.id],
+    queryKey: ['formulario_respostas', user?.id, formularioId, unidadeAtual?.id, permitido, intervalo.inicio],
     queryFn: async () => {
-      if (!formularioId) return [];
+      if (!permitido || !formularioId || !unidadeAtual?.id) return [];
       const { data, error } = await supabase
         .from('formulario_respostas')
         .select('*')
         .eq('formulario_id', formularioId)
-        .order('created_at', { ascending: false });
+        .eq('unidade_id', unidadeAtual.id)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(intervalo.inicio, intervalo.fim);
       if (error) throw error;
       return data as FormularioResposta[];
     },
-    enabled: !!formularioId,
+    enabled: permitido,
   });
 }
 
 export function useAllRespostas() {
+  const supabase = useOperacionalClient();
   const { unidadeAtual } = useUnidade();
 
   return useQuery({
@@ -114,6 +128,7 @@ export function useAllRespostas() {
 }
 
 export function useCreateFormulario() {
+  const supabase = useOperacionalClient();
   const queryClient = useQueryClient();
   const { unidadeAtual } = useUnidade();
 
@@ -156,6 +171,7 @@ export function useCreateFormulario() {
 }
 
 export function useUpdateFormulario() {
+  const supabase = useOperacionalClient();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -197,6 +213,7 @@ export function useUpdateFormulario() {
 }
 
 export function useDeleteFormulario() {
+  const supabase = useOperacionalClient();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -215,6 +232,7 @@ export function useDeleteFormulario() {
 }
 
 export function useToggleFormulario() {
+  const supabase = useOperacionalClient();
   const queryClient = useQueryClient();
 
   return useMutation({

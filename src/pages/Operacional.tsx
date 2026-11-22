@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Loader2, ClipboardList, CalendarDays, LayoutDashboard, FileText, ListChecks } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,38 +10,41 @@ import { GestaoDiaTab } from '@/components/operacional/GestaoDiaTab';
 import { CronogramaTab } from '@/components/cronograma/CronogramaTab';
 import { FormulariosList } from '@/components/cronograma/FormulariosList';
 import { FormularioBuilder } from '@/components/cronograma/FormularioBuilder';
+import { FormularioRespostasList } from '@/components/cronograma/FormularioRespostasList';
 
-type FormView = 'list' | 'builder';
+type FormView = 'list' | 'builder' | 'respostas';
 
-export default function Operacional() {
+export default function Operacional({ embedded = false }: { embedded?: boolean } = {}) {
+  const Shell = embedded ? Fragment : Layout;
   const { unidadeAtual, loading: unidadeLoading } = useUnidade();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
 
   // Formulários state
   const [formView, setFormView] = useState<FormView>('list');
   const [editingFormId, setEditingFormId] = useState<string | null>(null);
+  useEffect(() => { setFormView('list'); setEditingFormId(null); }, [unidadeAtual?.id, user?.id]);
 
   if (unidadeLoading || !unidadeAtual) {
     return (
-      <Layout>
+      <Shell>
         <div className="flex items-center justify-center h-96">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
-      </Layout>
+      </Shell>
     );
   }
 
   return (
-    <Layout>
-      <div className="p-4 md:p-6 space-y-6">
+    <Shell>
+      <div className={embedded ? 'min-w-0 space-y-6' : 'p-4 md:p-6 space-y-6'}>
         {/* Header */}
-        <div className="flex items-center gap-3">
+        {!embedded && <div className="flex items-center gap-3">
           <ClipboardList className="w-6 h-6 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">Operacional</h1>
             <p className="text-sm text-muted-foreground">Cronograma, rotinas, equipe e formulários</p>
           </div>
-        </div>
+        </div>}
 
         <Tabs defaultValue="cronograma">
           <TabsList className="flex-wrap">
@@ -74,7 +77,7 @@ export default function Operacional() {
 
           {/* Gestão do dia — status, responsável, prioridade, atraso e conclusão */}
           <TabsContent value="gestao-dia" className="mt-4">
-            <GestaoDiaTab />
+            <GestaoDiaTab unidadeFixa={embedded} />
           </TabsContent>
 
 
@@ -92,8 +95,10 @@ export default function Operacional() {
                 <FormulariosList
                   onCreateNew={() => { setEditingFormId(null); setFormView('builder'); }}
                   onEdit={(id) => { setEditingFormId(id); setFormView('builder'); }}
-                  onViewRespostas={() => {}}
+                  onViewRespostas={(id) => { setEditingFormId(id); setFormView('respostas'); }}
                 />
+              ) : formView === 'respostas' && editingFormId ? (
+                <FormularioRespostasList key={`${user?.id}:${unidadeAtual.id}:${editingFormId}`} formularioId={editingFormId} onBack={() => { setFormView('list'); setEditingFormId(null); }} />
               ) : (
                 <FormularioBuilder formularioId={editingFormId} onBack={() => { setFormView('list'); setEditingFormId(null); }} />
               )}
@@ -101,6 +106,6 @@ export default function Operacional() {
           )}
         </Tabs>
       </div>
-    </Layout>
+    </Shell>
   );
 }

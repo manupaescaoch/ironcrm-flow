@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient } from '@/contexts/OperacionalComandosContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -34,6 +34,7 @@ interface Props {
 }
 
 export function ReplicarCronogramaModal({ open, onOpenChange }: Props) {
+  const supabase = useOperacionalClient();
   const { unidadeAtual, unidadesPermitidas } = useUnidade();
   const { ativos: funcionariosDestino } = useCronogramaFuncionarios();
   const { users: usersDestino } = useUnidadeUsers();
@@ -103,7 +104,7 @@ export function ReplicarCronogramaModal({ open, onOpenChange }: Props) {
           for (const a of list) {
             if (a.responsavel_nome) {
               const match = responsaveisDestino.find(
-                r => r.nome.trim().toUpperCase() === a.responsavel_nome!.trim().toUpperCase()
+                r => r.nome.trim().toUpperCase() === a.responsavel_nome?.trim().toUpperCase()
               );
               if (match && a.responsavel_id) map[a.responsavel_id] = match.id;
             }

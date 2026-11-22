@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useOperacionalClient, useOperacionalTeste } from '@/contexts/OperacionalComandosContext';
 import { useUnidadeFilter } from '@/hooks/useUnidadeFilter';
 import { toast } from '@/hooks/use-toast';
 
@@ -19,13 +19,22 @@ export interface CronogramaFuncionario {
 }
 
 export function useCronogramaFuncionarios() {
+  const supabase = useOperacionalClient();
+  const teste = useOperacionalTeste();
   const { unidadeId, hasUnidade } = useUnidadeFilter();
   const queryClient = useQueryClient();
 
   const { data: funcionarios = [], isLoading } = useQuery({
-    queryKey: ['cronograma-funcionarios', unidadeId],
+    queryKey: ['cronograma-funcionarios', unidadeId, teste],
     queryFn: async () => {
       if (!unidadeId) return [];
+      if (teste) {
+        const { data, error } = await supabase.from('cronograma_funcionarios')
+          .select('id,unidade_id,nome,setor,turno,cargo,ativo,created_at,updated_at')
+          .eq('unidade_id', unidadeId);
+        if (error) throw error;
+        return (data || []).map(f => ({ ...f, telefone: null })) as CronogramaFuncionario[];
+      }
       // Usa RPC SECURITY DEFINER que devolve telefone apenas para admin/coordenador
       const { data, error } = await supabase
         .rpc('get_cronograma_funcionarios_full', { p_unidade_id: unidadeId });
