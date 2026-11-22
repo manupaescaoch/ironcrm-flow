@@ -6,12 +6,12 @@ import { assetUrl } from '@/lib/assetUrl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
-import evoLogo from '@/assets/evo-crm-logo-novo.png.asset.json';
+import evoLogo from '@/assets/evo-login-logo.png.asset.json';
 
 
 
@@ -73,16 +73,22 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-44 h-16 rounded-xl overflow-hidden mb-4 shadow-md bg-[#0A0F1E] flex items-center justify-center px-3">
-            <img src={assetUrl(evoLogo.url)} alt="EVO Club CRM" className="w-full h-full object-contain" />
-          </div>
-          <CardTitle className="text-2xl font-bold">EVO CLUB CRM</CardTitle>
-          <CardDescription>Sistema de CRM para gestão de leads</CardDescription>
+    <main className="min-h-svh bg-background flex items-center justify-center px-4 py-8 sm:px-6">
+      <Card className="w-full max-w-xl px-6 py-10 sm:px-12 sm:py-12">
+        <CardHeader className="p-0 text-center space-y-[24px]">
+          <img
+            src={assetUrl(evoLogo.url)}
+            alt="EVO Club CRM"
+            width={222}
+            height={50}
+            className="mx-auto h-auto w-[222px] max-w-full object-contain"
+          />
+          <h1 className="text-2xl leading-tight font-bold sm:text-[32px] sm:leading-9">
+            Gestão inteligente para transformar oportunidades em novos alunos.
+          </h1>
+          <div aria-hidden="true" className="mx-auto h-1 w-14 bg-primary" />
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-0 pt-7 space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -92,6 +98,8 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
+              autoComplete="email"
+              className="h-12 bg-background px-4"
             />
           </div>
           <div className="space-y-2">
@@ -106,21 +114,22 @@ export default function Login() {
                 disabled={loading}
                 onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
                 autoComplete="current-password"
-                className="pr-10"
+                className="h-12 bg-background pl-4 pr-12"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                tabIndex={-1}
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-pressed={showPassword}
+                disabled={loading}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+              </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Dica: digite a senha manualmente. O preenchimento automático do navegador pode usar uma senha antiga.
-            </p>
           </div>
 
           {errorMsg && (
@@ -139,7 +148,7 @@ export default function Login() {
           )}
 
           <Button 
-            className="w-full" 
+            className="w-full h-12 text-lg font-semibold" 
             onClick={handleLogin}
             disabled={loading}
           >
@@ -154,6 +163,6 @@ export default function Login() {
 
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
