@@ -65,6 +65,11 @@ Deno.serve(async (req) => {
       .eq('id', anamnese_id)
       .maybeSingle();
     if (error || !a || !a.unidade_id) return deny(404);
+    if (a.notificado_em) {
+      return new Response(JSON.stringify({ ok: true, sent: false, reason: 'already_notified' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     if (userId) {
       const admin = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
       if (admin.error) return deny(403);
@@ -95,52 +100,17 @@ Deno.serve(async (req) => {
       ? `${dataAulaBase} às ${horaAula}`
       : dataAulaBase;
 
-    const condicao =
-      a.tem_condicao_saude === true
-        ? `Sim — ${fmt(a.condicao_saude_descricao)}`
-        : a.tem_condicao_saude === false
-          ? 'Não'
-          : NA;
-    const lesao =
-      a.tem_lesao === true
-        ? `Sim — ${fmt(a.lesao_descricao)}`
-        : a.tem_lesao === false
-          ? 'Não'
-          : NA;
-
+    // Privacidade: o grupo recebe só o mínimo para identificar a anamnese;
+    // respostas clínicas ficam no CRM, acessíveis apenas com login e permissão da unidade.
+    const linkCrm = `https://ironclub-app.com/lead/${a.lead_id}/anamnese`;
     const message = `🧪 *Nova anamnese — Aula experimental*
 
-👤 *Nome:* ${fmt(lead?.nome)}
-🎂 *Data de nascimento:* ${formatDateOnlyBR(a.data_nascimento)}
+👤 *Aluno:* ${fmt(lead?.nome)}
 📍 *Unidade:* ${fmt(unidade?.nome)}
 📅 *Data da aula:* ${dataAula}
 
-🎯 *Objetivo*
-${fmt(a.objetivo)}
-
-🏋️ *Histórico*
-${fmt(a.historico)}
-
-📅 *Frequência disponível*
-${fmt(a.dias_semana)}
-
-🕒 *Melhor horário*
-${fmt(a.preferencia_horario)}
-
-🚧 *Maior obstáculo*
-${fmt(a.obstaculo)}
-
-🩺 *Condição de saúde*
-${condicao}
-
-⚠️ *Lesão ou limitação*
-${lesao}
-
-📝 *Observações*
-${fmt(a.observacoes)}
-
-———
-_Anamnese preenchida pela recepção no momento da chegada do lead._`;
+🔒 Respostas disponíveis somente no CRM, com login:
+${linkCrm}`;
 
     // Pausa administrativa por unidade: a anamnese fica salva no CRM, mas não vai ao grupo.
     if (await grupoUnidadePausado(supabase, unidade?.nome)) {
