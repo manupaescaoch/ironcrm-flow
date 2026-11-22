@@ -68,7 +68,6 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
   const cards = cardsDaAba(item.id, filtros, janela);
   const ordenar = (col: number) => setOrdem(o => o?.col === col ? { col, desc: !o.desc } : { col, desc: false });
   return <>
-    {item.id === 'renovacoes' && <ReguaRenovacao unidadeId={unidadeId} />}
     <section aria-label={`Indicadores de ${item.titulo}`} className={cn('grid gap-2', cards.length > 4 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : cards.length === 1 ? 'grid-cols-1 sm:max-w-xs' : 'grid-cols-2 lg:grid-cols-4')}>
       {cards.map(c => {
         const valor = pagina?.indicadores[c.chave] ?? null;
@@ -116,6 +115,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
       </nav>}
     </section>
     {pagina?.detalhes?.filter(d => d.titulo !== 'Faixas de vencimento').map(detalhe => <details key={detalhe.titulo} className="border border-border"><summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{detalhe.titulo}</summary><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{detalhe.colunas.map(c => <th key={c} scope="col" className="px-3 py-2 text-xs text-muted-foreground">{c}</th>)}</tr></thead><tbody>{detalhe.registros.length ? detalhe.registros.map(r => <tr key={r.id} className="border-t border-border">{r.celulas.map((c, n) => <td key={n} className="px-3 py-1.5">{c ?? 'Indisponível'}</td>)}</tr>) : <tr><td colSpan={detalhe.colunas.length} className="px-3 py-3 text-muted-foreground">Indisponível</td></tr>}</tbody></table></div></details>)}
+    {item.id === 'renovacoes' && <ReguaRenovacao unidadeId={unidadeId} />}
   </>;
 }
 
