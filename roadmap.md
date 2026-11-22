@@ -4,7 +4,8 @@
 - [x] Comparar arquivo publicado e menu atual: agrupamentos já presentes; Configurações ausente em ambos.
 - [x] Acrescentar Configurações usando o destino administrativo existente, sem novas páginas ou permissões.
 - [x] Validar menu autenticado, grupos Financeiro/Gerencial e navegação Tarefas/Operacional/Configurações; compilação OK.
-- [ ] Publicar a correção autorizada e conferir o arquivo servido no domínio.
+- [x] Solicitar publicação autorizada em ironclub-app.com; implantação agendada.
+- [ ] Confirmar atualização no domínio: depende de a implantação agendada terminar; não solicitar outra publicação.
 
 ## Desbloquear confirmação Comercial BV/Madalena — 22/11/2026 21:37 UTC
 - [x] Conferir identidades: Madalena tem um vínculo ativo pela mesma identidade Telegram/recepção; BV não tem vínculo comercial inequívoco. Sem nomes/telefones/grants inventados.
