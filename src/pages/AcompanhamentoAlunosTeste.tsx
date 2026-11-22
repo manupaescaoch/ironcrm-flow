@@ -137,7 +137,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
           {abasOrdenadas.map(item => <TabsTrigger key={item.id} value={item.id} className="-mb-px min-h-10 rounded-none border-b-2 border-transparent px-4 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">{item.titulo}</TabsTrigger>)}
         </TabsList>
       </div>
-      {abasOrdenadas.map(item => <TabsContent key={item.id} value={item.id} className="mt-4 space-y-3">
+      {abasOrdenadas.map(item => <TabsContent key={item.id} value={item.id} forceMount className="mt-4 space-y-3 data-[state=inactive]:hidden">
         <h2 className="sr-only">{item.titulo}</h2>
         {item.id === 'operacao' ? <FrequenciaHorario nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} /> : <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} />}
       </TabsContent>)}
