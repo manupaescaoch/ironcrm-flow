@@ -1,5 +1,11 @@
 # Roadmap
 
+## Gestão de Alunos — desempenho — 22/11/2026
+- [x] Diagnosticar cache ausente fora da montagem e consultas antigas mantidas ao trocar aba; logs existentes confirmam HTTP 200 sem duração mensurável.
+- [x] Implementar cache de 60s em memória por usuário/unidade/aba/filtros/cursor, deduplicação/cancelamento, leitura apenas ativa e paginação progressiva por cursor do mapa; Atualizar ignora cache.
+- [x] Validar mudanças novas: 5 testes/23 asserções, navegador com transporte fictício (800ms) mostra primeira exibição 1,618s e retorno 0,074s, sem nova consulta; navegação durante leitura e separação de unidade verificadas, zero erros JS, compilação OK. Sem publicação ou consultas reais.
+- [ ] Medir antes/depois real: sessão disponível não contém session_id; logs existentes não têm duração por pedido. Não contornar autenticação nem apresentar tempos controlados como desempenho EVO OS.
+
 ## Gestão de Alunos — três unidades — 22/11/2026
 - [x] Ampliar apenas o escopo API Key para os três pares oficiais, preservando permissões servidor, página, cinco seletores e mapa de calor.
 - [x] Validar escopo novo: 7 testes/66 asserções; navegador nas três unidades confirma cinco seletores, filtros reiniciados e registros separados com transporte fictício, zero consultas OS e erros JS. Consumidor existente implantado, compilação OK; interface não publicada.

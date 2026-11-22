@@ -3,6 +3,7 @@ import { abasAcompanhamento } from './acompanhamentoAlunosTeste';
 import { leitoresPorAba, metadadosLeitura, unidadeOSDoCatalogo, type VinculoUnidadeOS } from './acompanhamentoAlunosContrato';
 import { criarConsumidorDireto, type FiltrosDiretos } from './acompanhamentoAlunosDireto';
 import { supabase } from '@/integrations/supabase/client';
+import { criarCacheLeitura } from './acompanhamentoCache';
 
 export type AbaAcompanhamento = typeof abasAcompanhamento[number]['id'];
 export type LeitorOS = 'E1' | 'E2' | 'E3' | 'E4' | 'E5';
@@ -88,7 +89,7 @@ export function criarLeituraAcompanhamento(cobertura: Readonly<CoberturaLeitura>
 }
 
 // CRM authenticates and signs on the server; its default-off switch remains authoritative.
-export const lerAcompanhamento = criarConsumidorDireto(async (body, signal) => {
+const consultarAcompanhamento = criarConsumidorDireto(async (body, signal) => {
   const { data, error } = await supabase.functions.invoke('acompanhamento-oauth', { body, signal });
   if (error) {
     const context = error.context;
@@ -101,3 +102,11 @@ export const lerAcompanhamento = criarConsumidorDireto(async (body, signal) => {
   }
   return data;
 });
+
+const cacheLeitura = criarCacheLeitura<PedidoLeitura, ResultadoLeitura>(consultarAcompanhamento,
+  p => JSON.stringify([p.aba, p.cursor, p.dias ?? null, p.inicio ?? null, p.fim ?? null, p.grupo ?? null]),
+  r => r.estado === 'ok');
+supabase.auth.onAuthStateChange((evento) => {
+  if (evento === 'SIGNED_OUT' || evento === 'USER_UPDATED' || evento === 'PASSWORD_RECOVERY') cacheLeitura.limpar();
+});
+export const lerAcompanhamento = cacheLeitura.ler;

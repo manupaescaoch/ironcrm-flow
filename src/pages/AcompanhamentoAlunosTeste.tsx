@@ -49,7 +49,7 @@ function Segmentado<T extends string>({ rotulo, valor, opcoes, alterar }: { rotu
   return <div role="group" aria-label={rotulo} className="flex flex-wrap border border-border">{opcoes.map(([v, r]) => <Button key={v} size="sm" variant={v === valor ? 'default' : 'ghost'} aria-pressed={v === valor} className="h-8 rounded-none" onClick={() => alterar(v)}>{r}</Button>)}</div>;
 }
 
-function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado }: { item: Item; nome: string; unidadeId: string; usuarioId: string; onEstado: (e: EstadoCabecalho) => void }) {
+function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { item: Item; nome: string; unidadeId: string; usuarioId: string; onEstado: (e: EstadoCabecalho) => void; ativo: boolean }) {
   const [cursores, setCursores] = useState<(string | null)[]>([null]);
   const [janela, setJanela] = useState<JanelaAniversario>('sete_dias');
   const [filtros, setFiltros] = useState<FiltrosDiretos>(() => item.id === 'aniversariantes' ? intervaloAniversario('sete_dias') : { dias: 7 });
@@ -57,7 +57,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado }: { item: I
   const [ordem, setOrdem] = useState<{ col: number; desc: boolean } | null>(null);
   const alterarFiltros = (novo: FiltrosDiretos) => { setCursores([null]); setFiltros(novo); };
   const cursor = cursores[cursores.length - 1] ?? null;
-  const { resultado, carregando, atualizar } = useAcompanhamentoLeitura({ usuarioId, unidadeId, aba: item.id, cursor, ...filtros });
+  const { resultado, carregando, atualizar } = useAcompanhamentoLeitura({ usuarioId, unidadeId, aba: item.id, cursor, ...filtros }, ativo);
   const pagina = resultado?.estado === 'ok' ? resultado.pagina : null;
   useEffect(() => { onEstado({ carregando, status: pagina ? pagina.parcial ? 'parcial' : 'ok' : 'indisponivel', atualizadoEm: pagina?.atualizadoEm ?? null }); }, [carregando, pagina, onEstado]);
   const linhas = useMemo(() => ordenarRegistros(filtrarPorAluno(pagina?.registros ?? [], busca), ordem?.col ?? null, ordem?.desc ?? false), [pagina, busca, ordem]);
@@ -142,7 +142,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
       </div>
       {abasOrdenadas.filter(item => visitadas.includes(item.id)).map(item => <TabsContent key={item.id} value={item.id} forceMount className="mt-4 space-y-3 data-[state=inactive]:hidden">
         <h2 className="sr-only">{item.titulo}</h2>
-        {item.id === 'operacao' ? <FrequenciaHorario nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} /> : <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} />}
+        {item.id === 'operacao' ? <FrequenciaHorario nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} ativo={aba === item.id} /> : <PainelLeitura key={item.id as AbaAcompanhamento} item={item} nome={nome} unidadeId={unidadeId} usuarioId={usuarioId} onEstado={reporters[item.id]} ativo={aba === item.id} />}
       </TabsContent>)}
     </Tabs>
   </main>;

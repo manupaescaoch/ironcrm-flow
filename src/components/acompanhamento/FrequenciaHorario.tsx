@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Unplug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { lerAcompanhamento, type PaginaVisual, type ResultadoLeitura } from '@/lib/acompanhamentoAlunosLeitura';
+import { lerAcompanhamento, type ResultadoLeitura } from '@/lib/acompanhamentoAlunosLeitura';
+import { lerPaginasHorario } from '@/lib/acompanhamentoHorarioPaginas';
 import { DIAS_SEMANA, indicadoresHorario, intervaloPeriodo, mapaHorario, type PeriodoHorario } from '@/lib/frequenciaHorario';
 import { cn } from '@/lib/utils';
 import type { EstadoCabecalho } from './CabecalhoLeitura';
@@ -11,38 +12,36 @@ import { useEffect as useEfeito } from 'react';
 const PERIODOS: { id: PeriodoHorario; rotulo: string }[] = [
   { id: 'quatro_semanas', rotulo: '4 semanas' }, { id: 'ultima_semana', rotulo: 'Última semana' }, { id: 'mes_anterior', rotulo: 'Mês anterior' },
 ];
-const MAX_PAGINAS = 3;
 const num = (v: number | null, casas = 0) => v === null ? null : v.toLocaleString('pt-BR', { maximumFractionDigits: casas, minimumFractionDigits: casas });
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 type Estado = { chave: string; resultado: ResultadoLeitura; paginasFaltando: boolean };
 
-export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado }: { nome: string; unidadeId: string; usuarioId: string; onEstado?: (e: EstadoCabecalho) => void }) {
+export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado, ativo = true }: { nome: string; unidadeId: string; usuarioId: string; onEstado?: (e: EstadoCabecalho) => void; ativo?: boolean }) {
   const [periodo, setPeriodo] = useState<PeriodoHorario>('quatro_semanas');
   const [versao, setVersao] = useState(0);
   const [estado, setEstado] = useState<Estado | null>(null);
+  const [carregandoPaginas, setCarregandoPaginas] = useState(false);
+  const forcar = useRef(false);
   const intervalo = intervaloPeriodo(periodo);
   const chave = JSON.stringify([usuarioId, unidadeId, intervalo.inicio, intervalo.fim, versao]);
 
   useEffect(() => {
+    if (!ativo) return;
     const controller = new AbortController();
-    (async () => {
-      // Reuses the existing reader; follows the OS cursor so the map is not cut at the page limit.
-      let cursor: string | null = null; let pagina: PaginaVisual | null = null; let resultado: ResultadoLeitura | null = null;
-      for (let n = 0; n < MAX_PAGINAS; n++) {
-        resultado = await lerAcompanhamento({ usuarioId, unidadeId, aba: 'operacao', cursor, inicio: intervalo.inicio, fim: intervalo.fim }, controller.signal);
-        if (controller.signal.aborted || resultado.estado !== 'ok') break;
-        const atual = resultado.pagina;
-        pagina = pagina ? { ...pagina, parcial: pagina.parcial || atual.parcial, horario: pagina.horario && atual.horario ? { ...pagina.horario, itens: [...pagina.horario.itens, ...atual.horario.itens] } : pagina.horario } : atual;
-        cursor = atual.proximoCursor;
-        if (!cursor) break;
-      }
-      if (controller.signal.aborted || !resultado) return;
-      setEstado({ chave, resultado: pagina ? { estado: 'ok', pagina } : resultado, paginasFaltando: Boolean(pagina && cursor) });
-    })();
+    const renovar = forcar.current;
+    forcar.current = false;
+    setEstado(null);
+    setCarregandoPaginas(true);
+    void lerPaginasHorario({ usuarioId, unidadeId, aba: 'operacao', cursor: null, inicio: intervalo.inicio, fim: intervalo.fim }, controller.signal,
+      lerAcompanhamento, progresso => {
+        if (!controller.signal.aborted) setEstado({ chave, ...progresso });
+      }, renovar).catch(() => {
+        if (!controller.signal.aborted) setEstado({ chave, resultado: { estado: 'erro', motivo: 'falha_leitura' }, paginasFaltando: false });
+      }).finally(() => { if (!controller.signal.aborted) setCarregandoPaginas(false); });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave]);
+  }, [chave, ativo]);
 
   const carregando = estado?.chave !== chave;
   const resultado = carregando ? null : estado?.resultado ?? null;
@@ -69,7 +68,8 @@ export function FrequenciaHorario({ nome, unidadeId, usuarioId, onEstado }: { no
       </div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <span className="text-muted-foreground">{br(intervalo.inicio)} a {br(intervalo.fim)}</span>
-        <Button variant="outline" size="sm" disabled={carregando} onClick={() => setVersao(v => v + 1)}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
+        {carregandoPaginas && !carregando && <span role="status" className="text-muted-foreground">Carregando demais horários…</span>}
+        <Button variant="outline" size="sm" disabled={carregando || carregandoPaginas} onClick={() => { forcar.current = true; setVersao(v => v + 1); }}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</Button>
       </div>
     </div>
 
