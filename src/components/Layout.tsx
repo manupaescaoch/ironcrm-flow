@@ -70,30 +70,31 @@ interface LayoutProps {
 
 
 const allNavItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/operacao', label: 'Operação', icon: ClipboardList, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
-  { href: '/crm', label: 'CRM', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/gestao-alunos', permissionPath: '/crm', label: 'Gestão de Alunos', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/indicacoes', label: 'Clube de Indicações', icon: Gift, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isGroup: true },
-  { href: '/backups', label: 'Backups', icon: Database, roles: ['admin'], masterOnly: false },
-  { href: '/admin/automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
-  { href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
-  { href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false },
+  { secao: 'Dashboard', href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Comercial', href: '/operacao', label: 'Operação Comercial', icon: ClipboardList, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
+  { secao: 'Comercial', href: '/crm', label: 'Leads', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Comercial', href: '/indicacoes', label: 'Clube de Indicações', icon: Gift, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Comercial', href: '/comissoes', label: 'Comissões', icon: DollarSign, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Alunos e Retenção', href: '/gestao-alunos', permissionPath: '/crm', label: 'Gestão de Alunos', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Alunos e Retenção', href: '/cancelamentos', label: 'Cancelamentos', icon: UserX, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
+  { secao: 'Alunos e Retenção', href: '/nps/respostas', label: 'NPS', icon: Star, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Alunos e Retenção', href: '/anamneses', label: 'Anamneses', icon: ClipboardList, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
+  { secao: 'Gestão', href: '/operacional', label: 'Gestão Operacional', icon: ClipboardList, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Gestão', href: '/escala', label: 'Escala', icon: CalendarDays, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
+  { secao: 'Gestão', href: '/equipe', label: 'Equipe', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'moderator', 'user', 'gerente'], masterOnly: false, isNew: true },
+  { secao: 'Gestão', href: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isGroup: true },
+  { secao: 'Gestão', href: '#gerencial', label: 'Gerencial', icon: Briefcase, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false, isGerencial: true },
+  { secao: 'Gestão', href: '/backups', label: 'Backups', icon: Database, roles: ['admin'], masterOnly: false },
+  { secao: 'Gestão', href: '/admin/automacoes', label: 'Automações', icon: Zap, roles: ['admin'], masterOnly: false, isNew: true },
+  { secao: 'Administração', href: '/admin-users', label: 'Usuários', icon: Settings, roles: ['admin'], masterOnly: true },
+  { secao: 'Administração', href: '/admin/seguranca-propriedade', label: 'Segurança e PI', icon: Shield, roles: ['admin'], masterOnly: false },
 ];
 
+// Acessos antigos mantidos até a unificação funcional ser homologada.
 const gerencialItems = [
-  { href: '/operacional', label: 'Gestão Operacional', icon: ClipboardList, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/tarefas', label: 'Tarefas', icon: CheckSquare, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/equipe', label: 'Equipe', icon: Users, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'moderator', 'user', 'gerente'], masterOnly: false, isNew: true },
   { href: '/reunioes', label: 'Reuniões', icon: Handshake, roles: ['admin', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/cancelamentos', label: 'Cancelamentos', icon: UserX, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
-  { href: '/nps/respostas', label: 'NPS', icon: Star, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/anamneses', label: 'Anamneses', icon: ClipboardList, roles: ['admin', 'coordenador', 'gerente'], masterOnly: false, isNew: true },
-
-  { href: '/escala', label: 'Escala', icon: CalendarDays, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
   { href: '/estoque', label: 'Estoque', icon: Package, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
-  { href: '/comissoes', label: 'Comissão', icon: DollarSign, roles: ['admin', 'recepcao', 'comercial', 'coordenador', 'gerente'], masterOnly: false },
 ];
 
 
@@ -122,7 +123,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
 
   const { data: ehAdminGeral } = useAdminGeral();
   const navItems = useMemo(
-    () => allNavItems.filter((i) => canSee(i) && (!exigeAdminGeral(i.href) || ehAdminGeral === true)),
+    () => allNavItems.filter((i) => ((i as any).isGerencial || canSee(i)) && (!exigeAdminGeral(i.href) || ehAdminGeral === true)),
     [userRole, user?.email, paginasPermitidas, ehAdminGeral],
   );
   const gerencialVisible = useMemo(() => gerencialItems.filter(canSee), [userRole, user?.email, paginasPermitidas]);
@@ -151,10 +152,6 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
   useEffect(() => {
     if (isGerencialRoute) setGerencialOpen(true);
   }, [isGerencialRoute]);
-
-  // Onde o grupo Gerencial é inserido: antes do primeiro item "de gestão" visível
-  const gerencialAnchor =
-    navItems.find((i) => ['/backups', '/admin/automacoes', '/admin-users'].includes(i.href))?.href ?? null;
 
   const renderNavItem = (item: (typeof allNavItems)[number]) => {
     const Icon = item.icon;
@@ -251,7 +248,7 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
         )}
       >
         <div {...(!gerencialOpen ? { inert: '' } : {})} className="pl-4 mt-0.5 space-y-0.5 border-l border-sidebar-border/50 ml-4">
-          {gerencialVisible.map((sub) => renderNavItem(sub))}
+          {gerencialVisible.map((sub) => renderNavItem(sub as any))}
         </div>
       </div>
     </div>
@@ -356,15 +353,20 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
       )}
 
       <nav className="flex-1 px-2 py-2 space-y-0.5 overflow-y-auto">
-        {navItems.map((item) => (
-          <div key={item.href}>
-            {gerencialVisible.length > 0 && gerencialAnchor === item.href && GerencialGroup()}
-            {(item as any).isGroup
-              ? financeiroVisible.length > 0 && FinanceiroGroup()
-              : renderNavItem(item)}
-          </div>
-        ))}
-        {gerencialVisible.length > 0 && !gerencialAnchor && GerencialGroup()}
+        {Array.from(new Set(navItems.map((i) => i.secao))).map((secao) => {
+          const itens = navItems.filter((i) => i.secao === secao).map((item) => {
+            if ((item as any).isGerencial) return gerencialVisible.length > 0 ? <div key={item.href}>{GerencialGroup()}</div> : null;
+            if ((item as any).isGroup) return financeiroVisible.length > 0 ? <div key={item.href}>{FinanceiroGroup()}</div> : null;
+            return <div key={item.href}>{renderNavItem(item)}</div>;
+          }).filter(Boolean);
+          if (itens.length === 0) return null;
+          return (
+            <div key={secao} className="pt-2 first:pt-0">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">{secao}</p>
+              <div className="space-y-0.5">{itens}</div>
+            </div>
+          );
+        })}
       </nav>
 
 
