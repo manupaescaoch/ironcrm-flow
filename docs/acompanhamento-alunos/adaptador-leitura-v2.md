@@ -1,5 +1,9 @@
 # Acompanhamento — preparação de leitura v2.0
 
+## Continuação — 22/11/2026, 12:14 UTC
+
+Núcleo de composição E1/E3 e whitelist E4 implementados localmente, sem transporte ou alteração de produção. **26 testes novos/58 asserções aprovados**, lint e compilação OK; os 77 testes anteriores não foram repetidos. O usuário confirmou que cliente/consentimento/catálogo ainda não estão homologados. Resultados, limites e configuração indispensável no OS: [composicao-e-oauth-pendencias.md](composicao-e-oauth-pendencias.md). As seções abaixo são evidências históricas das etapas anteriores; não afirmam integração real.
+
 ## Retomada — 22/11/2026, 12:08 UTC
 
 ### Resultados

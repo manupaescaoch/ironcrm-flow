@@ -1,5 +1,12 @@
 # Roadmap
 
+## Acompanhamento — composição pendente — 22/11/2026 12:14 UTC
+- [x] Entregar configuração indispensável no EVO OS para cliente/consentimento/catálogo, conforme confirmação de 12:16 UTC de que não estão homologados; docs/acompanhamento-alunos/composicao-e-oauth-pendencias.md, sem tokens/chaves compartilhados.
+- [x] Núcleo puro E1/E3 e whitelist E4 implementados com unidade/período/foto estável, sem ativação remota ou mudanças nos leitores originais. Composição final E2/E5/envelopes das nove abas depende dos bloqueios abaixo.
+- [x] Conferir evidências disponíveis de OAuth/vínculos; usuário confirmou ausência de homologação, código de consentimento OS usa texto Financeiro e CRM não possui armazenamento específico localizado; nenhuma credencial lida ou cliente registrado.
+- [x] Executar somente 26 testes novos/58 asserções: aprovados, lint e compilação OK; 77 anteriores não repetidos. Relatório de resultados/configuração/bloqueios entregue; E0, produção e publicação preservados.
+- [ ] Leitura real das nove abas: bloqueada por cliente/consentimento/concessão/catálogo não homologados e ausência de transporte/callback/armazenamento servidor/cursor autorizado; não é permitido contornar ou alterar produção para validar.
+
 ## Acompanhamento — retomada sem publicação — 22/11/2026 12:08 UTC
 - [x] Auditar OAuth e leitores no snapshot atual do OS; descoberta pública OAuth HTTP 200 com código/refresh/PKCE S256, sem credenciais da cópia, dados de alunos ou alterações hospedadas.
 - [x] Completar conversores brutos E2/E5 no adaptador existente; 77 testes locais/198 asserções aprovados e lint OK; E0 e transporte desligados. Resultados em docs/acompanhamento-alunos/adaptador-leitura-v2.md.
