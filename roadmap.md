@@ -4,7 +4,7 @@
 - [x] Registrar conferência real informada: 9 aprovadas, 0 divergentes, 3 Treinos inconclusivas.
 - [x] Conferir destinos, permissões, horários, duplicidade e cortes sem retroativos; 40 testes aprovados; proteções implantadas somente em retencao-rotinas, recusa 401 confirmada sem credencial.
 - [x] Entregar aptidão: Ausentes preparada para autorização; Renovações sem prova de não renovação e Aniversariantes com permissões/telefone pendentes. 18 agendas (17 ativas), 0 agendas/ativações/execuções de retenção; sem mensagens/publicação.
-- [ ] Tratamento de aniversariantes sem telefone: aguarda resposta à pergunta aberta; regra atual sem Abrir preservada.
+- [x] Tratamento sem telefone aprovado em 23/11 07:11 UTC: manter aviso manual no Comercial sem Abrir; consultar cadastro e confirmar Enviado somente após realizar contato. Rotina continua desligada.
 - [ ] Renovações: depende de prova de não renovação fornecida pela origem, sem inferências.
 - [ ] Aniversariantes: revisão da confirmação por conta ativa/perfil autorizado pendente para outra etapa; sem alterações de permissões nesta preparação.
 
