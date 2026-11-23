@@ -11,6 +11,7 @@ import { receberBotaoFuTecnico } from '../_shared/fuTecnicoBotoes.ts';
 import { receberBotaoFuGerencial } from '../_shared/fuGerencialBotoes.ts';
 import { receberBotaoFuMatriculados } from '../_shared/fuMatriculadosBotoes.ts';
 import { receberBotaoComercial } from '../_shared/fuComercialIndividual.ts';
+import { receberBotaoRetencao } from '../_shared/retencaoBotoes.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -42,6 +43,9 @@ Deno.serve(async (req) => {
       }
       if (await receberBotaoFuTecnico(admin, cq)) {
         return new Response(JSON.stringify({ ok: true, fu_tecnico: true }), { status: 200 });
+      }
+      if (await receberBotaoRetencao(admin, cq)) {
+        return new Response(JSON.stringify({ ok: true, retencao: true }), { status: 200 });
       }
       if (await receberBotaoPresenca(admin, cq)) {
         return new Response(JSON.stringify({ ok: true, presenca_experimental: true }), { status: 200 });

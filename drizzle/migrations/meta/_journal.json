@@ -519,6 +519,20 @@
       "when": 1795386512911,
       "tag": "0073_comissao_ajuste_manual_auditado",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795392037774,
+      "tag": "0074_retencao_execucoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795392071800,
+      "tag": "0075_retencao_confirmar_nome",
+      "breakpoints": true
     }
   ]
 }

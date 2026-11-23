@@ -5290,6 +5290,68 @@ export type Database = {
         }
         Relationships: []
       }
+      retencao_execucoes: {
+        Row: {
+          aluno_nome: string | null
+          aluno_ref: string | null
+          atualizado_em: string
+          chave: string
+          confirmado_em: string | null
+          confirmado_por: string | null
+          criado_em: string
+          etapa: string | null
+          id: string
+          referencia: string
+          rotina: string
+          status: string
+          telegram_chat_id: number | null
+          telegram_message_id: number | null
+          unidade_id: string
+        }
+        Insert: {
+          aluno_nome?: string | null
+          aluno_ref?: string | null
+          atualizado_em?: string
+          chave: string
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          criado_em?: string
+          etapa?: string | null
+          id?: string
+          referencia: string
+          rotina: string
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+          unidade_id: string
+        }
+        Update: {
+          aluno_nome?: string | null
+          aluno_ref?: string | null
+          atualizado_em?: string
+          chave?: string
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          criado_em?: string
+          etapa?: string | null
+          id?: string
+          referencia?: string
+          rotina?: string
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retencao_execucoes_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reuniao_anexos: {
         Row: {
           created_at: string
@@ -7671,6 +7733,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      retencao_aniversario_confirmar: {
+        Args: {
+          p_chat: number
+          p_id: string
+          p_message: number
+          p_telegram_user: number
+        }
+        Returns: Json
       }
       seguranca_admin_geral: { Args: { _uid: string }; Returns: boolean }
       seguranca_ativar_aviso: {

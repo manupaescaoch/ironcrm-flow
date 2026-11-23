@@ -1,5 +1,14 @@
 # Roadmap
 
+## Rotinas de retenção desligadas — 23/11/2026
+- [x] Homologar 12 leituras de serviço (unidade, paginação, duplicidade, cobertura).
+- [x] Implantar Renovações, Ausentes, Treinos e Aniversariantes desligadas, com proteção contra repetição e Enviado no aniversário.
+- [ ] Comparar com as cinco abas logadas: aguarda sessão autorizada do administrador.
+- [ ] Renovações D+1: a fonte não comprova contrato vencido sem renovação.
+- [ ] Botão Abrir do aniversário: a fonte não fornece telefone confiável.
+- [ ] Treinos: cobertura parcial no EVO OS (informada na mensagem).
+- [ ] Ativação e agendamentos: aguardam aprovação explícita.
+
 ## Consumidor OS com Secret administrativo — 22/11/2026 23:32 UTC
 - [x] Preparar consumidor server-only com EVO_OS_SERVICE_API_KEY, Bearer e modo service, sem sessão/fallback e com escopo das três unidades; módulo interno não conectado às agendas ou abas.
 - [x] Validar contrato, cobertura, paginação independente, limites e falhas com fixtures isoladas: 45 testes aprovados, incluindo preservação das cinco abas; nenhuma consulta operacional.

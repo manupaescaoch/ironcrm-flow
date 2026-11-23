@@ -1,0 +1,10 @@
+# Rotinas de retenção — implantadas desligadas (23/11/2026)
+
+- Executor `retencao-rotinas` (somente senha das automações; 401 sem ela). Sem agendamento criado.
+- Ativação por rotina: `app_config.retencao_rotinas_ativacao` = JSON `{"rotina":"AAAA-MM-DD"}`. Ausente = simulação sem gravações nem envios.
+- Duplicidade: chave única em `retencao_execucoes` reservada antes do envio; falha de entrega fica `incerto`, sem reenvio.
+- Renovações: D-30 Coordenadores, D-15/D-7/D-1 Comercial (Recepção), D-3 Gerência. D+1 indisponível: a fonte só lista contratos vigentes. Só a etapa do dia; sem retroativo à ativação. Cobertura parcial bloqueia.
+- Ausentes: segunda 9h, lista consolidada (>7 dias), Comercial.
+- Treinos: segunda 8h21, vencidos + a vencer em 7 dias, Coordenadores; cobertura parcial e “sem prescrição indisponível” escritos na mensagem.
+- Aniversariantes: diário 14h30, Comercial, botão Enviado (`rac:`) confirmado por função de servidor que valida grupo, mensagem original, Telegram vinculado e unidade. Abrir só com telefone confiável — a fonte não fornece telefone hoje.
+- Simulação real (segunda 23/11, referência ajustada): Setúbal ren 6/aus 1/tre 1/ani 1; Boa Viagem 11/1/2/0; Madalena 16/1/2/0. Comparação com as abas logadas: pendente.
