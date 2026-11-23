@@ -8,3 +8,9 @@
 - Treinos: segunda 8h21, vencidos + a vencer em 7 dias, Coordenadores; cobertura parcial e “sem prescrição indisponível” escritos na mensagem.
 - Aniversariantes: diário 14h30, Comercial, botão Enviado (`rac:`) confirmado por função de servidor que valida grupo, mensagem original, Telegram vinculado e unidade. Abrir só com telefone confiável — a fonte não fornece telefone hoje.
 - Simulação real (segunda 23/11, referência ajustada): Setúbal ren 6/aus 1/tre 1/ani 1; Boa Viagem 11/1/2/0; Madalena 16/1/2/0. Comparação com as abas logadas: pendente.
+
+## Homologação final (23/11/2026, 00h UTC)
+- Comparação com as abas: PENDENTE nas 3 unidades e 4 rotinas. A leitura das abas recusou a sessão administrativa disponível ao agente (401 no servidor; tela mostra "Acesso não autorizado"). Exige sessão real do admin no navegador, com vínculo EVO OS ativo.
+- Grupos Telegram conectados: COMERCIAL, COORDENADOR e GERÊNCIA em Setúbal, Boa Viagem e Madalena.
+- 11 testes das rotinas passam (fuso Recife, sem retroativo, D+1 desligado, cobertura parcial em Treinos, Abrir só com telefone confiável, chave única por aluno/dia).
+- Nada gravado em `retencao_execucoes` (0 linhas); nenhum agendamento criado; nenhum envio a alunos.
