@@ -628,3 +628,5 @@
 - [x] Trocar só ZAPI_COMERCIAL_CLIENT_TOKEN pelo campo seguro (salvo 2x).
 - [ ] Validar conexão comercial: Z-API recusa ("Instance not found") desde a troca — aguarda o usuário conferir o token ativo no painel Z-API.
 - [ ] ZAPI_CLIENT_TOKEN e ZAPI_OPERACIONAL_CLIENT_TOKEN (não usados): manter ou apagar — aguarda decisão.
+
+- [x] Ausentes ativada em 23/11/2026: agendamento semanal segunda 09h Recife (job retencao-ausentes-seg-09h).
