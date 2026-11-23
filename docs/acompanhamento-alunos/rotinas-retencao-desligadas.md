@@ -14,3 +14,10 @@
 - Grupos Telegram conectados: COMERCIAL, COORDENADOR e GERÊNCIA em Setúbal, Boa Viagem e Madalena.
 - 11 testes das rotinas passam (fuso Recife, sem retroativo, D+1 desligado, cobertura parcial em Treinos, Abrir só com telefone confiável, chave única por aluno/dia).
 - Nada gravado em `retencao_execucoes` (0 linhas); nenhum agendamento criado; nenhum envio a alunos.
+
+## Diagnóstico do "Acesso não autorizado" nas abas (23/11/2026)
+
+- Causa: a sessão usada pelo agente na conferência é emitida pelo ambiente de testes e não carrega identificador de sessão persistida. O `acompanhamento-oauth` exige sessão real ativa (verificação deliberada) e responde `sem_acesso` (401) antes de qualquer checagem de papel, página ou EVO OS.
+- Não é falha de permissão de página nem da integração EVO OS: a conta do administrador é `admin`, o que libera as três unidades homologadas; Aflitos e Santa Cruz continuam fora do escopo.
+- Nenhum código, autenticação de serviço, agendamento ou rotina foi alterado.
+- Comparações com as abas: 0/12 — dependem de leitura feita pela sessão real do administrador.
