@@ -1,5 +1,26 @@
 # Rotinas de retenção — implantadas desligadas (23/11/2026)
 
+## Preparação operacional atual — 23/11/2026 07:03 UTC
+
+Resultado real informado pelo administrador: **9 aprovadas, 0 divergentes, 3 inconclusivas**. Renovações, Ausentes e Aniversariantes tiveram suas leituras aprovadas em Setúbal, Boa Viagem e Madalena; isso não certifica, por si só, elegibilidade de contato ou autorização dos botões. As seções históricas abaixo ficam preservadas.
+
+| Rotina | Aptidão para agendamento futuro | Horário Recife | Impedimento |
+| --- | --- | --- | --- |
+| Renovações | NÃO | Seg–sex 08h, respeitando janela útil | O leitor normalizado não fornece prova explícita de ausência de renovação. `Vigente` não basta. D+1 continua desligado; todos os avisos sem essa prova são suprimidos. |
+| Ausentes | SIM, após autorização expressa | Segunda 09h | Nenhum impedimento operacional identificado nas verificações de leitura/destino; manter lista consolidada no Comercial (>7 dias). Listas extensas são divididas só pelo limite do Telegram, não por aluno. |
+| Aniversariantes | NÃO, por enquanto | Diário 14h30 | Falta decisão sobre alunos sem telefone e revisão da confirmação Enviado: a função vigente aceita admin ou vínculo à unidade, sem exigir perfil comercial/receptionista nem revalidar suspensão da conta. |
+| Treinos | NÃO | Não agendar | Cobertura parcial; bloqueio explícito no executor mesmo com data configurada. |
+
+**Verificações somente leitura:** os três grupos necessários (Comercial, Coordenadores e Gerência) constam conectados e com destino nas três unidades. A presença/permissão efetiva do bot para enviar e a composição humana dos grupos não foram certificadas com mensagens de teste. Há 18 agendamentos existentes (17 ativos/1 inativo), nenhum de retenção, nenhuma configuração de ativação de retenção e 0 execuções de retenção.
+
+**Proteções preparadas:** horário e data de ativação checados antes da primeira reserva e novamente antes de cada reserva; só o minuto previsto, sem recuperar uma ocorrência perdida. Data futura não libera envio hoje. Chave única é reservada antes do envio; entrega incerta não é repetida. Credencial das agendas continua exclusivamente no servidor; nenhum teste de envio ou consulta com essa credencial foi executado nesta preparação. O campo de prova de não renovação não é inventado, inferido por nome ou preenchido pelo navegador.
+
+**Sem telefone:** proposta pendente de decisão: aviso no Comercial sem Abrir, consulta manual do cadastro e Enviado somente depois de contato realizado. Não pesquisar/misturar pessoas por nome e não inventar telefone. Abrir só será disponibilizado com fonte confiável vinculada ao identificador do aluno. A rotina atualmente não recebe essa fonte, portanto não mostra Abrir.
+
+**Pendências para outra autorização:** prover prova de não renovação no contrato de leitura de Renovações; restringir confirmação de aniversário à conta ativa e ao perfil autorizado da mesma unidade, com teste isolado; decidir tratamento sem telefone; só então autorizar os agendamentos aptos. Nenhuma mudança de permissão ou banco feita nesta etapa.
+
+**Validação desta preparação:** 40 testes de planejamento/comparação aprovados; somente `retencao-rotinas` implantada com as proteções, continuando desligada. Requisição com credencial inválida recusada com 401 antes da leitura/planejamento. Verificação final: 18 agendas / 17 ativas, 0 agendas de retenção, 0 configurações de ativação e 0 execuções. Não testado o envio real por proibição explícita do administrador; nenhum FU existente alterado.
+
 - Executor `retencao-rotinas` (somente senha das automações; 401 sem ela). Sem agendamento criado.
 - Ativação por rotina: `app_config.retencao_rotinas_ativacao` = JSON `{"rotina":"AAAA-MM-DD"}`. Ausente = simulação sem gravações nem envios.
 - Duplicidade: chave única em `retencao_execucoes` reservada antes do envio; falha de entrega fica `incerto`, sem reenvio.

@@ -1,7 +1,7 @@
 import { authorizeCronOnly, CRON_CORS_HEADERS } from '../_shared/cronAuth.ts';
 import { adminClient, resolveGrupoUnidade, sendTelegramMessage } from '../_shared/telegram.ts';
 import { criarLeitorServicoOS, type AbaServicoOS } from '../_shared/acompanhamentoServico.ts';
-import { ROTINAS_RETENCAO, UNIDADES_RETENCAO, planejarRenovacoes, planejarAusentes, planejarTreinos, planejarAniversariantes, tecladoAniversarioRetencao, type RotinaRetencao, type Plano } from '../_shared/retencaoRotinas.ts';
+import { ROTINAS_RETENCAO, UNIDADES_RETENCAO, autorizarHorarioRetencao, planejarRenovacoes, planejarAusentes, planejarTreinos, planejarAniversariantes, tecladoAniversarioRetencao, type RotinaRetencao, type Plano } from '../_shared/retencaoRotinas.ts';
 
 /** Off by default: without an activation date in app_config.retencao_rotinas_ativacao the run is a simulation with no writes or sends. */
 const ABA: Record<RotinaRetencao, AbaServicoOS> = { renovacoes: 'renovacoes', ausentes: 'frequencia', treinos: 'treinos', aniversariantes: 'aniversariantes' };
@@ -49,10 +49,13 @@ Deno.serve(async (req) => {
       const r: any = { estado: plano.estado, motivo: plano.motivo, avisos: plano.avisos.length, observacoes: plano.observacoes, enviados: 0, duplicados: 0, falhas: 0 };
       resultado[UNIDADES_RETENCAO[unidadeId]] = r;
       if (!ativadoEm || plano.estado !== 'ok') { r.modo = 'simulacao'; continue; }
+      const horario = autorizarHorarioRetencao(rotina, ativadoEm, agora);
+      if (!horario.permitido) { r.modo = 'bloqueado'; r.motivo = horario.motivo; continue; }
       const grupos: Record<string, any> = {};
       for (const a of plano.avisos) {
         grupos[a.grupo] ??= await resolveGrupoUnidade(admin, unidadeId, [a.grupo]);
         const g = grupos[a.grupo]; if (!g) { r.falhas++; r.motivo = `grupo_${a.grupo}_ausente`; continue; }
+        if (!autorizarHorarioRetencao(rotina, ativadoEm, new Date()).permitido) { r.motivo = 'fora_do_horario'; break; }
         // Claim first: the unique key prevents a second send even if this run is retried.
         const { data: claim, error } = await admin.from('retencao_execucoes').insert({ rotina, unidade_id: unidadeId, chave: a.chave, etapa: a.etapa, referencia: a.referencia, aluno_ref: a.alunoRef, aluno_nome: a.alunoNome, telegram_chat_id: g.telegram_chat_id }).select('id').maybeSingle();
         if (error || !claim) { r.duplicados++; continue; }

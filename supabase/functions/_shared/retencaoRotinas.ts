@@ -16,12 +16,25 @@ export const HORARIOS_RETENCAO = {
   renovacoes: { dias: 'seg-sex', hora: '08:00' }, ausentes: { dias: 'seg', hora: '09:00' },
   treinos: { dias: 'seg', hora: '08:21' }, aniversariantes: { dias: 'diário', hora: '14:30' },
 } as const;
+/** Fail closed before any reservation. No catch-up outside the scheduled minute/date. */
+export function autorizarHorarioRetencao(rotina: RotinaRetencao, ativadoEm: string | null, agora: Date) {
+  if (!ativadoEm || !/^\d{4}-\d{2}-\d{2}$/.test(ativadoEm) ||
+    !Number.isFinite(Date.parse(ativadoEm)) || new Date(ativadoEm).toISOString().slice(0, 10) !== ativadoEm)
+    return { permitido: false, motivo: 'ativacao_ausente' };
+  if (rotina === 'treinos') return { permitido: false, motivo: 'treinos_nao_homologado' };
+  if (hojeRecife(agora) < ativadoEm) return { permitido: false, motivo: 'antes_da_ativacao' };
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Recife', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(agora);
+  if (hora !== HORARIOS_RETENCAO[rotina].hora) return { permitido: false, motivo: 'fora_do_horario' };
+  if (rotina === 'ausentes' && diaSemanaRecife(agora) !== 1) return { permitido: false, motivo: 'somente_segunda' };
+  if (rotina === 'renovacoes' && !janelaEnvioFu(agora).permitido) return { permitido: false, motivo: 'fora_da_janela_util' };
+  return { permitido: true, motivo: null };
+}
 export type Aviso = {
   rotina: RotinaRetencao; unidadeId: string; chave: string; etapa: string | null; referencia: string;
   grupo: GrupoRetencao; texto: string; alunoRef: string | null; alunoNome: string | null; botaoEnviado: boolean; link?: string | null;
 };
 export type Plano = { estado: 'ok' | 'bloqueado' | 'fora_do_dia'; motivo?: string; avisos: Aviso[]; observacoes: string[] };
-type Item = { student_uid?: string; registro_uid?: string; nome?: string; data?: string; dias?: number; status?: string; nascimento?: string; professor?: string | null };
+type Item = { student_uid?: string; registro_uid?: string; nome?: string; data?: string; dias?: number; status?: string; nascimento?: string; professor?: string | null; renovado?: boolean };
 
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dataBR = (d: string) => d.split('-').reverse().join('/');
@@ -50,8 +63,10 @@ export function planejarRenovacoes(unidadeId: string, resp: any, agora: Date, at
   const itens: Item[] = resp.itens ?? [];
   if (!idsUnicos(itens, 'registro_uid')) return { estado: 'bloqueado', motivo: 'identidade_duplicada', avisos: [], observacoes: obs };
   obs.push('D+1 indisponível: a fonte lista somente contratos vigentes, sem comprovar vencido sem renovação.');
+  if (itens.some(i => i.renovado === undefined)) obs.push('Sem prova explícita de ausência de renovação: contrato vigente não autoriza aviso.');
   const avisos: Aviso[] = [];
   for (const i of itens) {
+    if (i.renovado !== false) continue;
     if (i.status !== 'Vigente' || !i.data || !iso.test(i.data) || !i.nome?.trim()) continue;
     for (const e of ETAPAS_RENOVACAO) {
       if (e.id === 'D+1') continue;

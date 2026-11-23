@@ -1,5 +1,13 @@
 # Roadmap
 
+## Preparação operacional das três rotinas — 23/11/2026 07:03 UTC
+- [x] Registrar conferência real informada: 9 aprovadas, 0 divergentes, 3 Treinos inconclusivas.
+- [x] Conferir destinos, permissões, horários, duplicidade e cortes sem retroativos; 40 testes aprovados; proteções implantadas somente em retencao-rotinas, recusa 401 confirmada sem credencial.
+- [x] Entregar aptidão: Ausentes preparada para autorização; Renovações sem prova de não renovação e Aniversariantes com permissões/telefone pendentes. 18 agendas (17 ativas), 0 agendas/ativações/execuções de retenção; sem mensagens/publicação.
+- [ ] Tratamento de aniversariantes sem telefone: aguarda resposta à pergunta aberta; regra atual sem Abrir preservada.
+- [ ] Renovações: depende de prova de não renovação fornecida pela origem, sem inferências.
+- [ ] Aniversariantes: revisão da confirmação por conta ativa/perfil autorizado pendente para outra etapa; sem alterações de permissões nesta preparação.
+
 ## Tela sem cobertura — 23/11/2026
 - [x] Tratar ausência de cobertura e integração desligada na leitura direta como resultado indisponível HTTP 200, mantendo recusas de acesso, limites e falhas reais; função implantada.
 - [x] Validar 43 testes, unidade fora do catálogo e cobertura ausente na origem; navegador autenticado com resposta controlada mostra Gestão de Alunos/Aflitos e Dados ainda indisponíveis, zero erros JS. Sem ativação, envio ou publicação.
@@ -7,12 +15,12 @@
 ## Conferência de Ausentes — 23/11/2026 06:45 UTC
 - [x] Revisar somente Ausentes: referência/dias/cobertura da lista individual, sem comparar datas geográficas a campos ausentes no serviço; ausência explícita permanece inconclusiva.
 - [x] Validar 41 testes de comparação/leitores e implantar somente retencao-conferencia; identificadores, campos, janela e cobertura preservados; Treinos parcial permanece inconclusivo.
-- [ ] Reexecutar 12 comparações: sessão disponibilizada ao agente recusada com 401 sessao_invalida; aguarda clique do administrador em Conferir com rotinas usando seu login real. Sem gravações, agendas, mensagens ou publicação.
+- [x] Conferência real executada pelo administrador: resultado informado em 23/11 07:03 UTC, 9 aprovadas / 0 divergentes / 3 inconclusivas (Treinos); não representa reexecução pelo agente.
 
 ## Rotinas de retenção desligadas — 23/11/2026
 - [x] Homologar 12 leituras de serviço (unidade, paginação, duplicidade, cobertura).
 - [x] Implantar Renovações, Ausentes, Treinos e Aniversariantes desligadas, com proteção contra repetição e Enviado no aniversário.
-- [ ] Comparar com as cinco abas logadas: aguarda sessão autorizada do administrador.
+- [x] Comparação real informada pelo administrador: Renovações, Ausentes e Aniversariantes aprovadas nas três unidades; Treinos inconclusivo por cobertura parcial.
 - [ ] Renovações D+1: a fonte não comprova contrato vencido sem renovação.
 - [ ] Botão Abrir do aniversário: a fonte não fornece telefone confiável.
 - [ ] Treinos: cobertura parcial no EVO OS (informada na mensagem).
