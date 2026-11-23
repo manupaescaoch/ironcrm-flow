@@ -1,5 +1,10 @@
 # Roadmap
 
+## Conferência de Ausentes — 23/11/2026 06:45 UTC
+- [x] Revisar somente Ausentes: referência/dias/cobertura da lista individual, sem comparar datas geográficas a campos ausentes no serviço; ausência explícita permanece inconclusiva.
+- [x] Validar 41 testes de comparação/leitores e implantar somente retencao-conferencia; identificadores, campos, janela e cobertura preservados; Treinos parcial permanece inconclusivo.
+- [ ] Reexecutar 12 comparações: sessão disponibilizada ao agente recusada com 401 sessao_invalida; aguarda clique do administrador em Conferir com rotinas usando seu login real. Sem gravações, agendas, mensagens ou publicação.
+
 ## Rotinas de retenção desligadas — 23/11/2026
 - [x] Homologar 12 leituras de serviço (unidade, paginação, duplicidade, cobertura).
 - [x] Implantar Renovações, Ausentes, Treinos e Aniversariantes desligadas, com proteção contra repetição e Enviado no aniversário.

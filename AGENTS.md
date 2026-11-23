@@ -1,4 +1,5 @@
 # Architecture Decisions
+- Absence homologation compares the individual attendance list's explicit days, reference and coverage across nested user and flattened service envelopes; geographic period metadata belongs to a different dataset, and missing individual evidence stays inconclusive.
 - FU CRM defaults off; server test allowlists precede SQL role/unit checks, independent of UI flags.
 - FU forms bind loaded contacts to task/lead/enrollment/unit; Operação reads task confirmations, while commercial conditional updates verify read-back and stable existing interaction IDs without schema changes.
 - Telegram FU visual failures never roll back confirmation or resend a notification.

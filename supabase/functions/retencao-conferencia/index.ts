@@ -5,7 +5,7 @@ import { LEITOR_OS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
 import { apiKeyHabilitada, pedidoApiKey, usuarioAtivoCRM } from '../_shared/acompanhamentoApiKey.ts';
 import { criarLeitorServicoOS } from '../_shared/acompanhamentoServico.ts';
 import { UNIDADES_RETENCAO } from '../_shared/retencaoRotinas.ts';
-import { CONSULTAS_CONFERENCIA, compararConsulta, lerTodasPaginas, type ConsultaConferencia } from '../_shared/retencaoConferencia.ts';
+import { CONSULTAS_CONFERENCIA, compararConsulta, lerTodasPaginas, preservarMetadadosAusentes, type ConsultaConferencia } from '../_shared/retencaoConferencia.ts';
 
 /** Admin-only, read-only: compares tab reads (admin's live session) with service reads. No writes, sends or schedules. */
 const env = (n: string) => Deno.env.get(n) ?? '';
@@ -44,7 +44,8 @@ Deno.serve(async req => {
         const p = await pedidoApiKey(chave, id, sessao, unidades, unidade, q.aba, q.cursor ?? null, 200);
         const r = await httpOS(LEITOR_OS, p.init);
         if (r.status !== 200) return erroDireto(r.status, null).corpo;
-        return respostaDiretaV2(r.body, q.aba, p.escopo.unidadeOS, q.cursor ?? null);
+        const normal = respostaDiretaV2(r.body, q.aba, p.escopo.unidadeOS, q.cursor ?? null);
+        return q.aba === 'frequencia' ? preservarMetadadosAusentes(normal, r.body) : normal;
       } catch { return { estado: 'indisponivel', motivo: 'falha_leitura' }; }
     };
     const lerServico = (unidade: string) => (q: { aba: ConsultaConferencia; cursor?: string | null }) =>
