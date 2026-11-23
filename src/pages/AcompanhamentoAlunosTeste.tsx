@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { FrequenciaHorario } from '@/components/acompanhamento/FrequenciaHorario';
 import { ReguaRenovacao } from '@/components/acompanhamento/ReguaRenovacao';
 import { useAuth } from '@/contexts/AuthContext';
+import { ConferirRotinas } from '@/components/acompanhamento/ConferirRotinas';
 import { useUnidade } from '@/contexts/UnidadeContext';
 import { abasAcompanhamento } from '@/lib/acompanhamentoAlunosTeste';
 import { useAcompanhamentoLeitura } from '@/hooks/useAcompanhamentoLeitura';
@@ -120,6 +121,7 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
 }
 
 function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidadeId: string; usuarioId: string }) {
+  const { isAdmin } = useAuth();
   const [aba, setAbaAtual] = useState('renovacoes');
   // Tabs load on first visit and stay mounted: no parallel burst to EVO OS (it answered 503 to simultaneous reads) and no refetch when returning.
   const [visitadas, setVisitadas] = useState<string[]>(['renovacoes']);
@@ -134,7 +136,7 @@ function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidade
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Users className="h-3.5 w-3.5" aria-hidden="true" /><span>Relacionamento</span></div>
           <h1 className="flex flex-wrap items-center gap-2 break-words text-2xl font-semibold text-foreground">Gestão de Alunos <Badge className="text-xs">{nome}</Badge></h1>
         </div>
-        <Button asChild variant="outline" size="sm"><Link to="/crm"><ArrowLeft className="h-4 w-4" aria-hidden="true" />CRM</Link></Button>
+        <div className="flex flex-wrap items-center gap-2">{isAdmin && <ConferirRotinas />}<Button asChild variant="outline" size="sm"><Link to="/crm"><ArrowLeft className="h-4 w-4" aria-hidden="true" />CRM</Link></Button></div>
       </div>
       <StatusLeitura estado={estados[aba] ?? null} />
     </header>
