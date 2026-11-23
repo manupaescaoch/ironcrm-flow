@@ -533,6 +533,13 @@
       "when": 1795392071800,
       "tag": "0075_retencao_confirmar_nome",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795419419880,
+      "tag": "0076_enviado_seguranca_individual",
+      "breakpoints": true
     }
   ]
 }

@@ -7502,6 +7502,10 @@ export type Database = {
             }
             Returns: Json
           }
+      fu_confirmador_liberado: {
+        Args: { _uid: string; _unidade: string }
+        Returns: boolean
+      }
       fu_crm_confirmar_envio: {
         Args: {
           p_actor: string
