@@ -89,6 +89,14 @@ export async function importarChavePrivada(jwkTexto: string) {
 }
 
 /** Closed mapping of OS statuses; bodies of errors are never forwarded. */
+export function statusLeituraDireta(corpo: unknown, status: number) {
+  const r = corpo && typeof corpo === 'object' ? corpo as Record<string, unknown> : null;
+  // A successfully authorized read with no dataset is a domain state, not a failed invocation.
+  // Authentication, malformed requests, throttling and transport failures retain their status.
+  return status === 409 && r?.estado === 'indisponivel' &&
+    ['sem_cobertura', 'integracao_desligada'].includes(String(r.motivo)) ? 200 : status;
+}
+
 export function erroDireto(status: number, retryAfter: string | null) {
   if (status === 401 || status === 403) return { http: 403, corpo: { estado: 'sem_acesso', motivo: 'revogada_ou_nao_autorizada' } };
   if (status === 409 || status === 422) return { http: 409, corpo: { estado: 'indisponivel', motivo: 'sem_cobertura' } };

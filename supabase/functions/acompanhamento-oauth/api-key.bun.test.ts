@@ -9,13 +9,15 @@ const fixtureKey = 'public-test-fixture-not-a-credential';
 let handler: ((req: Request) => Promise<Response>) | undefined;
 let enabled = false, validSession = true, banned = false, revokeAfterRead = false;
 let calls = 0, sessionChecks = 0;
+const outsideUnit = 'be605826-e8ba-485c-b62e-2b5e18642e38';
+let osStatus = 200;
 const values: Record<string, string> = {
   SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'public-fixture', SUPABASE_SERVICE_ROLE_KEY: 'public-service-fixture',
   EVO_OS_DIRETO_HABILITADO: 'true', EVO_OS_API_KEY: fixtureKey,
 };
 const ok = (data: unknown) => ({ data, error: null });
 const builder = (table: string) => {
-  const data = table === 'user_roles' ? [{ role: 'admin' }] : table === 'unidades' ? [{ id: unit }] : [];
+  const data = table === 'user_roles' ? [{ role: 'admin' }] : table === 'unidades' ? [{ id: unit }, { id: outsideUnit }] : [];
   const q = {
     select: () => q, eq: () => q,
     maybeSingle: async () => ok(null),
@@ -53,25 +55,29 @@ test('consumidor completo: inativo/sem sessão bloqueados, piloto desligado, API
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
     calls++;
+    if (osStatus !== 200) return new Response('{}', { status: osStatus });
     const headers = new Headers(init?.headers);
     const body = JSON.parse(String(init?.body));
     expect(headers.get('Authorization') === `Bearer ${fixtureKey}`).toBe(true);
     expect(headers.get('x-crm-user-ref')).toBe(body.crm_user_ref);
-    expect(headers.get('x-crm-unit-ids')).toBe(osUnit);
+    expect(JSON.parse(headers.get('x-crm-unit-ids') ?? 'null')).toEqual([osUnit]);
     return new Response(JSON.stringify({ versao: '2.0', aba: 'aniversariantes', unit_id: osUnit, respondido_em: '2026-11-22T18:44:00Z', status: 'ok', itens: [], total: 0, proximo_cursor: null }));
   }) as typeof fetch;
-  const invoke = async () => {
+  const invoke = async (selected = unit) => {
     if (!handler) throw new Error('handler_ausente');
-    return handler(new Request('https://fixture.invalid', { method: 'POST', headers: { Authorization: 'Bearer public-session-fixture' }, body: JSON.stringify({ acao: 'ler_direto', unidade_id: unit, aba: 'aniversariantes' }) }));
+    return handler(new Request('https://fixture.invalid', { method: 'POST', headers: { Authorization: 'Bearer public-session-fixture' }, body: JSON.stringify({ acao: 'ler_direto', unidade_id: selected, aba: 'aniversariantes' }) }));
   };
   try {
     const off = await invoke();
-    expect(off.status).toBe(409); expect(calls).toBe(0);
+    expect(off.status).toBe(200); expect(await off.json()).toEqual({ estado: 'indisponivel', motivo: 'integracao_desligada' }); expect(calls).toBe(0);
     enabled = true; validSession = false;
     expect((await invoke()).status).toBe(503); expect(calls).toBe(0);
     validSession = true; banned = true;
     expect((await invoke()).status).toBe(503); expect(calls).toBe(0);
     banned = false; sessionChecks = 0;
+    const unsupported = await invoke(outsideUnit);
+    expect(unsupported.status).toBe(200); expect(await unsupported.json()).toEqual({ estado: 'indisponivel', motivo: 'sem_cobertura' }); expect(calls).toBe(0);
+    sessionChecks = 0;
     const success = await invoke();
     expect(success.status).toBe(200); expect(calls).toBe(1); expect(sessionChecks).toBe(2);
     const result = await success.json();
@@ -80,6 +86,11 @@ test('consumidor completo: inativo/sem sessão bloqueados, piloto desligado, API
     // No ES256 configuration exists in this fake runtime: successful API Key proves no signing requirement.
     revokeAfterRead = true; sessionChecks = 0;
     expect((await invoke()).status).toBe(503); expect(calls).toBe(2); expect(sessionChecks).toBe(2);
+    revokeAfterRead = false; sessionChecks = 0; osStatus = 409;
+    const noCoverage = await invoke();
+    expect(noCoverage.status).toBe(200); expect(await noCoverage.json()).toEqual({ estado: 'indisponivel', motivo: 'sem_cobertura' });
+    osStatus = 403;
+    expect((await invoke()).status).toBe(403);
   } finally {
     globalThis.fetch = originalFetch;
     globals.Deno = originalDeno;

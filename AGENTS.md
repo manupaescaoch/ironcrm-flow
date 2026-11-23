@@ -1,4 +1,5 @@
 # Architecture Decisions
+- Direct accompaniment reads return expected no-coverage/disabled states as successful domain responses, not invocation errors; authentication, throttling and upstream failures retain HTTP errors, so unsupported units never grant access or blank the preview.
 - Absence homologation compares the individual attendance list's explicit days, reference and coverage across nested user and flattened service envelopes; geographic period metadata belongs to a different dataset, and missing individual evidence stays inconclusive.
 - FU CRM defaults off; server test allowlists precede SQL role/unit checks, independent of UI flags.
 - FU forms bind loaded contacts to task/lead/enrollment/unit; Operação reads task confirmations, while commercial conditional updates verify read-back and stable existing interaction IDs without schema changes.

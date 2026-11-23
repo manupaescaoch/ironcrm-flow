@@ -1,5 +1,9 @@
 # Roadmap
 
+## Tela sem cobertura — 23/11/2026
+- [x] Tratar ausência de cobertura e integração desligada na leitura direta como resultado indisponível HTTP 200, mantendo recusas de acesso, limites e falhas reais; função implantada.
+- [x] Validar 43 testes, unidade fora do catálogo e cobertura ausente na origem; navegador autenticado com resposta controlada mostra Gestão de Alunos/Aflitos e Dados ainda indisponíveis, zero erros JS. Sem ativação, envio ou publicação.
+
 ## Conferência de Ausentes — 23/11/2026 06:45 UTC
 - [x] Revisar somente Ausentes: referência/dias/cobertura da lista individual, sem comparar datas geográficas a campos ausentes no serviço; ausência explícita permanece inconclusiva.
 - [x] Validar 41 testes de comparação/leitores e implantar somente retencao-conferencia; identificadores, campos, janela e cobertura preservados; Treinos parcial permanece inconclusivo.

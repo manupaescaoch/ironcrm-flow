@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { decifrar, iniciar, receber, type Deps, type Tokens } from '../_shared/acompanhamentoOAuth.ts';
-import { ABAS_DIRETAS, assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex } from '../_shared/acompanhamentoDireto.ts';
+import { ABAS_DIRETAS, assinarDeclaracao, criarLimitador, erroDireto, importarChavePrivada, pedidoDireto, respostaDiretaV2, emissorCRM, escopoDireto, sha256Hex, statusLeituraDireta } from '../_shared/acompanhamentoDireto.ts';
 import { ISSUER_OS, LEITOR_OS, ABAS_OS, COBERTURA_OS, acessoCRM, pedidoOS, respostaOS, httpOS } from '../_shared/acompanhamentoOSContrato.ts';
 import { apiKeyHabilitada, escopoApiKey, pedidoApiKey, usuarioAtivoCRM } from '../_shared/acompanhamentoApiKey.ts';
 
@@ -62,20 +62,21 @@ Deno.serve(async req => {
     etapa='sessao_crm';
     const sessaoAtual = await sessaoCRM('unidade_id' in b ? b.unidade_id : undefined);
     if(b.acao==='ler_direto'){
+      const jsonLeitura = (body:unknown,status=200) => json(body,statusLeituraDireta(body,status));
       const modo=vars('EVO_OS_CRM_AUTH_MODO')||'api_key';
       if(modo==='api_key'){
         // Independent default-off control: the earlier ES256 activation grants nothing here.
         const chave=vars('EVO_OS_API_KEY');
-        if(!apiKeyHabilitada(vars('EVO_OS_DIRETO_HABILITADO'),vars('EVO_OS_API_KEY_HABILITADO'),chave))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
+        if(!apiKeyHabilitada(vars('EVO_OS_DIRETO_HABILITADO'),vars('EVO_OS_API_KEY_HABILITADO'),chave))return jsonLeitura({estado:'indisponivel',motivo:'integracao_desligada'},409);
         if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
-        try{escopoApiKey(sessaoAtual.unidades,b.unidade_id);}catch{return json({estado:'indisponivel',motivo:'sem_cobertura'},409);}
+        try{escopoApiKey(sessaoAtual.unidades,b.unidade_id);}catch{return jsonLeitura({estado:'indisponivel',motivo:'sem_cobertura'},409);}
         etapa='pedido_api_key';
         let preparado;
         try{preparado=await pedidoApiKey(chave,userId,sessionId,sessaoAtual.unidades,b.unidade_id,b.aba,b.cursor,b.limite,b.dias,b.inicio,b.fim);}catch{return json({estado:'erro'},400);}
         etapa='envio_os';
         const r=await httpOS(LEITOR_OS,preparado.init);
         console.log('[acompanhamento-oauth] resposta_os',{status:r.status});
-        if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
+        if(r.status!==200){const e=erroDireto(r.status,null);return jsonLeitura(e.corpo,e.http);}
         etapa='resposta_os';
         const result=respostaDiretaV2(r.body,b.aba,preparado.escopo.unidadeOS,b.cursor,(preparado.pedido as {dias?:number}).dias);
         etapa='sessao_crm_final';
@@ -83,12 +84,12 @@ Deno.serve(async req => {
         if(preparado.escopo.unidadesOS.some(id=>!final.unidadesOS.includes(id))||!apiKeyHabilitada(vars('EVO_OS_DIRETO_HABILITADO'),vars('EVO_OS_API_KEY_HABILITADO'),vars('EVO_OS_API_KEY')))return json({estado:'sem_acesso'},403);
         return json({...result,unidadeId:b.unidade_id});
       }
-      if(modo!=='es256')return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
+      if(modo!=='es256')return jsonLeitura({estado:'indisponivel',motivo:'integracao_desligada'},409);
       // Direct v2: off unless explicitly enabled AND a private key is stored; no OAuth/callback involved.
-      if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID')||!vars('EVO_OS_CRM_ISSUER')||!vars('EVO_OS_CRM_AUDIENCE'))return json({estado:'indisponivel',motivo:'integracao_desligada'},409);
+      if(vars('EVO_OS_DIRETO_HABILITADO')!=='true'||!vars('EVO_OS_CRM_ES256_PRIVATE_JWK')||!vars('EVO_OS_CRM_ES256_KID')||!vars('EVO_OS_CRM_ISSUER')||!vars('EVO_OS_CRM_AUDIENCE'))return jsonLeitura({estado:'indisponivel',motivo:'integracao_desligada'},409);
       if(!limitar(userId))return json({estado:'limite',tentarEmSegundos:60},429);
       // OS collective v2: no per-user OAuth links/grants. Scope comes only from current CRM permissions.
-      let escopo;try{escopo=escopoDireto(sessaoAtual.unidades,b.unidade_id);}catch{return json({estado:'indisponivel',motivo:'sem_cobertura'},409);}
+      let escopo;try{escopo=escopoDireto(sessaoAtual.unidades,b.unidade_id);}catch{return jsonLeitura({estado:'indisponivel',motivo:'sem_cobertura'},409);}
       const crmUserRef=await sha256Hex(`evo-crm:usuario:${userId}`);
       let pedido;try{pedido=pedidoDireto(b.aba,escopo.unidadeOS,crmUserRef,b.cursor,b.limite,b.dias,b.inicio,b.fim);}catch{return json({estado:'erro'},400);}
       const corpo=JSON.stringify(pedido);
@@ -99,7 +100,7 @@ Deno.serve(async req => {
       etapa='envio_os';
       const r=await httpOS(LEITOR_OS,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:corpo});
       console.log('[acompanhamento-oauth] resposta_os',{status:r.status});
-      if(r.status!==200){const e=erroDireto(r.status,null);return json(e.corpo,e.http);}
+      if(r.status!==200){const e=erroDireto(r.status,null);return jsonLeitura(e.corpo,e.http);}
       etapa='resposta_os';
       const result=respostaDiretaV2(r.body,b.aba,escopo.unidadeOS,b.cursor,(pedido as {dias?:number}).dias);
       etapa='sessao_crm_final';

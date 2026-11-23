@@ -51,6 +51,7 @@ describe('cinco abas diretas v2 — somente novas regras', () => {
     expect(t.pagina.indicadores['Avaliações pendentes']).toBeNull();
   });
   test('indisponibilidade e outra unidade nunca viram página com zeros', () => {
+    for (const aba of ABAS_DIRETAS) expect(apresentarDireto({ estado: 'indisponivel', motivo: 'sem_cobertura' }, pedido(aba))).toEqual({ estado: 'indisponivel', motivo: 'sem_cobertura' });
     expect(apresentarDireto(resposta('renovacoes', { ...fixture('renovacoes'), status: 'indisponivel' }), pedido('renovacoes')).estado).toBe('indisponivel');
     expect(apresentarDireto({ ...resposta('renovacoes'), unidadeId: 'outra' }, pedido('renovacoes')).estado).toBe('erro');
     expect(() => respostaDiretaV2({ ...fixture('renovacoes'), itens: [{ ...row, student_uid: 'outra:1' }] }, 'renovacoes', unit, null, 30)).toThrow();
