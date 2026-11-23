@@ -1,5 +1,11 @@
 # Roadmap
 
+## Homologação Enviado de Aniversariantes — 23/11/2026 07:13 UTC
+- [x] Preparar candidato da RPC existente, reutilizando papéis Comercial/Recepção, identidade Telegram e termo_situacao dos FU; SQL fora das migrações, sem implantação.
+- [x] Testar PostgreSQL local e callbacks com dados fictícios, incluindo identidade/unidade/PI e duas confirmações concorrentes; sem mensagens ou registros reais.
+- [x] Informar homologação isolada, não produção; demais réguas/agendas/ativação preservadas.
+- [ ] Aplicação em produção: aguarda autorização específica na pergunta aberta; depois verificar função/ACL hospedadas sem confirmações reais.
+
 ## Preparação operacional das três rotinas — 23/11/2026 07:03 UTC
 - [x] Registrar conferência real informada: 9 aprovadas, 0 divergentes, 3 Treinos inconclusivas.
 - [x] Conferir destinos, permissões, horários, duplicidade e cortes sem retroativos; 40 testes aprovados; proteções implantadas somente em retencao-rotinas, recusa 401 confirmada sem credencial.

@@ -1,0 +1,24 @@
+-- LOCAL TEST DATABASE ONLY. Minimal dependency doubles; no real identities or providers.
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid, banned_until timestamptz, deleted_at timestamptz);
+CREATE TABLE public.user_roles(user_id uuid, role text);
+CREATE FUNCTION public.has_role(uuid,text) RETURNS boolean LANGUAGE sql AS 'SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=$1 AND role=$2)';
+CREATE TABLE public.unidades(id uuid,nome text);
+CREATE TABLE public.user_unidades(user_id uuid,unidade_id uuid);
+CREATE TABLE public.telegram_users(user_id uuid,telegram_user_id bigint,status text);
+CREATE TABLE public.telegram_funcionarios(funcionario_id uuid,telegram_user_id bigint,status text);
+CREATE TABLE public.cronograma_funcionarios(id uuid,user_id uuid,unidade_id uuid,nome text,ativo boolean,cargo text,setor text);
+CREATE TABLE public.telegram_groups(unidade_id uuid,group_type text,status text,telegram_chat_id bigint);
+CREATE TABLE public.retencao_execucoes(id uuid PRIMARY KEY,rotina text,unidade_id uuid,chave text,referencia date,status text,aluno_ref text,aluno_nome text,telegram_chat_id bigint,telegram_message_id bigint,confirmado_em timestamptz,confirmado_por uuid,atualizado_em timestamptz);
+CREATE TABLE public.test_pi(user_id uuid,resultado jsonb);
+CREATE FUNCTION public.termo_situacao(uuid) RETURNS jsonb LANGUAGE sql AS 'SELECT resultado FROM public.test_pi WHERE user_id=$1';
+INSERT INTO auth.users VALUES('00000000-0000-0000-0000-000000000001',NULL,NULL);
+INSERT INTO public.user_roles VALUES('00000000-0000-0000-0000-000000000001','user');
+INSERT INTO public.unidades VALUES('00000000-0000-0000-0000-000000000000','UNIDADE FICTÍCIA');
+INSERT INTO public.user_unidades VALUES('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000000');
+INSERT INTO public.telegram_users VALUES('00000000-0000-0000-0000-000000000001',123,'conectado');
+INSERT INTO public.cronograma_funcionarios VALUES('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000000','COLABORADOR FICTÍCIO',true,'recepcao','comercial');
+INSERT INTO public.telegram_groups VALUES('00000000-0000-0000-0000-000000000000','comercial','conectado',-456);
+INSERT INTO public.test_pi VALUES('00000000-0000-0000-0000-000000000001','{"revogado":false,"bloqueadas":[]}');
+INSERT INTO public.retencao_execucoes VALUES('00000000-0000-0000-0000-000000000003','aniversariantes','00000000-0000-0000-0000-000000000000','["aniversario","00000000-0000-0000-0000-000000000000","fab23884-583b-483a-a40c-fa5161d6f710:aluno-ficticio","2026-11-23"]','2026-11-23','enviado','fab23884-583b-483a-a40c-fa5161d6f710:aluno-ficticio','ALUNO FICTÍCIO',-456,789,NULL,NULL,NULL);

@@ -1,4 +1,5 @@
 # Architecture Decisions
+- Birthday confirmation keeps the existing service-only RPC identity, locks the notice and validates persisted employee/role/unit, Telegram, PI and OS-prefixed student evidence; candidate SQL is tested locally before separately authorized production replacement, so tests never confirm real contacts.
 - Retention sends gate the configured activation date and Recife scheduled minute again before claiming; Treinos stays blocked, and renewal notices require explicit non-renewal evidence rather than a Vigente status, so homologated lists cannot authorize unproven or late contacts.
 - Direct accompaniment reads return expected no-coverage/disabled states as successful domain responses, not invocation errors; authentication, throttling and upstream failures retain HTTP errors, so unsupported units never grant access or blank the preview.
 - Absence homologation compares the individual attendance list's explicit days, reference and coverage across nested user and flattened service envelopes; geographic period metadata belongs to a different dataset, and missing individual evidence stays inconclusive.
