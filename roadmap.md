@@ -1,10 +1,16 @@
 # Roadmap
 
+## Separação aviso e confirmação — 23/11/2026 07:18 UTC
+- [x] Auditar emissores/callbacks: nenhum bloqueio coletivo Telegram/PI encontrado nos emissores; corrigida avaliação de aptidão do aviso versus confirmação individual.
+- [x] 32 testes isolados aprovados (4 executor, 2 comerciais, 5 callback, 21 regras), com envio somente a capturadores fictícios; sem mensagens reais ou ativação.
+- [x] Reavaliar: Ausentes apta para autorização; aviso de aniversário preparado, rotina completa aguarda confirmação segura; Renovações sem prova e Treinos parcial bloqueados. Comercial BV/Madalena aguarda liberação explícita; FU existentes preservados.
+- [ ] Botões individuais hospedados Matriculados/Técnico/Gerente: falta revisão de conta ativa/PI segundo requisito atual; não impede emissor nem autoriza nova ativação completa.
+
 ## Homologação Enviado de Aniversariantes — 23/11/2026 07:13 UTC
 - [x] Preparar candidato da RPC existente, reutilizando papéis Comercial/Recepção, identidade Telegram e termo_situacao dos FU; SQL fora das migrações, sem implantação.
 - [x] Testar PostgreSQL local e callbacks com dados fictícios, incluindo identidade/unidade/PI e duas confirmações concorrentes; sem mensagens ou registros reais.
 - [x] Informar homologação isolada, não produção; demais réguas/agendas/ativação preservadas.
-- [ ] Aplicação em produção: aguarda autorização específica na pergunta aberta; depois verificar função/ACL hospedadas sem confirmações reais.
+- [ ] Aplicação da confirmação em produção: ainda sem autorização específica; a revisão de separação não autoriza migração. Depois verificar função/ACL hospedadas sem confirmações reais.
 
 ## Preparação operacional das três rotinas — 23/11/2026 07:03 UTC
 - [x] Registrar conferência real informada: 9 aprovadas, 0 divergentes, 3 Treinos inconclusivas.
