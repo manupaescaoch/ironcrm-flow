@@ -6,7 +6,7 @@ const row={id,unidade_id:unit,tipo:'D+7',leads:{nome:'ALUNO FICTÍCIO',telefone:
 test('aviso comercial não exige Telegram vinculado ou PI da equipe',async()=>{
  const reads:string[]=[],writes:any[]=[];
  const admin={from:(t:string)=>{
-  reads.push(t);expect(t).toBe('formulario_envios_log');
+  reads.push(t);if(t==='app_config'){const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;}expect(t).toBe('formulario_envios_log');
   return {insert:async(v:any)=>{writes.push(v);return {error:null};},update:()=>({eq:async()=>({error:null})})};
  },rpc:async()=>{throw new Error('PI must not be checked in sending');}};
  let sends=0;

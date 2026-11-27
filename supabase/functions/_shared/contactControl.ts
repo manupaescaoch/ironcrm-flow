@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from './pausaFuUnidade.ts';
 export interface ContactIntent {
   lead_id: string;
   unidade_id: string;
@@ -37,6 +38,7 @@ export async function controlledSend(
   admin: any, intent: ContactIntent,
   send: () => Promise<{ ok: boolean; skipped: boolean; status: number; body: any }>,
 ) {
+  if (await envioUnidadePausado(admin, intent.unidade_id, 'fu')) return { ok: false, skipped: true, deferred: true, status: 0, body: { motivo: 'pausado_unidade' } };
   const decision = await reserveContact(admin, intent);
   if (!decision.permitido) return { ok: false, skipped: true, deferred: true, status: 0, body: { motivo: decision.motivo, proxima_tentativa: decision.proxima_tentativa } };
   try {

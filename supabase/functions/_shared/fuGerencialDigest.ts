@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from './pausaFuUnidade.ts';
 import { nomeResponsavelFu } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -17,6 +18,7 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
     if (error) throw error;
     for (const task of data ?? []) {
       try {
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       if (!dryRun) {
         try { const decision = await observeManualCandidate(admin, { lead_id: task.fu_gerencial_lead_id, unidade_id: task.unidade_id, ciclo_id: task.fu_gerencial_matricula_id, chave: 'candidato:fu_gerencial:' + task.id, fluxo: 'fu_gerencial', objetivo: 'experiencia', setor: 'gerente', canal: 'whatsapp', prioridade: 3, nao_urgente: true, prazo_original: task.prazo ? task.prazo + 'T08:00:00-03:00' : null }); if (decision?.modo === 'ativo' && !decision.permitido) { results.push({ task: task.id, status: 'adiado' }); continue; } }
         catch { console.warn('[contato] observação de candidato indisponível; notificação interna preservada'); }
@@ -56,6 +58,7 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
       if (dryRun) { results.push({task:task.id,status:'preview'}); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       const { data: claimed, error: claimError } = await admin.rpc('fu_gerencial_claim',{p_task:task.id,p_dia:day});
       if (claimError) throw claimError;
       if (!claimed) { results.push({task:task.id,status:'ja_processado'}); continue; }

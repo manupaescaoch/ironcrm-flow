@@ -7,10 +7,10 @@ function fake(config: unknown = { ativo: true, unidades: [bv, mad], notificacoes
   const writes: string[] = [];
   const scopes: string[] = [];
   const admin = { from(table: string) {
-    let unit = '';
-    const q: any = { select: () => q, eq: (field: string, value: string) => { if(field === 'unidade_id') unit = value; return q; },
+    let unit = '', key = '';
+    const q: any = { select: () => q, eq: (field: string, value: string) => { if(field === 'unidade_id') unit = value; if(field === 'chave') key = value; return q; },
       in: () => q, gte: () => q, lte: () => q, order: () => q,
-      maybeSingle: async () => ({ data: config === null ? null : { valor: JSON.stringify(config) }, error: null }),
+      maybeSingle: async () => ({ data: key==='fu_envios_pausados_unidades' || config === null ? null : { valor: JSON.stringify(config) }, error: null }),
       range: async () => { scopes.push(unit); return { error: null, data: [
         { id: `${unit}-1`, unidade_id: unit, tipo: 'D+1', leads: { id: 'l', nome: 'ALUNO TESTE', telefone: '81999991234', cadastrado_por: 'COMERCIAL TESTE', unidade_id: unit, ativo: true, is_matriculado: false, pausado_fu: false, status_funil: 'lead' } },
         { id: 'foreign', unidade_id: unit, tipo: 'D+7', leads: { id: 'l2', unidade_id: setubal, ativo: true, is_matriculado: false } },

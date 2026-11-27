@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from '../_shared/pausaFuUnidade.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import {
@@ -206,6 +207,7 @@ Deno.serve(async (req) => {
 
 
     for (const lead of leads || []) {
+      if (await envioUnidadePausado(supabase, lead.unidade_id, 'experimental')) continue;
       // GUARDA 1: pré-filtro em lote — leads com compareceu=true em qualquer interação
       if (leadsJaCompareceram.has(lead.id)) {
         console.log('[confirmacao-experimental] BLOQUEADO (pré-filtro compareceu)', { lead_id: lead.id });
@@ -293,6 +295,7 @@ Deno.serve(async (req) => {
             // Mesmo que a gravação da flag no lead falhe (trigger/RLS), a chave impede reenvio.
             const chave = buildIdempotencyKey([FUNC, '24h', lead.id, dataAula, `${h}${m}`]);
             await rateGate();
+            if (await envioUnidadePausado(supabase, lead.unidade_id, 'experimental')) continue;
             const r = await sendTextIdempotent(supabase, creds, phone, message, { chave, funcao: FUNC });
 
             if (r.skipped) {
@@ -329,6 +332,7 @@ Deno.serve(async (req) => {
           } else {
             const chave = buildIdempotencyKey([FUNC, '2h', lead.id, dataAula, `${h}${m}`]);
             await rateGate();
+            if (await envioUnidadePausado(supabase, lead.unidade_id, 'experimental')) continue;
             const r = await sendTextIdempotent(supabase, creds, phone, message, { chave, funcao: FUNC });
 
             if (r.skipped) {

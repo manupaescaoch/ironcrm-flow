@@ -44,3 +44,4 @@
 - Manager M+15 shares the M+30 manager task identity (stage column), scheduler and Telegram buttons, and is created only for enrollments after its own activation cutoff, so no retroactive tasks are generated.
 - IP notice: DB decides acceptance and hidden unit rows (RESTRICTIVE RLS; pre-wipe tokens see none); writes via `seguranca-termo`; append-only evidence; Telegram via unique-key outbox after commit; `termo_pi_modo` kill switch.
 - Commissions follow the formula for signed-in callers; manual changes only via audited `ajustar_comissao_manual`, so staff cannot inflate them.
+- Temporary FU/experimental send pauses use a shared server-only app_config gate limited to the two requested units before claims/provider calls; Setúbal bypasses this gate, and tasks, confirmations, retention routines and cron schedules remain unchanged.

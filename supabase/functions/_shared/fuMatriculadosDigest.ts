@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from './pausaFuUnidade.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
 import { notificacaoFuMatriculados, tecladoFuMatriculados, recifeTecnicoDia } from './fuMatriculadosRules.ts';
@@ -14,6 +15,7 @@ export async function sendEnrollmentWelcomeFu(admin: any, dryRun = false, taskId
     if (taskId) query=query.eq('id',taskId);
     const {data,error}=await query; if(error) throw error;
     for (const task of data ?? []) {
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       const {data:lead,error:le}=await admin.from('leads').select('nome,telefone,ativo,is_matriculado,pausado_fu,origem').eq('id',task.fu_matriculados_lead_id).eq('unidade_id',task.unidade_id).maybeSingle();
       if(le) throw le;
       if(!lead?.ativo || !lead.is_matriculado || lead.pausado_fu) continue;
@@ -29,6 +31,7 @@ export async function sendEnrollmentWelcomeFu(admin: any, dryRun = false, taskId
       }
       if(dryRun) {results.push({task:task.id,status:'preview'});continue;}
       const agora=janelaEnvioFu(relogio()); if(!agora.permitido) return {success:true,results,skipped:agora.motivo};
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       const {data:claimed,error:ce}=await admin.rpc('fu_matriculados_claim',{p_task:task.id,p_dia:day}); if(ce) throw ce;
       if(!claimed) continue;
       const {data:unit,error:ue}=await admin.from('unidades').select('nome').eq('id',task.unidade_id).single(); if(ue) throw ue;

@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from './pausaFuUnidade.ts';
 import { telefoneFuTecnico } from './fuTecnicoRules.ts';
 import { sendTelegramMessage, telegramApi } from './telegram.ts';
 import { recoverFuTelegramVisual } from './fuTelegramVisualRecovery.ts';
@@ -35,6 +36,7 @@ export async function enviarAvisosComerciais(admin: any, unit: string, rows: rea
   const results: {status: string; fu?: string}[] = [];
   const unidade = unit === 'f3d048da-31d7-48df-b1f1-7e2a809c9a9a' ? 'EVO BOA VIAGEM' : 'EVO MADALENA';
   for (const row of rows) {
+    if (await envioUnidadePausado(admin, unit, 'fu')) { results.push({status:'pausado_unidade'}); break; }
     if (!janelaEnvioFu(now ?? new Date()).permitido) { results.push({status:'aguardando_janela'}); break; }
     const payload = avisoComercial(row, unidade);
     if (!payload || payload.text.length > 3800) { results.push({ status: 'dados_incompletos', fu: row.id }); continue; }

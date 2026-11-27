@@ -54,7 +54,9 @@ function mockFetch(sim: Sim, perfil: 'gerente' | 'coordenador') {
     if (last === 'unidades') data = { nome: 'EVO TESTE' };
     if (last === 'fu_gerencial_contexto') data = { elegivel: true, aluno: 'ALUNO FICTICIO', unidade: 'EVO TESTE', telefone: '81999990000', avisos: [] };
     if (last === 'fu_gerencial_claim' || last === 'fu_tecnico_claim') { sim.claims.push(`${body.p_task}@${body.p_dia}`); data = !claimed.has(`${body.p_task}@${body.p_dia}`); claimed.add(`${body.p_task}@${body.p_dia}`); }
-    if (last === 'telegram_groups') data = [{ id: 'grp', group_type: perfil === 'gerente' ? 'gerencia' : 'coordenadores', telegram_chat_id: -99, status: 'conectado' }];
+    if (last === 'telegram_groups') data = [{ id: 'grp', group_type: perfil === 'gerente' ? 'gerencia' : 'coordenadores', telegram_chat_id: -99, telegram_title: perfil === 'gerente' ? 'GERENTE | TESTE' : 'COORDENADOR | TESTE', status: 'conectado' }];
+    if (last === 'cronograma_funcionarios') data = [{ nome: 'COLABORADOR FICTICIO', user_id: 'fictional-user' }];
+    if (last === 'user_roles') data = [{ user_id: 'fictional-user' }];
     if (last === 'contato_observar') data = { modo: 'observacao', permitido: true };
     return Response.json(data);
   };

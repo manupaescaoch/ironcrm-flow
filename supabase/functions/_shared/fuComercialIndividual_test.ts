@@ -9,7 +9,7 @@ function fake(options: {wrongMessage?:boolean;denied?:boolean;ambiguous?:boolean
   const q:any={select:()=>q,eq:()=>q,not:()=>q,
    insert:async(v:any)=>{assert(table==='formulario_envios_log');writes.push(v);if(claims.has(v.idempotency_key))return{error:{code:'23505'}};claims.add(v.idempotency_key);return{error:null};},
    update:(v:any)=>{writes.push(v);return q;},
-   maybeSingle:async()=>({data: table==='follow_ups'?row:table==='telegram_users'?{user_id:id}:{status:'enviado',telegram_message_id:options.wrongMessage?8:7,destino_grupo_hash:await identidadeGrupoComercial(-1)}}),
+   maybeSingle:async()=>({data: table==='app_config'?null:table==='follow_ups'?row:table==='telegram_users'?{user_id:id}:{status:'enviado',telegram_message_id:options.wrongMessage?8:7,destino_grupo_hash:await identidadeGrupoComercial(-1)}}),
    then:(resolve:any)=>Promise.resolve({data:table==='telegram_groups'?Array(options.ambiguous?2:1).fill({id:'g',group_type:'comercial',telegram_chat_id:-1}):null,error:null}).then(resolve)};return q;}};
  return {admin,claims,writes,rpcs,apiCalls,api:async(method:string,body:any)=>{apiCalls.push({method,body});return{ok:method!=='editMessageText'};}};
 }

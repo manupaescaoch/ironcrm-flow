@@ -1,3 +1,4 @@
+import { envioUnidadePausado } from './pausaFuUnidade.ts';
 import { nomeResponsavelFu, destinoTecnicoSingular } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -17,6 +18,7 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
       .in('fu_tecnico_status', ['pendente', 'em_andamento']).is('fu_tecnico_confirmado_em', null).lte('prazo', today).order('id').range(offset, offset + 199);
     if (error) throw error;
     for (const task of data ?? []) {
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       const { data: lead, error: leadError } = await admin.from('leads').select('nome,telefone,unidade_id,ativo,is_matriculado,status_funil').eq('id', task.fu_tecnico_lead_id).single();
       if (leadError) throw leadError;
       if (!lead?.ativo || !lead.is_matriculado || lead.status_funil === 'perdido' || lead.unidade_id !== task.unidade_id) continue;
@@ -46,6 +48,7 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
       if (dryRun) { results.push({ task: task.id, status: 'preview' }); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
+      if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
       const { data: claimed, error: claimError } = await admin.rpc('fu_tecnico_claim', { p_task: task.id, p_dia: today });
       if (claimError) throw claimError;
       if (!claimed) { results.push({ task: task.id, status: 'ja_processado' }); continue; }

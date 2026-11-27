@@ -1,5 +1,9 @@
 # Roadmap
 
+## Pausa FU e confirmações — 27/11/2026
+- [x] Pausar envios de FU e confirmações experimentais em Boa Viagem/Madalena no servidor; configuração conferida por unidade, Setúbal não pausado, históricos/retencão e 20 agendas (19 ativas) preservados.
+- [x] 48 testes isolados aprovados sem mensagens; sete serviços afetados implantados, avisos comerciais desligados sem remover proteção Z-API. Sem publicação ou disparos reais.
+
 ## Separação aviso e confirmação — 23/11/2026 07:18 UTC
 - [x] Auditar emissores/callbacks: nenhum bloqueio coletivo Telegram/PI encontrado nos emissores; corrigida avaliação de aptidão do aviso versus confirmação individual.
 - [x] 32 testes isolados aprovados (4 executor, 2 comerciais, 5 callback, 21 regras), com envio somente a capturadores fictícios; sem mensagens reais ou ativação.
