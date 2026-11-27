@@ -607,6 +607,8 @@ export interface NotifyDeps {
 
 /** Chave em app_config: lista de unidades (rótulo canônico, separado por vírgula) com envio ao grupo pausado. */
 export const CHAVE_PAUSA_GRUPO = 'formularios_grupo_pausado_unidades';
+/** Pausa exclusiva dos formulários de encerramento (não afeta NPS/anamnese). */
+export const CHAVE_PAUSA_ENCERRAMENTO = 'formularios_encerramento_pausado_unidades';
 
 export function unidadesPausadas(valor: string | null | undefined): Set<string> {
   return new Set(
@@ -618,12 +620,12 @@ export function unidadesPausadas(valor: string | null | undefined): Set<string> 
 }
 
 async function lerPausa(supabase: SupabaseClient, unidade: string): Promise<boolean> {
-  const { data, error } = await supabase.from('app_config').select('valor').eq('chave', CHAVE_PAUSA_GRUPO).maybeSingle();
+  const { data, error } = await supabase.from('app_config').select('chave, valor').in('chave', [CHAVE_PAUSA_GRUPO, CHAVE_PAUSA_ENCERRAMENTO]);
   if (error) {
     console.error('[executeNotification] falha ao ler pausa de grupo', error.message);
     return false;
   }
-  return unidadesPausadas(data?.valor as string | null).has(unidade);
+  return (data ?? []).some((r: any) => unidadesPausadas(r?.valor as string | null).has(unidade));
 }
 
 function defaultDeps(): NotifyDeps {
