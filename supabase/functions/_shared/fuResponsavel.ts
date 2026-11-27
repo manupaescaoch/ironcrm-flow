@@ -14,3 +14,11 @@ export function nomeResponsavelFu(atribuido: string | null, staff: readonly {nom
 export function destinoTecnicoSingular(title: string | null) {
   return /^COORDENADOR(?:\s*\||\s*-|$)/i.test(title?.trim() ?? '');
 }
+
+/** Responsáveis informados pela gestão, usados quando não há vínculo individual comprovado. */
+const RESPONSAVEL_PADRAO: Record<string, {coordenador?: string; gerente?: string}> = {
+  '00000000-0000-0000-0000-000000000000': { coordenador: 'FÁBIO', gerente: 'MARCELO' },
+};
+export function responsavelPadraoUnidade(unidadeId: string | null, papel: 'coordenador' | 'gerente') {
+  return (unidadeId && RESPONSAVEL_PADRAO[unidadeId]?.[papel]) || null;
+}

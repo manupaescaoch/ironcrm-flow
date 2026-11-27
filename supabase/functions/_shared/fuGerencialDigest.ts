@@ -1,12 +1,12 @@
 import { envioUnidadePausado } from './pausaFuUnidade.ts';
-import { nomeResponsavelFu } from './fuResponsavel.ts';
+import { nomeResponsavelFu, responsavelPadraoUnidade } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
 import { janelaEnvioFu } from './fuJanelaEnvio.ts';
 import { notificacaoFuGerencial, tecladoFuGerencial, recifeTecnicoDia } from './fuGerencialRules.ts';
 /** Uses existing manager cron. Never sends messages to a student. */
-export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = false, now?: Date) {
+export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = false, now?: Date, unidadeId?: string) {
   const relogio = () => now ?? new Date();
   const results: { task: string; status: string }[] = [];
   const janela = janelaEnvioFu(relogio());
@@ -14,7 +14,7 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
   const day = recifeTecnicoDia(relogio());
   for (let offset = 0; ; offset += 200) {
     const { data, error } = await admin.from('tasks').select('id,unidade_id,prazo,responsavel,fu_gerencial_lead_id,fu_gerencial_matricula_id,fu_gerencial_etapa')
-      .in('fu_gerencial_status', ['pendente','em_andamento']).is('fu_gerencial_confirmado_em',null).lte('prazo',day).order('id').range(offset,offset+199);
+      .in('fu_gerencial_status', ['pendente','em_andamento']).is('fu_gerencial_confirmado_em',null).lte('prazo',day).match(unidadeId ? { unidade_id: unidadeId } : {}).order('id').range(offset,offset+199);
     if (error) throw error;
     for (const task of data ?? []) {
       try {
@@ -53,7 +53,7 @@ export async function sendManagerExperienceFu(admin: SupabaseClient, dryRun = fa
       const ids = (staff ?? []).map(s => s.user_id);
       const { data: roles, error: roleError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role','gerente').in('user_id',ids) : {data:[],error:null};
       if (roleError) throw roleError;
-      const manager = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []);
+      const manager = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []) ?? responsavelPadraoUnidade(task.unidade_id, 'gerente');
       if (!manager) { results.push({task:task.id,status:'responsavel_nao_comprovado'}); continue; }
       if (dryRun) { results.push({task:task.id,status:'preview'}); continue; }
       const agora = janelaEnvioFu(relogio());

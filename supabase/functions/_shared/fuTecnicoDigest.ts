@@ -1,5 +1,5 @@
 import { envioUnidadePausado } from './pausaFuUnidade.ts';
-import { nomeResponsavelFu, destinoTecnicoSingular } from './fuResponsavel.ts';
+import { nomeResponsavelFu, destinoTecnicoSingular , responsavelPadraoUnidade } from './fuResponsavel.ts';
 import { observeManualCandidate } from './contactControl.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { resolveGrupoUnidade, sendTelegramMessage } from './telegram.ts';
@@ -45,7 +45,7 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
       const ids = (staff ?? []).map(s => s.user_id);
       const { data: roles, error: rolesError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role', 'coordenador').in('user_id', ids) : { data: [], error: null };
       if (rolesError) throw rolesError;
-      const coordinator = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []) ?? '[COORDENADOR]';
+      const coordinator = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []) ?? responsavelPadraoUnidade(task.unidade_id, 'coordenador') ?? '[COORDENADOR]';
       if (dryRun) { results.push({ task: task.id, status: 'preview' }); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };
