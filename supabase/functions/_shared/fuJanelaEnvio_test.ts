@@ -32,7 +32,7 @@ Deno.test('janela: feriados nacionais, de Pernambuco e do Recife bloqueiam o dia
 });
 
 // ---------- Simulação dos responsáveis ----------
-type Sim = { sends: any[]; claims: string[] };
+type Sim = { sends: any[]; claims: string[]; taskUnitFilter?: string | null };
 function mockFetch(sim: Sim, perfil: 'gerente' | 'coordenador') {
   const claimed = new Set<string>();
   return async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -46,9 +46,12 @@ function mockFetch(sim: Sim, perfil: 'gerente' | 'coordenador') {
     }
     if (url.hostname !== 'mock.local') throw new Error('Transporte real proibido');
     let data: any = [];
-    if (last === 'tasks' && method === 'GET') data = perfil === 'gerente'
-      ? [{ id: 'g1', unidade_id: 'U', prazo: '2026-11-06', responsavel: '[GERENTE]', fu_gerencial_etapa: 'M+15' }]
-      : [{ id: 'c1', unidade_id: 'U', prazo: '2026-11-06', responsavel: '[COORDENADOR]', fu_tecnico_etapa: 'M+7', fu_tecnico_lead_id: 'L', fu_tecnico_matricula_id: 'I' }];
+    if (last === 'tasks' && method === 'GET') {
+      sim.taskUnitFilter = url.searchParams.get('unidade_id');
+      data = perfil === 'gerente'
+        ? [{ id: 'g1', unidade_id: 'U', prazo: '2026-11-06', responsavel: '[GERENTE]', fu_gerencial_etapa: 'M+15' }]
+        : [{ id: 'c1', unidade_id: 'U', prazo: '2026-11-06', responsavel: '[COORDENADOR]', fu_tecnico_etapa: 'M+7', fu_tecnico_lead_id: 'L', fu_tecnico_matricula_id: 'I' }];
+    }
     if (last === 'leads') data = { nome: 'ALUNO FICTICIO', telefone: '81999990000', unidade_id: 'U', ativo: true, is_matriculado: true, status_funil: 'matriculado' };
     if (last === 'interacoes') data = { fechou_matricula: true, cancelado: false, treinador_responsavel: 'TREINADOR' };
     if (last === 'unidades') data = { nome: 'EVO TESTE' };
@@ -107,6 +110,29 @@ for (const perfil of ['recepcao', 'gerente', 'coordenador'] as const) {
     }
   });
 }
+
+Deno.test('coordenador: aviso do grupo não depende de vínculo individual e pode ser limitado a Setúbal', async () => {
+  const sim: Sim = { sends: [], claims: [] };
+  const original = globalThis.fetch, token = Deno.env.get('TELEGRAM_BOT_TOKEN');
+  const base = mockFetch(sim, 'coordenador');
+  Deno.env.set('TELEGRAM_BOT_TOKEN', 'test-only');
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname.endsWith('/cronograma_funcionarios') || url.pathname.endsWith('/user_roles')) return Response.json([]);
+    return base(input, init);
+  }) as typeof fetch;
+  try {
+    const admin = createClient('http://mock.local', 'test', { auth: { persistSession: false } });
+    const result = await sendTechnicalFu(admin, false, R('2026-11-27T11:50'), 'SETUBAL');
+    eq(sim.taskUnitFilter, 'eq.SETUBAL', 'escopo da execução manual');
+    eq(sim.sends.length, 1, 'grupo recebe sem coordenador vinculado');
+    eq(sim.sends[0].text.includes('[COORDENADOR]'), true, 'responsável fica para o coordenador preencher');
+    eq(result.results[0].status, 'enviado');
+  } finally {
+    globalThis.fetch = original;
+    if (token) Deno.env.set('TELEGRAM_BOT_TOKEN', token); else Deno.env.delete('TELEGRAM_BOT_TOKEN');
+  }
+});
 
 Deno.test('recepcao: disparo imediato de nova matrícula (task_id) também respeita a janela', async () => {
   const sim: Sim = { sends: [], claims: [] };

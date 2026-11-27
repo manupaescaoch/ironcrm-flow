@@ -2,7 +2,7 @@
 
 ## FU Coordenador Setúbal — limpeza e envio — 27/11/2026
 - [x] Retirados 20 FU anteriores a 23/11 via cancelamento administrativo, com motivo/estado anterior e histórico preservados; zero confirmação de contato. Dispensa recusada pelo validador sem alteração, não foram inventados registros técnicos.
-- [ ] Enviar os 18 FU de 23–27/11 ao COORDENADOR de Setúbal: bloqueado pela ausência de funcionário ativo vinculado ao papel coordenador; responsável solicitado ao usuário. Nenhum disparo nem alteração de permissão.
+- [x] Enviados 18 avisos desta semana somente ao COORDENADOR de Setúbal (17 com prazo de 23–26/11 e um de sábado 21/11 pertencente à segunda seguinte), sem exigir coordenador vinculado. Telegram aceitou 18 mensagens únicas no grupo correto; zero confirmações/conclusões. Execução manual restrita a Setúbal, 21 testes aprovados e 20 agendas preservadas.
 - [x] Releitura confirma zero anteriores pendentes, 18 desta semana e 52 futuros preservados (fim de semana pertence à segunda seguinte); página Operação autenticada abre. Sem publicação ou mudanças de agendamento; aceitação Telegram não testada porque nenhum envio foi efetuado.
 
 ## Pausa FU e confirmações — 27/11/2026

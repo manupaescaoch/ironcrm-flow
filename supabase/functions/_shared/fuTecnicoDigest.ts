@@ -7,15 +7,17 @@ import { tecladoFuTecnico, notificacaoFuTecnico, recifeTecnicoDia } from './fuTe
 import { janelaEnvioFu } from './fuJanelaEnvio.ts';
 
 /** Technical follow-ups only; never calls WhatsApp, legacy FU or task notification functions. */
-export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now?: Date) {
+export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now?: Date, unidadeId?: string) {
   const relogio = () => now ?? new Date();
   const today = recifeTecnicoDia(relogio());
   const results: { task: string; status: string }[] = [];
   const janela = janelaEnvioFu(relogio());
   if (!janela.permitido) return { success: true, results, skipped: janela.motivo };
   for (let offset = 0; ; offset += 200) {
-    const { data, error } = await admin.from('tasks').select('id,unidade_id,prazo,responsavel,fu_tecnico_etapa,fu_tecnico_lead_id,fu_tecnico_matricula_id')
-      .in('fu_tecnico_status', ['pendente', 'em_andamento']).is('fu_tecnico_confirmado_em', null).lte('prazo', today).order('id').range(offset, offset + 199);
+    let query = admin.from('tasks').select('id,unidade_id,prazo,responsavel,fu_tecnico_etapa,fu_tecnico_lead_id,fu_tecnico_matricula_id')
+      .in('fu_tecnico_status', ['pendente', 'em_andamento']).is('fu_tecnico_confirmado_em', null).lte('prazo', today).order('id');
+    if (unidadeId) query = query.eq('unidade_id', unidadeId);
+    const { data, error } = await query.range(offset, offset + 199);
     if (error) throw error;
     for (const task of data ?? []) {
       if (await envioUnidadePausado(admin, task.unidade_id, 'fu')) { results.push({task:task.id,status:'pausado_unidade'}); continue; }
@@ -37,14 +39,13 @@ export async function sendTechnicalFu(admin: SupabaseClient, dryRun = false, now
         }
         results.push({ task: task.id, status: 'sem_grupo' }); continue;
       }
-      // A single linked coordinator can be named; ambiguous assignments remain editable.
+      // O aviso pertence ao grupo; um nome só é usado quando há vínculo individual comprovado.
       const { data: staff, error: staffError } = await admin.from('cronograma_funcionarios').select('nome,user_id').eq('unidade_id', task.unidade_id).eq('ativo', true).not('user_id', 'is', null);
       if (staffError) throw staffError;
       const ids = (staff ?? []).map(s => s.user_id);
       const { data: roles, error: rolesError } = ids.length ? await admin.from('user_roles').select('user_id').eq('role', 'coordenador').in('user_id', ids) : { data: [], error: null };
       if (rolesError) throw rolesError;
-      const coordinator = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []);
-      if (!coordinator) { results.push({ task: task.id, status: 'responsavel_nao_comprovado' }); continue; }
+      const coordinator = nomeResponsavelFu(task.responsavel, staff ?? [], roles ?? []) ?? '[COORDENADOR]';
       if (dryRun) { results.push({ task: task.id, status: 'preview' }); continue; }
       const agora = janelaEnvioFu(relogio());
       if (!agora.permitido) return { success: true, results, skipped: agora.motivo };

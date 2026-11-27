@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
     
     let body: any = {};
     try { body = await req.json(); } catch { /* body opcional */ }
-    const parsed = z.object({ phone: z.string().regex(/^\+?[\d\s()-]{8,20}$/).optional(), mode: z.literal('fu_gerente_only').optional(), dry_run: z.boolean().optional() }).safeParse(body);
+    const parsed = z.object({ phone: z.string().regex(/^\+?[\d\s()-]{8,20}$/).optional(), mode: z.enum(['fu_gerente_only', 'fu_tecnico_setubal']).optional(), dry_run: z.boolean().optional() }).safeParse(body);
     if (!parsed.success) return Response.json({ error: 'Parâmetros inválidos' }, { status: 400, headers: corsHeaders });
     const destPhone = parsed.data.phone || DEFAULT_DEST_PHONE;
     // Keep the existing unmanaged callback/authentication unchanged. Only cron may
@@ -196,11 +196,17 @@ Deno.serve(async (req) => {
         return null;
       }
     };
-    const managerFu = isCron ? await runStep('fu_gerente_legado', () => sendManagerFuDigest(supabase, dryRun)) : null;
     if (parsed.data.mode === 'fu_gerente_only') {
-      if (!managerFu) return Response.json({ error: 'Cron only' }, { status: 403, headers: corsHeaders });
+      if (!isCron) return Response.json({ error: 'Cron only' }, { status: 403, headers: corsHeaders });
+      const managerFu = await runStep('fu_gerente_legado', () => sendManagerFuDigest(supabase, dryRun));
+      if (!managerFu) return Response.json({ error: 'Falha na rotina gerencial' }, { status: 502, headers: corsHeaders });
       return Response.json(managerFu, { headers: corsHeaders, status: managerFu.success ? 200 : 502 });
     }
+    if (parsed.data.mode === 'fu_tecnico_setubal') {
+      const result = await sendTechnicalFu(supabase, dryRun, undefined, STB_ID);
+      return Response.json(result, { headers: corsHeaders, status: result.success ? 200 : 502 });
+    }
+    const managerFu = isCron ? await runStep('fu_gerente_legado', () => sendManagerFuDigest(supabase, dryRun)) : null;
     // Follow-up steps run only AFTER the daily summary is sent, each isolated.
     const runFollowUpSteps = async () => {
       if (!isCron) return;
