@@ -222,8 +222,6 @@ Deno.serve(async (req) => {
     const tResumo = Date.now();
     console.log('[resumo-gestao] etapa=resumo inicio');
 
-    const zn = await getStats(supabase, ZN_ID);
-    const zs = await getStats(supabase, ZS_ID);
     const stb = await getStats(supabase, STB_ID);
 
     // Exibição no horário de Recife (UTC-3, igual a America/Sao_Paulo).
@@ -280,8 +278,7 @@ ${focoDaUnidade(dados)}`;
     };
 
     const messages = [
-      { unidade: 'EVO MADALENA', unidadeId: ZN_ID, text: montarMensagem('EVO MADALENA', zn) },
-      { unidade: 'EVO BOA VIAGEM', unidadeId: ZS_ID, text: montarMensagem('EVO BOA VIAGEM', zs) },
+      // Madalena e Boa Viagem não recebem mais este resumo (pedido da gestão).
       { unidade: 'EVO SETÚBAL', unidadeId: STB_ID, text: montarMensagem('EVO SETÚBAL', stb) },
     ];
 
