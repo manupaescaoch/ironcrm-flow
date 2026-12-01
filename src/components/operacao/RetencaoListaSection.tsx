@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Loader2, MessageCircle } from 'lucide-react';
+import { AlertTriangle, Check, Loader2, MessageCircle } from 'lucide-react';
+import { WhatsAppLink } from '@/components/WhatsAppLink';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +9,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { mensagemRetencao, telefoneWhatsApp, type ItemRetencao, type TipoRetencao } from '@/lib/retencaoListas';
 
-const TITULOS: Record<TipoRetencao, string> = { nps: 'NPS — convites do mês', aniversario: 'Aniversariantes da Semana', renovacao: 'Renovações — vencem em até 7 dias', faltante: 'Faltantes D+7' };
+const TITULOS: Record<TipoRetencao, string> = { nps: 'NPS', aniversario: 'Aniversariantes da Semana', renovacao: 'Renovações', faltante: 'Faltantes D+7' };
+const SUBTITULOS: Record<TipoRetencao, string> = { nps: 'Convites do mês', aniversario: 'Próximos 7 dias', renovacao: 'Vencem em até 7 dias', faltante: 'Sem treinar há 7+ dias' };
 const chave = (ref: string, referencia: string) => `${ref}|${referencia}`;
 
 /** Same pattern as FU Matriculados: Abrir opens WhatsApp, Enviado is recorded only after the server confirms. */
@@ -62,34 +64,45 @@ export function RetencaoListaSection({ tipo, itens, carregando, indisponivel, un
     const tel = telefoneWhatsApp(item.telefone);
     const link = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(mensagemRetencao(tipo, item.nome, unidadeNome, item.tag))}` : null;
     const feito = enviados.get(k);
+    const msg = mensagemRetencao(tipo, item.nome, unidadeNome, item.tag);
     return (
       <div key={k} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border bg-background gap-3">
         <div className="flex items-start gap-3 flex-1 min-w-0">
-          {item.tag && <Badge variant="outline" className="shrink-0">{item.tag}</Badge>}
-          <div className="min-w-0">
+          {item.tag && <Badge className="shrink-0 bg-green-100 text-green-700">{item.tag}</Badge>}
+          <div className="flex-1 min-w-0">
             <p className="font-semibold break-words">{item.nome}</p>
-            <p className="text-sm text-muted-foreground">{item.detalhe}{!tel && ' · Sem telefone — consultar cadastro'}</p>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {tel && item.telefone && <WhatsAppLink phone={item.telefone} message={msg} showIcon className="text-green-600 hover:text-green-700" />}
+              {item.detalhe && <span className="text-xs text-muted-foreground">{item.detalhe}</span>}
+              {!tel && <Badge variant="outline" className="text-xs text-amber-700 bg-amber-100">sem telefone</Badge>}
+              {feito && <Badge variant="outline" className="text-xs text-emerald-700 bg-emerald-100">Enviado · {feito}</Badge>}
+            </div>
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
-          {link && <Button size="sm" variant="outline" asChild><a href={link} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Abrir</a></Button>}
-          {feito ? <Badge className="bg-emerald-100 text-emerald-700">Enviado · {feito}</Badge> :
-            <Button size="sm" onClick={() => confirmar(item)} disabled={salvando.has(k)}>
-              {salvando.has(k) ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}Enviado
-            </Button>}
+        <div className="flex items-center gap-1 shrink-0">
+          {!feito && <Button variant="ghost" size="sm" onClick={() => confirmar(item)} disabled={salvando.has(k)} title="Marcar como enviado" aria-label={`Marcar contato de ${item.nome} como enviado`}>
+            {salvando.has(k) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 text-green-600" />}
+          </Button>}
+          {link && <Button variant="outline" size="sm" asChild><a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Enviar para ${item.nome} pelo WhatsApp`}><MessageCircle className="w-4 h-4 mr-2" />WhatsApp</a></Button>}
         </div>
       </div>
     );
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3"><CardTitle className="text-base">{TITULOS[tipo]} <span className="text-muted-foreground font-normal">· {pendentes.length} aguardando contato</span></CardTitle></CardHeader>
+    <Card className="border-red-200 bg-red-50/30 dark:bg-red-950/10">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center justify-between">
+          <div className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-red-500" /><span>{TITULOS[tipo]}</span></div>
+          <Badge variant="destructive">{pendentes.length}</Badge>
+        </CardTitle>
+      </CardHeader>
       <CardContent className="space-y-2">
+        <p className="text-sm text-muted-foreground mb-3">{SUBTITULOS[tipo]}</p>
         {carregando ? <p className="text-sm text-muted-foreground">Carregando lista…</p>
           : indisponivel ? <p className="text-sm text-muted-foreground">Dados indisponíveis no momento.</p>
           : !itens.length ? <p className="text-sm text-muted-foreground">Nenhum aluno nesta lista.</p>
-          : <>{pendentes.map(linha)}{feitos.map(linha)}</>}
+          : <div className="max-h-[500px] overflow-y-auto space-y-2">{pendentes.map(linha)}{feitos.map(linha)}</div>}
       </CardContent>
     </Card>
   );
