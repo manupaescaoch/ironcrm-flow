@@ -47,6 +47,11 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ImportarTextoModal } from '@/components/escala/ImportarTextoModal';
 import { ImportarImagemModal } from '@/components/escala/ImportarImagemModal';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useSearchParams } from 'react-router-dom';
+import { EscalaCalendario, useHorariosPadrao } from '@/components/escala/EscalaCalendario';
+import { FUNCOES, FUNCAO_LABEL } from '@/lib/escalaCalendario';
+import { useQueryClient } from '@tanstack/react-query';
 import { escalaNaUnidade, escalasDaUnidade, criarControleEscala } from '@/lib/escalaUnidade';
 
 interface Escala {
@@ -93,6 +98,11 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
   const controle = useRef(criarControleEscala()).current;
   const unidadeId = unidadeAtual?.id || null;
   const unidades = unidadeAtual ? [unidadeAtual] : [];
+  const [params, setParams] = useSearchParams();
+  const aba = params.get('aba') === 'tabela' ? 'tabela' : 'calendario';
+  const { data: horariosPadrao } = useHorariosPadrao(unidadeId);
+  const qc = useQueryClient();
+  const atualizarTudo = () => { fetchEscalas(); qc.invalidateQueries({ queryKey: ['escala-calendario', unidadeId] }); };
   
   // Filters
   const filterUnidade = unidadeId || '';
@@ -273,7 +283,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
       } else {
         toast.success('Escala atualizada com sucesso');
         setDialogOpen(false);
-        fetchEscalas();
+        atualizarTudo();
       }
     } else {
       const { error } = await supabase
@@ -287,7 +297,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
       } else {
         toast.success('Escala criada com sucesso');
         setDialogOpen(false);
-        fetchEscalas();
+        atualizarTudo();
       }
     }
   };
@@ -311,7 +321,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
       toast.success('Escala excluída com sucesso');
       setDeleteDialogOpen(false);
       setDeletingEscala(null);
-      fetchEscalas();
+      atualizarTudo();
     }
   };
 
@@ -344,7 +354,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
     
     // Horários info
     doc.setFontSize(9);
-    doc.text('Horários: Treinador 08h-14h | Recepção 08h-12h | Serviços Gerais 10h-14h | Segurança 10h-14h', 148, 30, { align: 'center' });
+    doc.text(horariosPadrao ? `Horários padrão: ${FUNCOES.map(f => `${FUNCAO_LABEL[f]} ${horariosPadrao[f].inicio}-${horariosPadrao[f].fim}`).join(' | ')}` : 'Horários: Treinador 08h-14h | Recepção 08h-12h | Serviços Gerais 10h-14h | Segurança 10h-14h', 148, 30, { align: 'center' });
 
     // Table data
     const tableData = escalas.map(escala => [
@@ -393,9 +403,9 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
 
   return (
     <Layout>
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         {/* Header */}
-        <div data-crm-page-header className="flex items-center justify-between mb-6">
+        <div data-crm-page-header className="flex flex-wrap gap-3 items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold">Escala</h1>
             {unidadeAtual && (
@@ -404,7 +414,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
               </Badge>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={handleExportPDF} disabled={escalas.length === 0}>
               <FileDown className="w-4 h-4 mr-2" />
               Exportar PDF
@@ -438,26 +448,27 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Treinador:</span>
-                <span className="text-muted-foreground">08h às 14h</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Recepção:</span>
-                <span className="text-muted-foreground">08h às 12h</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Serviços Gerais:</span>
-                <span className="text-muted-foreground">10h às 14h</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Segurança:</span>
-                <span className="text-muted-foreground">10h às 14h</span>
-              </div>
+              {FUNCOES.map(f => (
+                <div key={f} className="flex items-center gap-2">
+                  <span className="font-medium">{FUNCAO_LABEL[f]}:</span>
+                  <span className="text-muted-foreground">{horariosPadrao ? `${horariosPadrao[f].inicio} às ${horariosPadrao[f].fim}` : '…'}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
 
+        <Tabs value={aba} onValueChange={v => setParams(p => { const n = new URLSearchParams(p); n.set('aba', v); return n; })}>
+          <TabsList className="mb-4 flex-wrap h-auto">
+            <TabsTrigger value="calendario">Finais de semana e feriados</TabsTrigger>
+            <TabsTrigger value="tabela">Tabela anual</TabsTrigger>
+          </TabsList>
+          <TabsContent value="calendario">
+            {unidadeId && unidadeAtual ? (
+              <EscalaCalendario unidadeId={unidadeId} unidadeNome={unidadeAtual.nome} canEdit={canEditEscala} controle={controle} onChanged={fetchEscalas} />
+            ) : <p className="text-center py-8 text-muted-foreground">Selecione uma unidade no topo</p>}
+          </TabsContent>
+          <TabsContent value="tabela">
         {/* Filters */}
         <Card className="mb-6">
           <CardContent className="pt-6">
@@ -621,6 +632,8 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
             </div>
           </CardContent>
         </Card>
+          </TabsContent>
+        </Tabs>
 
         {/* Footer */}
         <div className="mt-6 p-4 bg-muted/50 rounded-lg border border-border text-center text-sm text-muted-foreground">
@@ -789,7 +802,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
           onOpenChange={setImportarTextoOpen}
           unidades={catalogoUnidades}
           unidadeId={unidadeId || ''}
-          onSuccess={fetchEscalas}
+          onSuccess={atualizarTudo}
         />
 
         {/* Importar Imagem Modal */}
@@ -798,7 +811,7 @@ const EscalaDaUnidade = ({ unidadeAtual }: { unidadeAtual: Unidade | null }) => 
           onOpenChange={setImportarImagemOpen}
           unidades={catalogoUnidades}
           unidadeId={unidadeId || ''}
-          onSuccess={fetchEscalas}
+          onSuccess={atualizarTudo}
         />
       </div>
     </Layout>

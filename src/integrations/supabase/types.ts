@@ -2079,6 +2079,7 @@ export type Database = {
           created_by: string | null
           feriado: boolean
           final_de_semana: string
+          horarios: Json | null
           id: string
           mes: number
           observacoes: string | null
@@ -2096,6 +2097,7 @@ export type Database = {
           created_by?: string | null
           feriado?: boolean
           final_de_semana: string
+          horarios?: Json | null
           id?: string
           mes: number
           observacoes?: string | null
@@ -2112,6 +2114,7 @@ export type Database = {
           created_by?: string | null
           feriado?: boolean
           final_de_semana?: string
+          horarios?: Json | null
           id?: string
           mes?: number
           observacoes?: string | null
@@ -2125,6 +2128,81 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "escala_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escala_feriados: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data: string
+          id: string
+          nome: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data: string
+          id?: string
+          nome?: string
+          unidade_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          id?: string
+          nome?: string
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escala_feriados_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escala_horarios_padrao: {
+        Row: {
+          fim: string
+          funcao: string
+          id: string
+          inicio: string
+          unidade_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          fim: string
+          funcao: string
+          id?: string
+          inicio: string
+          unidade_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          fim?: string
+          funcao?: string
+          id?: string
+          inicio?: string
+          unidade_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escala_horarios_padrao_unidade_id_fkey"
             columns: ["unidade_id"]
             isOneToOne: false
             referencedRelation: "unidades"

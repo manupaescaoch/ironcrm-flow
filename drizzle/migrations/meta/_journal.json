@@ -596,6 +596,13 @@
       "when": 1796143528177,
       "tag": "0084_fu_tecnico_confirmar_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796149037050,
+      "tag": "0085_escala_calendario_aditivo",
+      "breakpoints": true
     }
   ]
 }
