@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { dividirConvitesNps, turnoNpsPrevisto } from './npsDistribuicao';
+import { cotaTurnoNps, dividirConvitesNps, prioridadeNps, turnoNpsPrevisto } from './npsDistribuicao';
 
 const alunos = (n: number) => Array.from({ length: n }, (_, i) => ({ alunoId: `aluno-${i}`, unidadeId: 'setubal' }));
 const datas = ['2026-12-01', '2026-12-03'];
@@ -40,4 +40,18 @@ test('não ativa por configuração ausente nem recupera turno perdido', () => {
   const depoisDasDez = new Date('2026-12-01T13:01:00Z');
   expect(turnoNpsPrevisto(new Date('2026-12-01T13:00:20Z'), datas, depoisDasDez, false)).toBeNull();
   expect(turnoNpsPrevisto(new Date('2026-12-01T18:00:00Z'), datas, depoisDasDez, false)).toBe('15:00');
+});
+test('turno aceita atraso de até 4 minutos do agendador', () => {
+  expect(turnoNpsPrevisto(new Date('2026-12-01T18:03:00Z'), datas, ativacao, false)).toBe('15:00');
+  expect(turnoNpsPrevisto(new Date('2026-12-01T18:05:00Z'), datas, ativacao, false)).toBeNull();
+});
+test('cota do dia divide pendentes pelas datas restantes; 10h e 15h somam a cota', () => {
+  expect(cotaTurnoNps(193, 0, 8, '10:00') + cotaTurnoNps(193 - 13, 13, 8, '15:00')).toBe(25);
+  expect(cotaTurnoNps(193, 0, 8, '15:00')).toBe(12); // 10h perdido não é recuperado às 15h
+  expect(cotaTurnoNps(3, 0, 1, '15:00')).toBe(1);
+  expect(cotaTurnoNps(0, 5, 2, '10:00')).toBe(0);
+});
+test('prioridade por tempo de matrícula; menos de 7 dias não é elegível', () => {
+  expect(prioridadeNps(6)).toBeNull();
+  expect([7, 15, 16, 30, 31, 60, 61, 90, 91].map(d => prioridadeNps(d)!.ordem)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4]);
 });

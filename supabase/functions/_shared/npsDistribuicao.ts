@@ -1,4 +1,4 @@
-/** Pure preparation only: no database writes, provider calls or activation. */
+/** Pure NPS invite rules: turn, daily quota, priority and Telegram card. No I/O. */
 export const NPS_GRUPO = 'comercial' as const;
 export const NPS_HORARIOS = ['10:00', '15:00'] as const;
 export type AlunoConviteNps = { alunoId: string; unidadeId: string };
@@ -32,10 +32,44 @@ export function turnoNpsPrevisto(
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(now).map(p => [p.type, p.value]));
   const dia = `${partes.year}-${partes.month}-${partes.day}`;
-  const hora = `${partes.hour}:${partes.minute}`;
-  if (!datasPrevistas.includes(dia) || (hora !== '10:00' && hora !== '15:00')) return null;
+  // Scheduler latency tolerance: only minutes :00–:04 of 10h/15h count as the turn.
+  const turno = partes.hour === '10' ? '10:00' : partes.hour === '15' ? '15:00' : null;
+  if (!datasPrevistas.includes(dia) || !turno || Number(partes.minute) > 4) return null;
+  const hora = turno;
   // Activation after the scheduled instant cannot recover the missed turn.
   const instantePrevisto = new Date(`${dia}T${hora}:00-03:00`);
   if (ativadoEm > instantePrevisto) return null;
   return hora;
+}
+/** Day quota spread over the remaining approved dates; each turn gets its half, never the missed one. */
+export function cotaTurnoNps(pendentes: number, convidadosHoje: number, datasRestantes: number, turno: typeof NPS_HORARIOS[number]): number {
+  if (datasRestantes < 1 || pendentes < 1) return 0;
+  const cotaDia = Math.ceil((pendentes + convidadosHoje) / datasRestantes);
+  const manha = Math.ceil(cotaDia / 2);
+  return Math.min(pendentes, turno === '10:00' ? manha : cotaDia - manha);
+}
+
+export const PRIORIDADES_NPS = ['🔴 Experiência inicial', '🟡 Adaptação', '🔵 Consolidação', '🟣 Retenção', '⚪ Fidelização'] as const;
+/** Enrollment-age priority (P2 "dias sem treinar" has no CRM source and is not inferred). */
+export function prioridadeNps(diasMatricula: number): { ordem: number; rotulo: string } | null {
+  if (!Number.isFinite(diasMatricula) || diasMatricula < 7) return null;
+  const ordem = diasMatricula <= 15 ? 0 : diasMatricula <= 30 ? 1 : diasMatricula <= 60 ? 2 : diasMatricula <= 90 ? 3 : 4;
+  return { ordem, rotulo: PRIORIDADES_NPS[ordem] };
+}
+
+const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const proper = (s: string) => s.toLocaleLowerCase('pt-BR').replace(/(^|\s)\p{L}/gu, c => c.toLocaleUpperCase('pt-BR'));
+export const NPS_LINK = 'https://crm.app-evoclub.fit/nps';
+export function mensagemNps(nome: string) {
+  const primeiro = proper(nome.trim().split(/\s+/)[0] ?? '');
+  return `Olá, ${primeiro}! Tudo bem? 💙\n\nNa EVO Club, buscamos evoluir todos os dias, e sua opinião é fundamental nesse processo.\n\nQueremos saber como está sendo sua experiência conosco, o que estamos fazendo bem e onde podemos melhorar.\n\nPreparamos uma pesquisa rápida para você responder.\n\n🔗 ${NPS_LINK}\n\nContamos com sua sinceridade!\n\nSua evolução é o que nos move.\n\nEquipe EVO Club`;
+}
+export function cardNps(unidade: string, nome: string, numero: string, diasMatricula: number, prioridade: string) {
+  const mensagem = mensagemNps(nome);
+  return { link: `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,
+    text: `<b>FU | NPS</b>\n\n📍 <b>Unidade:</b> ${html(unidade)}\n👤 <b>Aluno:</b> ${html(nome)}\n📞 <b>Contato:</b> ${numero}\n📅 <b>Tempo de matrícula:</b> ${diasMatricula} dias\n🎯 <b>Prioridade:</b> ${prioridade}\n\n<b>Mensagem proposta:</b>\n\n${html(mensagem)}` };
+}
+export const tecladoNps = (id: string, link: string) => ({ inline_keyboard: [[{ text: '💬 Abrir', url: link }, { text: '✅ Enviado', callback_data: `npc:${id}` }]] });
+export function textoConfirmadoNps(unidade: string, aluno: string, quando: string, responsavel: string) {
+  return `<b>✅ Envio confirmado | NPS</b>\n\n📍 <b>Unidade:</b> ${html(unidade)}\n👤 <b>Aluno:</b> ${html(aluno)}\n🕒 <b>Confirmado:</b> ${html(new Date(quando).toLocaleString('pt-BR', { timeZone: 'America/Recife' }))}\n👤 <b>Responsável:</b> ${html(responsavel)}\n\nConfirmação manual de envio; resposta acompanhada no CRM.`;
 }

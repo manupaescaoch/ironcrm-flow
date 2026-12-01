@@ -4560,6 +4560,86 @@ export type Database = {
           },
         ]
       }
+      nps_convites: {
+        Row: {
+          aluno_nome: string
+          atualizado_em: string
+          competencia: string
+          confirmado_em: string | null
+          confirmado_por: string | null
+          created_at: string
+          data_envio: string
+          id: string
+          lead_id: string
+          prioridade: string
+          status: string
+          telefone: string | null
+          telegram_chat_id: number | null
+          telegram_message_id: number | null
+          turno: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_nome: string
+          atualizado_em?: string
+          competencia: string
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          data_envio: string
+          id?: string
+          lead_id: string
+          prioridade: string
+          status?: string
+          telefone?: string | null
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+          turno: string
+          unidade_id: string
+        }
+        Update: {
+          aluno_nome?: string
+          atualizado_em?: string
+          competencia?: string
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          data_envio?: string
+          id?: string
+          lead_id?: string
+          prioridade?: string
+          status?: string
+          telefone?: string | null
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+          turno?: string
+          unidade_id?: string
+        }
+        Relationships: []
+      }
+      nps_convites_turnos: {
+        Row: {
+          criado_em: string
+          data_envio: string
+          turno: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          data_envio: string
+          turno: string
+          unidade_id: string
+        }
+        Update: {
+          criado_em?: string
+          data_envio?: string
+          turno?: string
+          unidade_id?: string
+        }
+        Relationships: []
+      }
       nps_notificacoes_log: {
         Row: {
           aluno_erro: string | null
@@ -7915,6 +7995,15 @@ export type Database = {
       }
       normalize_cronograma_tipo: { Args: { p_titulo: string }; Returns: string }
       normalize_phone: { Args: { phone: string }; Returns: string }
+      nps_convite_confirmar: {
+        Args: {
+          p_chat: number
+          p_id: string
+          p_message: number
+          p_telegram_user: number
+        }
+        Returns: Json
+      }
       ops_can_access_atividade: {
         Args: { _atividade_id: string; _user_id: string }
         Returns: boolean

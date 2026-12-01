@@ -3,7 +3,8 @@
 ## NPS — divisão dos convites em dois turnos — 01/12/2026
 - [x] Preparar regra pura: 50% da lista do dia às 10h e 50% às 15h Recife, somente no Comercial da unidade; total ímpar atribui um aluno a mais às 10h, sem repetir identidades.
 - [x] Preservar calendário aprovado, pausas, confirmação manual e ausência de retroativos; nenhum envio, ativação ou alteração de agendamento.
-- [ ] Envio automático ainda não implementado: requer fila mensal de convites persistida e homologada, identidade dos alunos/respostas e confirmação segura no webhook; a lista atual do KPI NPS contém respostas, não a base de convites. A regra preparada não é importada pelos emissores ativos.
+- [x] Envio automático ativado só em Setúbal (01/12): cards no Comercial às 10h/15h nas datas de dezembro (24 e 31 bloqueados), base CRM de matriculados ativos ≥7 dias, sem repetir no mês e sem recuperar o turno das 10h de hoje.
+- [ ] Prioridade "dias sem treinar" e lembrete de 72h: sem fonte de frequência no CRM; não inferidos.
 
 ## FU Coordenador Setúbal — limpeza e envio — 27/11/2026
 - [x] Retirados 20 FU anteriores a 23/11 via cancelamento administrativo, com motivo/estado anterior e histórico preservados; zero confirmação de contato. Dispensa recusada pelo validador sem alteração, não foram inventados registros técnicos.
