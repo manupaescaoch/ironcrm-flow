@@ -1,4 +1,9 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { AlertTriangle, CalendarClock, Check, Eye, Loader2, MessageCircle, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +29,25 @@ export function FollowUpCoordenadorSection({ items, loading, error, onRefresh }:
 }) {
   const navigate = useNavigate();
   const { unidadeAtual } = useUnidade();
+  const [salvando, setSalvando] = useState<string | null>(null);
+  const [selected, setSelected] = useState<FuCoordenadorItem | null>(null);
+  const [newDate, setNewDate] = useState('');
+  const rpc = supabase.rpc as unknown as (n: string, a: Record<string, unknown>) => Promise<{ data: { ok?: boolean; erro?: string } | null; error: unknown }>;
+  const confirmar = async (item: FuCoordenadorItem, nome: string) => {
+    setSalvando(item.id);
+    const { data, error } = await rpc('fu_tecnico_confirmar_crm', { p_task: item.id });
+    setSalvando(null);
+    if (error || !data?.ok) { toast.error(data?.erro || `Não consegui confirmar ${nome}. Nada foi alterado.`); return; }
+    toast.success(`Enviado: ${nome}`); onRefresh();
+  };
+  const reagendar = async () => {
+    if (!selected || !newDate) return;
+    setSalvando(selected.id);
+    const { data, error } = await rpc('fu_tecnico_reagendar_crm', { p_task: selected.id, p_dia: newDate });
+    setSalvando(null);
+    if (error || !data?.ok) { toast.error(data?.erro || 'Não consegui reagendar. Nada foi alterado.'); return; }
+    toast.success('Follow-up reagendado!'); setSelected(null); onRefresh();
+  };
   const hoje = fuDay(fuDate(new Date()));
   const atrasoDe = (i: FuCoordenadorItem) => i.prazo ? diffFuBusinessDays(i.prazo.slice(0, 10), hoje) : 0;
   const sorted = [...items].sort((a, b) => atrasoDe(b) - atrasoDe(a));
@@ -51,6 +75,12 @@ export function FollowUpCoordenadorSection({ items, loading, error, onRefresh }:
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Button variant="ghost" size="sm" onClick={() => confirmar(item, nome)} disabled={salvando === item.id} title="Marcar como enviado" aria-label={`Marcar FU de ${nome} como enviado`}>
+            {salvando === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 text-green-600" />}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => { const d = new Date(); d.setDate(d.getDate() + 1); setNewDate(d.toISOString().slice(0, 10)); setSelected(item); }} disabled={salvando === item.id} title="Reagendar" aria-label={`Reagendar FU de ${nome}`}>
+            <CalendarClock className="w-4 h-4 text-blue-600" />
+          </Button>
           {item.fu_tecnico_lead_id && (
             <Button variant="ghost" size="sm" onClick={() => navigate(`/lead/${item.fu_tecnico_lead_id}`)} title="Ver aluno" aria-label={`Ver ${nome}`}>
               <Eye className="w-4 h-4" />
@@ -69,6 +99,18 @@ export function FollowUpCoordenadorSection({ items, loading, error, onRefresh }:
   };
 
   return (
+    <>
+    <Dialog open={!!selected} onOpenChange={o => { if (!o) setSelected(null); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Reagendar follow-up</DialogTitle>
+          <DialogDescription>Escolha a nova data para {selected?.lead?.nome || selected?.titulo}.</DialogDescription></DialogHeader>
+        <Input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} />
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setSelected(null)}>Cancelar</Button>
+          <Button onClick={reagendar} disabled={!newDate || !!salvando}>{salvando ? 'Salvando...' : 'Reagendar'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Card aria-label="Follow-ups do coordenador" className="border-red-200 bg-red-50/30 dark:bg-red-950/10">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
@@ -92,5 +134,6 @@ export function FollowUpCoordenadorSection({ items, loading, error, onRefresh }:
         )}
       </CardContent>
     </Card>
+    </>
   );
 }

@@ -589,6 +589,13 @@
       "when": 1796141538509,
       "tag": "0083_evo_alunos_espelho",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796143528177,
+      "tag": "0084_fu_tecnico_confirmar_crm",
+      "breakpoints": true
     }
   ]
 }

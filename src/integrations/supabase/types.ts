@@ -7944,6 +7944,7 @@ export type Database = {
         Args: { p_dia: string; p_task: string }
         Returns: boolean
       }
+      fu_tecnico_confirmar_crm: { Args: { p_task: string }; Returns: Json }
       fu_tecnico_confirmar_envio: {
         Args: {
           p_chat: number
@@ -7951,6 +7952,10 @@ export type Database = {
           p_task: string
           p_telegram_user: number
         }
+        Returns: Json
+      }
+      fu_tecnico_reagendar_crm: {
+        Args: { p_dia: string; p_task: string }
         Returns: Json
       }
       fu_transicao_avaliar: {
