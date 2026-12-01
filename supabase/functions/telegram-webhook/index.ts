@@ -12,7 +12,7 @@ import { receberBotaoFuGerencial } from '../_shared/fuGerencialBotoes.ts';
 import { receberBotaoFuMatriculados } from '../_shared/fuMatriculadosBotoes.ts';
 import { receberBotaoComercial } from '../_shared/fuComercialIndividual.ts';
 import { receberBotaoRetencao } from '../_shared/retencaoBotoes.ts';
-import { receberBotaoNps } from '../_shared/npsBotoes.ts';
+import { receberBotaoNps, receberBotaoNpsResposta } from '../_shared/npsBotoes.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -50,6 +50,9 @@ Deno.serve(async (req) => {
       }
       if (await receberBotaoNps(admin, cq)) {
         return new Response(JSON.stringify({ ok: true, nps_convite: true }), { status: 200 });
+      }
+      if (await receberBotaoNpsResposta(admin, cq)) {
+        return new Response(JSON.stringify({ ok: true, nps_resposta: true }), { status: 200 });
       }
       if (await receberBotaoPresenca(admin, cq)) {
         return new Response(JSON.stringify({ ok: true, presenca_experimental: true }), { status: 200 });

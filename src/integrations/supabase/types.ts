@@ -4860,7 +4860,12 @@ export type Database = {
           pontos_positivos: string[]
           prazo: string | null
           status: string
+          telegram_chat_id: number | null
+          telegram_message_id: number | null
           tempo_aluno: string
+          tratado_em: string | null
+          tratado_por: string | null
+          tratado_por_nome: string | null
           unidade_id: string | null
           unidade_nome: string
           whatsapp: string
@@ -4883,7 +4888,12 @@ export type Database = {
           pontos_positivos?: string[]
           prazo?: string | null
           status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
           tempo_aluno: string
+          tratado_em?: string | null
+          tratado_por?: string | null
+          tratado_por_nome?: string | null
           unidade_id?: string | null
           unidade_nome: string
           whatsapp: string
@@ -4905,7 +4915,12 @@ export type Database = {
           pontos_positivos?: string[]
           prazo?: string | null
           status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
           tempo_aluno?: string
+          tratado_em?: string | null
+          tratado_por?: string | null
+          tratado_por_nome?: string | null
           unidade_id?: string | null
           unidade_nome?: string
           whatsapp?: string
@@ -8148,6 +8163,15 @@ export type Database = {
         Returns: Json
       }
       nps_convite_confirmar_crm: { Args: { p_id: string }; Returns: Json }
+      nps_resposta_tratar: {
+        Args: {
+          p_chat: number
+          p_id: string
+          p_message: number
+          p_telegram_user: number
+        }
+        Returns: Json
+      }
       ops_can_access_atividade: {
         Args: { _atividade_id: string; _user_id: string }
         Returns: boolean

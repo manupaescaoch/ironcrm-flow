@@ -603,6 +603,13 @@
       "when": 1796149037050,
       "tag": "0085_escala_calendario_aditivo",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796163376849,
+      "tag": "0086_nps_resposta_tratativa_telegram",
+      "breakpoints": true
     }
   ]
 }

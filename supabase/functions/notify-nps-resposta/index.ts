@@ -14,6 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const RESPONSAVEIS: Record<string, { nome: string; phone: string }> = {
   MADALENA: { nome: 'Gabriela Lima', phone: '5581991642282' },
   'BOA VIAGEM': { nome: 'Marcelo Santana', phone: '5581994145218' },
+  'SETUBAL': { nome: 'Marcelo', phone: '' },
 };
 
 // A resposta do NPS é enviada ao grupo da unidade no TELEGRAM (não mais no WhatsApp).
@@ -28,7 +29,7 @@ const UNIDADE_ID_FALLBACK: Record<string, string> = {
 };
 
 function findCoordenador(unidadeNome: string) {
-  const key = (unidadeNome || '').toUpperCase().trim();
+  const key = normalizeUnidade(unidadeNome);
   for (const [k, v] of Object.entries(RESPONSAVEIS)) {
     if (key.includes(k)) return v;
   }
@@ -82,12 +83,20 @@ function stars(n?: number | null): string {
   return `${n}/5`;
 }
 
+function mensagemSugerida(classificacao: string, nome: string, coord: string, unidade: string, nota: number): string {
+  const p = (nome || '').trim().split(/\s+/)[0] || 'tudo bem';
+  const quem = coord ? `Aqui é ${coord}, da EVO ${unidade}.` : `Aqui é da EVO ${unidade}.`;
+  if (classificacao === 'Promotor') return `Oi, ${p}! Tudo bem? ${quem}\n\nVi que você deu nota ${nota} para a sua experiência com a gente e queria agradecer pela confiança!\n\nVocê conhece alguém que também gostaria de viver essa experiência na EVO? Pode me enviar o contato por aqui.`;
+  if (classificacao === 'Passivo') return `Oi, ${p}! Tudo bem? ${quem}\n\nVi que você avaliou a sua experiência com a nota ${nota} e queria entender melhor a sua percepção.\n\nO que poderíamos melhorar para que a sua experiência fosse nota 10?`;
+  return `Oi, ${p}. Tudo bem? ${quem}\n\nVi a sua avaliação e quero entender pessoalmente o que aconteceu e o que precisamos fazer para corrigir isso.\n\nPosso te ligar agora ou existe um horário melhor para conversarmos?`;
+}
+
 function montarMensagemCoordenador(r: NpsRespostaCompleta): string {
   const { classificacao, nome, unidade, nota, comentario, alunoPhone } = r;
   const primeiroNomeAluno = (nome || '').trim().split(/\s+/)[0] || nome || 'aluno';
   const unidadeLabel = unidade || '—';
   const linkWhatsapp = `https://wa.me/${alunoPhone}`;
-  const coord = '[SEU NOME]';
+  const coord = findCoordenador(unidade)?.nome ?? '[SEU NOME]';
 
   const positivos = (r.pontos_positivos || []).filter(Boolean);
   const melhorias = (r.pontos_melhoria || []).filter(Boolean);
@@ -287,6 +296,12 @@ Deno.serve(async (req) => {
       .map((t) => (gruposUnidade ?? []).find((g: any) => g.group_type === t))
       .find(Boolean) as any;
 
+    const textoResposta = mensagemSugerida(classificacao, resp.nome || '', findCoordenador(resp.unidade_nome || '')?.nome ?? '', resp.unidade_nome || '', nota);
+    const botoes = { inline_keyboard: [[
+      ...(alunoPhone ? [{ text: '💬 Responder', url: `https://wa.me/${alunoPhone}?text=${encodeURIComponent(textoResposta)}` }] : []),
+      { text: '✅ Realizado', callback_data: `npr:${resp.id}` },
+    ]] };
+
     if (grupo) {
       let r = await sendTelegramMessage({
         chat_id: Number(grupo.telegram_chat_id),
@@ -295,6 +310,7 @@ Deno.serve(async (req) => {
         recipient_type: 'grupo',
         recipient_id: grupo.id,
         message_type: 'nps_resposta',
+        reply_markup: botoes,
       }, supabase as any);
 
       if (!r.ok) {
@@ -305,7 +321,11 @@ Deno.serve(async (req) => {
           recipient_type: 'grupo',
           recipient_id: grupo.id,
           message_type: 'nps_resposta',
+          reply_markup: botoes,
         }, supabase as any);
+      }
+      if (r.ok && r.message_id) {
+        await supabase.from('nps_respostas').update({ telegram_chat_id: Number(grupo.telegram_chat_id), telegram_message_id: r.message_id }).eq('id', resp.id);
       }
 
       log.payload = {
