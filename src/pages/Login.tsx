@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, AlertCircle, Eye, EyeOff, Lock, Mail, ArrowRight, Info } from 'lucide-react';
+import { Loader2, AlertCircle, Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react';
 import { z } from 'zod';
+import { SolicitarAcessoDialog } from '@/components/auth/SolicitarAcessoDialog';
 import crmLogo from '@/assets/evo-crm-logo-novo.png.asset.json';
 
 
@@ -88,7 +89,7 @@ export default function Login() {
         <div className="px-7 pb-8 pt-7">
           <h1 className="text-center text-2xl font-bold leading-tight">Acesse sua conta</h1>
           <p className="mt-1.5 text-center text-sm text-muted-foreground">
-            Gestão e distribuição de atendimentos
+            Comercial, operação e retenção da EVO Club em um só lugar
           </p>
 
           <form
@@ -190,25 +191,19 @@ export default function Login() {
                 type="button"
                 variant="link"
                 className="h-auto p-0 text-sm font-medium text-primary"
-                onClick={() => setCreateAccountNotice((v) => !v)}
-                aria-expanded={createAccountNotice}
+                onClick={() => setCreateAccountNotice(true)}
               >
-                Criar conta
+                Solicitar acesso
               </Button>
             </div>
 
-            {createAccountNotice && (
-              <p className="mt-3 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Novos acessos são criados pela administração. Fale com seu gerente para receber o seu.
-              </p>
-            )}
           </form>
+          <SolicitarAcessoDialog open={createAccountNotice} onOpenChange={setCreateAccountNotice} />
         </div>
       </div>
 
       <p data-login-tagline className="mt-6 text-center text-[11px] font-semibold uppercase text-muted-foreground">
-        Organização gera resultados
+        EVO Club CRM · Acesso restrito à equipe
       </p>
     </main>
   );

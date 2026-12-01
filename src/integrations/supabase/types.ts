@@ -5958,6 +5958,54 @@ export type Database = {
         }
         Relationships: []
       }
+      solicitacoes_acesso: {
+        Row: {
+          cargo: string | null
+          created_at: string
+          decidido_em: string | null
+          decidido_por: string | null
+          email: string
+          id: string
+          nome: string
+          status: string
+          telefone: string | null
+          unidade_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cargo?: string | null
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          email: string
+          id?: string
+          nome: string
+          status?: string
+          telefone?: string | null
+          unidade_id?: string | null
+        }
+        Update: {
+          cargo?: string | null
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          email?: string
+          id?: string
+          nome?: string
+          status?: string
+          telefone?: string | null
+          unidade_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solicitacoes_acesso_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_comments: {
         Row: {
           content: string

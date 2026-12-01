@@ -49,6 +49,7 @@ import { Loader2, Users, Shield, UserCheck, Briefcase, Trash2, AlertTriangle, Sh
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { UserRole } from '@/contexts/AuthContext';
+import { SolicitacoesAcessoCard, type SolicitacaoAcesso } from '@/components/admin/SolicitacoesAcessoCard';
 
 interface Unidade {
   id: string;
@@ -98,6 +99,8 @@ export default function AdminUsers() {
   const [newUserRole, setNewUserRole] = useState<string>('comercial');
   const [newUserUnidades, setNewUserUnidades] = useState<string[]>([]);
   const [newUserPhone, setNewUserPhone] = useState('');
+  const [solicitacaoAtual, setSolicitacaoAtual] = useState<string | null>(null);
+  const [solicitacoesKey, setSolicitacoesKey] = useState(0);
   
   // Edit name state
   const [editNameDialogOpen, setEditNameDialogOpen] = useState(false);
@@ -296,6 +299,14 @@ export default function AdminUsers() {
         title: 'Usuário criado!',
         description: `${newUserEmail} foi criado com sucesso.`,
       });
+
+      if (solicitacaoAtual) {
+        await supabase.from('solicitacoes_acesso')
+          .update({ status: 'aprovada', decidido_por: currentUser?.id, decidido_em: new Date().toISOString() })
+          .eq('id', solicitacaoAtual);
+        setSolicitacaoAtual(null);
+        setSolicitacoesKey((k) => k + 1);
+      }
 
       // Reset form and close dialog
       setNewUserName('');
@@ -817,6 +828,20 @@ export default function AdminUsers() {
             </Button>
           </div>
         </div>
+
+        <SolicitacoesAcessoCard
+          refreshKey={solicitacoesKey}
+          unidadeNome={(id) => unidades.find((u) => u.id === id)?.nome ?? 'SEM UNIDADE'}
+          onAceitar={(sol: SolicitacaoAcesso) => {
+            setSolicitacaoAtual(sol.id);
+            setNewUserName(sol.nome);
+            setNewUserEmail(sol.email);
+            setNewUserPhone(sol.telefone ?? '');
+            setNewUserUnidades(sol.unidade_id ? [sol.unidade_id] : []);
+            setNewUserPassword('');
+            setCreateDialogOpen(true);
+          }}
+        />
 
         {/* Role Legend */}
         <Card className="mb-6">

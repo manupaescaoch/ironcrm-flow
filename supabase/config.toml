@@ -74,3 +74,6 @@ verify_jwt = false
 
 [functions.seguranca-termo]
 verify_jwt = false
+
+[functions.solicitar-acesso]
+verify_jwt = false
