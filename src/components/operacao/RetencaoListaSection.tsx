@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { mensagemRetencao, telefoneWhatsApp, type ItemRetencao, type TipoRetencao } from '@/lib/retencaoListas';
 
-const TITULOS: Record<TipoRetencao, string> = { nps: 'NPS do mês — tratativas', aniversario: 'Aniversariantes da Semana', renovacao: 'Renovações — vencem em até 7 dias', faltante: 'Faltantes D+7' };
+const TITULOS: Record<TipoRetencao, string> = { nps: 'NPS — convites do mês', aniversario: 'Aniversariantes da Semana', renovacao: 'Renovações — vencem em até 7 dias', faltante: 'Faltantes D+7' };
 const chave = (ref: string, referencia: string) => `${ref}|${referencia}`;
 
 /** Same pattern as FU Matriculados: Abrir opens WhatsApp, Enviado is recorded only after the server confirms. */
@@ -23,6 +23,7 @@ export function RetencaoListaSection({ tipo, itens, carregando, indisponivel, un
     let vivo = true;
     setEnviados(new Map());
     const refs = itens.map(i => i.ref);
+    if (tipo === 'nps') { setEnviados(new Map(itens.filter(i => i.enviadoPor).map(i => [chave(i.ref, i.referencia), i.enviadoPor as string]))); return; }
     if (!refs.length) return;
     void supabase.from('operacao_contatos_retencao').select('aluno_ref,referencia,confirmado_por_nome,confirmado_em')
       .eq('unidade_id', unidadeId).eq('tipo', tipo).in('aluno_ref', refs.slice(0, 300))
@@ -34,6 +35,15 @@ export function RetencaoListaSection({ tipo, itens, carregando, indisponivel, un
     const k = chave(item.ref, item.referencia);
     if (salvando.has(k) || enviados.has(k)) return;
     setSalvando(s => new Set(s).add(k));
+    if (tipo === 'nps') {
+      const { data, error } = await supabase.rpc('nps_convite_confirmar_crm', { p_id: item.ref });
+      setSalvando(s => { const n = new Set(s); n.delete(k); return n; });
+      const r = data as { ok?: boolean; erro?: string; responsavel?: string } | null;
+      if (error || !r?.ok) { toast.error(r?.erro ?? `Não consegui registrar o envio de ${item.nome}. Tente de novo.`); return; }
+      setEnviados(m => new Map(m).set(k, r.responsavel ?? 'Equipe'));
+      toast.success(`Enviado: ${item.nome}`);
+      return;
+    }
     const nome = (user?.user_metadata?.nome ?? user?.user_metadata?.full_name ?? user?.email ?? 'Equipe') as string;
     const { error } = await supabase.from('operacao_contatos_retencao').insert({
       unidade_id: unidadeId, tipo, aluno_ref: item.ref, aluno_nome: item.nome, referencia: item.referencia, confirmado_por: user?.id ?? '', confirmado_por_nome: nome,

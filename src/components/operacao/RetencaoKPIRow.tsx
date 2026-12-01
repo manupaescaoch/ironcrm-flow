@@ -9,13 +9,14 @@ import { calcularNps } from '@/lib/npsKpi';
 import { semanaReferencia, type ItemRetencao, type TipoRetencao } from '@/lib/retencaoListas';
 import { RetencaoListaSection } from './RetencaoListaSection';
 
+type ConviteNps = { id: string; aluno_nome: string; telefone: string | null; prioridade: string; data_envio: string; turno: string; confirmado_em: string | null; confirmado_por_nome: string | null };
 type RespostaNps = { id: string; nome: string; whatsapp: string | null; nota_nps: number; categoria: string | null; created_at: string };
-const classe = (n: number) => (n >= 9 ? 'Promotor' : n >= 7 ? 'Passivo' : 'Detrator');
 
 /** Retention cards on Operação; clicking a card opens its contact list below (Abrir + Enviado). */
 export function RetencaoKPIRow({ unidadeId, unidadeNome }: { unidadeId: string; unidadeNome: string }) {
   const { user } = useAuth();
   const [respostas, setRespostas] = useState<RespostaNps[] | null>(null);
+  const [convites, setConvites] = useState<ConviteNps[] | null>(null);
   const [aberta, setAberta] = useState<TipoRetencao | null>(null);
 
   useEffect(() => {
@@ -25,8 +26,14 @@ export function RetencaoKPIRow({ unidadeId, unidadeNome }: { unidadeId: string; 
     const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString();
     void supabase.from('nps_respostas').select('id,nome,whatsapp,nota_nps,categoria,created_at').eq('unidade_id', unidadeId).gte('created_at', inicio).order('nota_nps')
       .then(({ data, error }) => { if (vivo) setRespostas(error ? [] : (data ?? []) as RespostaNps[]); });
+    const competencia = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    setConvites(null);
+    void supabase.from('nps_convites').select('id,aluno_nome,telefone,prioridade,data_envio,turno,confirmado_em,confirmado_por_nome')
+      .eq('unidade_id', unidadeId).eq('competencia', competencia).eq('status', 'disponibilizado').order('data_envio', { ascending: false }).order('created_at')
+      .then(({ data, error }) => { if (vivo) setConvites(error ? [] : (data ?? []) as ConviteNps[]); });
     return () => { vivo = false; };
   }, [unidadeId]);
+  const convitesPendentes = convites?.filter(c => !c.confirmado_em).length ?? null;
   const nps = useMemo(() => (respostas ? calcularNps(respostas.map(r => Number(r.nota_nps))) : null), [respostas]);
 
   const semana = useMemo(() => intervaloAniversario('sete_dias'), []);
@@ -45,16 +52,16 @@ export function RetencaoKPIRow({ unidadeId, unidadeNome }: { unidadeId: string; 
   const semanaRef = semanaReferencia();
 
   const listas = useMemo<Record<TipoRetencao, ItemRetencao[]>>(() => ({
-    nps: (respostas ?? []).map(r => ({ ref: r.id, nome: r.nome, telefone: r.whatsapp, referencia: 'resposta', tag: classe(Number(r.nota_nps)),
-      detalhe: `Nota ${r.nota_nps} · ${new Date(r.created_at).toLocaleDateString('pt-BR')}` })),
+    nps: (convites ?? []).map(c => ({ ref: c.id, nome: c.aluno_nome, telefone: c.telefone, referencia: 'convite', tag: 'Convite', enviadoPor: c.confirmado_em ? (c.confirmado_por_nome ?? 'Equipe') : null,
+      detalhe: `${c.prioridade} · lista de ${c.data_envio.split('-').reverse().join('/')} ${c.turno}` })),
     aniversario: registros(aniv).map(r => ({ ref: r.id, nome: r.celulas[0] ?? 'Aluno', telefone: r.celulas[2], referencia: ano, detalhe: `Aniversário ${r.celulas[1] ?? '—'}` })),
     renovacao: registros(ren).map(r => ({ ref: r.id, nome: r.celulas[0] ?? 'Aluno', telefone: null, referencia: r.celulas[2] ?? 'sem-data', detalhe: `${r.celulas[1] ?? 'Plano —'} · vence ${r.celulas[2] ?? '—'}` })),
     faltante: registros(freq).map(r => ({ ref: r.id, nome: r.celulas[0] ?? 'Aluno', telefone: null, referencia: semanaRef, detalhe: `Última presença ${r.celulas[1] ?? '—'} · ${r.celulas[2] ?? '—'} dias sem treinar` })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [respostas, aniv.resultado, ren.resultado, freq.resultado, ano, semanaRef]);
+  }), [convites, aniv.resultado, ren.resultado, freq.resultado, ano, semanaRef]);
 
   const estado: Record<TipoRetencao, { carregando: boolean; indisponivel: boolean }> = {
-    nps: { carregando: respostas === null, indisponivel: false },
+    nps: { carregando: convites === null, indisponivel: false },
     aniversario: { carregando: aniv.carregando, indisponivel: aniv.resultado?.estado !== 'ok' },
     renovacao: { carregando: ren.carregando, indisponivel: ren.resultado?.estado !== 'ok' },
     faltante: { carregando: freq.carregando, indisponivel: freq.resultado?.estado !== 'ok' },
@@ -66,7 +73,7 @@ export function RetencaoKPIRow({ unidadeId, unidadeNome }: { unidadeId: string; 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
         <KPICard variant="dashboard" title="NPS do mês" icon={Smile} isActive={aberta === 'nps'}
           value={respostas === null ? '…' : nps?.score ?? '—'}
-          subtitle={nps ? `${nps.total} respostas · ${nps.promotores} promotores · ${nps.detratores} detratores` : 'Sem respostas neste mês'}
+          subtitle={`${convitesPendentes === null ? '…' : convitesPendentes} convites para enviar · ${nps ? `${nps.total} respostas` : 'sem respostas no mês'}`}
           onClick={() => alternar('nps')} />
         <KPICard variant="dashboard" title="Aniversariantes da Semana" icon={Cake} isActive={aberta === 'aniversario'}
           value={indicador(aniv, 'Aniversariantes')} subtitle="Próximos 7 dias" onClick={() => alternar('aniversario')} />

@@ -4567,6 +4567,7 @@ export type Database = {
           competencia: string
           confirmado_em: string | null
           confirmado_por: string | null
+          confirmado_por_nome: string | null
           created_at: string
           data_envio: string
           id: string
@@ -4586,6 +4587,7 @@ export type Database = {
           competencia: string
           confirmado_em?: string | null
           confirmado_por?: string | null
+          confirmado_por_nome?: string | null
           created_at?: string
           data_envio: string
           id?: string
@@ -4604,6 +4606,7 @@ export type Database = {
           competencia?: string
           confirmado_em?: string | null
           confirmado_por?: string | null
+          confirmado_por_nome?: string | null
           created_at?: string
           data_envio?: string
           id?: string
@@ -8004,6 +8007,7 @@ export type Database = {
         }
         Returns: Json
       }
+      nps_convite_confirmar_crm: { Args: { p_id: string }; Returns: Json }
       ops_can_access_atividade: {
         Args: { _atividade_id: string; _user_id: string }
         Returns: boolean
