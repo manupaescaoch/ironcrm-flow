@@ -15,6 +15,10 @@ export function useFollowUpsCoordenador() {
     staleTime: 0,
     queryFn: async ({ signal }) => {
       if (!unidadeId) return [];
+      // Só a semana atual (seg–dom, horário de Recife): futuros entram quando a semana chegar.
+      const hoje = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Recife' }).format(new Date()) + 'T12:00:00');
+      const fim = new Date(hoje); fim.setDate(hoje.getDate() + ((7 - hoje.getDay()) % 7));
+      const fimSemana = fim.toISOString().slice(0, 10);
       const rows: FuCoordenadorItem[] = [];
       for (let from = 0; ; from += 200) {
         // The authenticated Data API keeps existing task RLS authoritative.
@@ -22,7 +26,7 @@ export function useFollowUpsCoordenador() {
           .select('id,titulo,responsavel,unidade_id,prazo,status,arquivada,fu_tecnico_etapa,fu_tecnico_status,fu_tecnico_confirmado_em,fu_tecnico_lead_id,lead:leads!tasks_fu_tecnico_lead_id_fkey(nome,telefone)')
           .eq('unidade_id', unidadeId).eq('arquivada', false).neq('status', 'concluida')
           .in('fu_tecnico_etapa', ['M+7', 'M+21']).in('fu_tecnico_status', ['pendente', 'em_andamento'])
-          .is('fu_tecnico_confirmado_em', null)
+          .is('fu_tecnico_confirmado_em', null).lte('prazo', fimSemana)
           .order('prazo', { ascending: true, nullsFirst: false }).order('id')
           .range(from, from + 199).abortSignal(signal);
         if (error) throw error;
