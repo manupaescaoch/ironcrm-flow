@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Cake, Smile, UserMinus } from 'lucide-react';
+import { Cake, RefreshCw, Smile, UserMinus } from 'lucide-react';
 import { KPICard } from '@/components/ui/kpi-card';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +28,7 @@ export function RetencaoKPIRow({ unidadeId }: { unidadeId: string }) {
   const semana = useMemo(() => intervaloAniversario('sete_dias'), []);
   const usuarioId = user?.id ?? '';
   const aniv = useAcompanhamentoLeitura({ usuarioId, unidadeId, aba: 'aniversariantes', cursor: null, ...semana }, !!usuarioId);
+  const ren = useAcompanhamentoLeitura({ usuarioId, unidadeId, aba: 'renovacoes', cursor: null, dias: 7 }, !!usuarioId);
   const freq = useAcompanhamentoLeitura({ usuarioId, unidadeId, aba: 'frequencia', cursor: null, dias: 7 }, !!usuarioId);
 
   const indicador = (r: typeof aniv, chave: string) => {
@@ -37,17 +38,20 @@ export function RetencaoKPIRow({ unidadeId }: { unidadeId: string }) {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
       <KPICard variant="dashboard" title="NPS do mês" icon={Smile}
         value={notas === null ? '…' : nps?.score ?? '—'}
         subtitle={nps ? `${nps.total} respostas · ${nps.promotores} promotores · ${nps.detratores} detratores` : 'Sem respostas neste mês'}
         onClick={() => navigate('/nps/dashboard')} />
       <KPICard variant="dashboard" title="Aniversariantes da Semana" icon={Cake}
         value={indicador(aniv, 'Aniversariantes')} subtitle="Próximos 7 dias"
-        onClick={() => navigate('/gestao-alunos')} />
+        onClick={() => navigate('/gestao-alunos?aba=aniversariantes')} />
+      <KPICard variant="dashboard" title="Renovações" icon={RefreshCw}
+        value={indicador(ren, 'Vencem em até 7 dias')} subtitle="Vencem em até 7 dias"
+        onClick={() => navigate('/gestao-alunos?aba=renovacoes')} />
       <KPICard variant="dashboard" title="Faltantes D+7" icon={UserMinus}
         value={indicador(freq, 'Ausentes há 7 dias')} subtitle="Sem treinar há 7 dias ou mais"
-        onClick={() => navigate('/gestao-alunos')} />
+        onClick={() => navigate('/gestao-alunos?aba=frequencia')} />
     </div>
   );
 }

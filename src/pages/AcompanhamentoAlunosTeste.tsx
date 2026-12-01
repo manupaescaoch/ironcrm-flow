@@ -122,9 +122,11 @@ function PainelLeitura({ item, nome, unidadeId, usuarioId, onEstado, ativo }: { 
 
 function ConteudoUnidade({ nome, unidadeId, usuarioId }: { nome: string; unidadeId: string; usuarioId: string }) {
   const { isAdmin } = useAuth();
-  const [aba, setAbaAtual] = useState('renovacoes');
+  // ?aba= lets other screens open a specific tab; unknown values fall back to Renovações.
+  const abaInicial = (() => { const a = new URLSearchParams(window.location.search).get('aba'); return a && abasOrdenadas.some(i => i.id === a) ? a : 'renovacoes'; })();
+  const [aba, setAbaAtual] = useState(abaInicial);
   // Tabs load on first visit and stay mounted: no parallel burst to EVO OS (it answered 503 to simultaneous reads) and no refetch when returning.
-  const [visitadas, setVisitadas] = useState<string[]>(['renovacoes']);
+  const [visitadas, setVisitadas] = useState<string[]>([abaInicial]);
   const setAba = (v: string) => { setAbaAtual(v); setVisitadas(l => l.includes(v) ? l : [...l, v]); };
   const [estados, setEstados] = useState<Record<string, EstadoCabecalho>>({});
   const reportar = useCallback((id: string) => (e: EstadoCabecalho) => setEstados(v => v[id]?.carregando === e.carregando && v[id]?.status === e.status && v[id]?.atualizadoEm === e.atualizadoEm ? v : { ...v, [id]: e }), []);
