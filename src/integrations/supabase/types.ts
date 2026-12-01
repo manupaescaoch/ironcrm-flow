@@ -4721,6 +4721,51 @@ export type Database = {
           },
         ]
       }
+      operacao_contatos_retencao: {
+        Row: {
+          aluno_nome: string | null
+          aluno_ref: string
+          confirmado_em: string
+          confirmado_por: string
+          confirmado_por_nome: string | null
+          id: string
+          referencia: string
+          tipo: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_nome?: string | null
+          aluno_ref: string
+          confirmado_em?: string
+          confirmado_por?: string
+          confirmado_por_nome?: string | null
+          id?: string
+          referencia: string
+          tipo: string
+          unidade_id: string
+        }
+        Update: {
+          aluno_nome?: string | null
+          aluno_ref?: string
+          confirmado_em?: string
+          confirmado_por?: string
+          confirmado_por_nome?: string | null
+          id?: string
+          referencia?: string
+          tipo?: string
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operacao_contatos_retencao_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       operacional_pendencias: {
         Row: {
           categoria: string
