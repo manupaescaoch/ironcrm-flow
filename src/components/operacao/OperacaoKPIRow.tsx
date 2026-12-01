@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Calendar, UserX } from 'lucide-react';
 import { KPICard } from '@/components/ui/kpi-card';
 import { FollowUpKPI } from '@/components/dashboard/FollowUpKPI';
@@ -31,6 +31,7 @@ interface OperacaoKPIRowProps {
   onFollowUpGerenteClick: () => void;
   onNaoCompareceramClick: () => void;
   onExperimentaisClick: () => void;
+  retencao?: ReactNode;
 }
 
 export const OperacaoKPIRow = memo(function OperacaoKPIRow({
@@ -57,43 +58,11 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
   onFollowUpGerenteClick,
   onNaoCompareceramClick,
   onExperimentaisClick,
+  retencao,
 }: OperacaoKPIRowProps) {
   return (
     <div className="space-y-2">
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-      <FollowUpKPI
-        pendingCount={followUpPendingCount}
-        d1Count={followUpD1Count}
-        onClick={onFollowUpClick}
-        isActive={showFollowUpSection}
-      />
-      <FollowUpMatriculadosKPI
-        pendingCount={followUpMatriculadosCount}
-        onClick={onFollowUpMatriculadosClick}
-        isActive={showFollowUpMatriculadosSection}
-      />
-      <FollowUpCoordenadorKPI pendingCount={followUpCoordenadorCount}
-        loading={coordenadorLoading} error={coordenadorError}
-        onClick={onFollowUpCoordenadorClick} isActive={showFollowUpCoordenadorSection} />
-      <FollowUpGerenteKPI
-        pendingCount={followUpGerenteCount}
-        onClick={onFollowUpGerenteClick}
-        isActive={showFollowUpGerenteSection}
-      />
-    </div>
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-      <KPICard
-        variant="dashboard"
-        title="Não Compareceram"
-        value={naoCompareceram}
-        icon={UserX}
-        iconColor="text-blue-500"
-        valueColor="text-blue-600"
-        subtitle="No período"
-        onClick={onNaoCompareceramClick}
-        isActive={isNaoCompareceramActive}
-        activeColor="blue"
-      />
       <KPICard
         variant="dashboard"
         title="Experimentais da Semana"
@@ -107,6 +76,40 @@ export const OperacaoKPIRow = memo(function OperacaoKPIRow({
         activeColor="purple"
       />
       <TaxaComparecimentoKPI comparecimentos={comparecimentos} agendados={agendados} />
+      <KPICard
+        variant="dashboard"
+        title="Não Compareceram"
+        value={naoCompareceram}
+        icon={UserX}
+        iconColor="text-blue-500"
+        valueColor="text-blue-600"
+        subtitle="No período"
+        onClick={onNaoCompareceramClick}
+        isActive={isNaoCompareceramActive}
+        activeColor="blue"
+      />
+      <FollowUpKPI
+        pendingCount={followUpPendingCount}
+        d1Count={followUpD1Count}
+        onClick={onFollowUpClick}
+        isActive={showFollowUpSection}
+      />
+    </div>
+    {retencao}
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <FollowUpMatriculadosKPI
+        pendingCount={followUpMatriculadosCount}
+        onClick={onFollowUpMatriculadosClick}
+        isActive={showFollowUpMatriculadosSection}
+      />
+      <FollowUpCoordenadorKPI pendingCount={followUpCoordenadorCount}
+        loading={coordenadorLoading} error={coordenadorError}
+        onClick={onFollowUpCoordenadorClick} isActive={showFollowUpCoordenadorSection} />
+      <FollowUpGerenteKPI
+        pendingCount={followUpGerenteCount}
+        onClick={onFollowUpGerenteClick}
+        isActive={showFollowUpGerenteSection}
+      />
     </div>
     </div>
   );

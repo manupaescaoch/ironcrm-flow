@@ -253,9 +253,8 @@ export default function Operacao() {
           onFollowUpGerenteClick={handleFollowUpGerenteClick}
           onNaoCompareceramClick={handleNaoCompareceramClick}
           onExperimentaisClick={handleExperimentaisClick}
+          retencao={unidadeAtual?.id ? <RetencaoKPIRow unidadeId={unidadeAtual.id} unidadeNome={unidadeAtual.nome} /> : null}
         />
-
-        {unidadeAtual?.id && <RetencaoKPIRow unidadeId={unidadeAtual.id} unidadeNome={unidadeAtual.nome} />}
 
         {atencaoItems.some((i) => i.count > 0) && <AtencaoCard items={atencaoItems} />}
 
