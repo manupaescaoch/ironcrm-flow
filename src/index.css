@@ -361,3 +361,20 @@ html [data-crm-content] h1 { font-size: 26px; line-height: 1.25; overflow-wrap: 
     animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important;
   }
 }
+
+/* Tela de login: apresentação própria, pedida explicitamente. Vale só para o cartão de login
+   ([data-crm-login]) e não altera o raio zero nem a densidade do resto do CRM 2.0. */
+html [data-crm-login] [data-login-card] {
+  border-radius: 24px !important;
+  box-shadow: 0 28px 60px -30px hsl(var(--foreground) / 0.35), 0 2px 8px -4px hsl(var(--foreground) / 0.18) !important;
+}
+html [data-crm-login] [data-login-field] {
+  border-radius: 12px !important;
+}
+html [data-crm-login] [data-login-submit] {
+  border-radius: 12px !important;
+  box-shadow: 0 16px 28px -16px hsl(var(--primary) / 0.8) !important;
+}
+html [data-crm-login] [data-login-tagline] {
+  letter-spacing: 0.32em !important;
+}
