@@ -24,6 +24,7 @@ import { OperacaoKPIRow } from '@/components/operacao/OperacaoKPIRow';
 import { AtividadesUnidadeResumo } from '@/components/operacao/AtividadesUnidadeResumo';
 import { TarefasDeHojeList } from '@/components/operacao/TarefasDeHojeList';
 import { AtencaoCard, AtencaoItem } from '@/components/operacao/AtencaoCard';
+import { RetencaoKPIRow } from '@/components/operacao/RetencaoKPIRow';
 
 export default function Operacao() {
   const { unidadeAtual, loading: unidadeLoading } = useUnidade();
@@ -253,6 +254,8 @@ export default function Operacao() {
           onNaoCompareceramClick={handleNaoCompareceramClick}
           onExperimentaisClick={handleExperimentaisClick}
         />
+
+        {unidadeAtual?.id && <RetencaoKPIRow unidadeId={unidadeAtual.id} />}
 
         {atencaoItems.some((i) => i.count > 0) && <AtencaoCard items={atencaoItems} />}
 
