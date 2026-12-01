@@ -10,6 +10,7 @@ export interface FuCoordenadorItem {
   fu_tecnico_status: string | null;
   fu_tecnico_confirmado_em: string | null;
   fu_tecnico_lead_id: string | null;
+  lead?: { nome: string | null; telefone: string | null } | null;
 }
 
 export function pendenciasCoordenador(rows: FuCoordenadorItem[], unidadeId: string) {

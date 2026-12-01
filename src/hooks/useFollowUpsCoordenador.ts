@@ -19,14 +19,14 @@ export function useFollowUpsCoordenador() {
       for (let from = 0; ; from += 200) {
         // The authenticated Data API keeps existing task RLS authoritative.
         const { data, error } = await supabase.from('tasks')
-          .select('id,titulo,responsavel,unidade_id,prazo,status,arquivada,fu_tecnico_etapa,fu_tecnico_status,fu_tecnico_confirmado_em,fu_tecnico_lead_id')
+          .select('id,titulo,responsavel,unidade_id,prazo,status,arquivada,fu_tecnico_etapa,fu_tecnico_status,fu_tecnico_confirmado_em,fu_tecnico_lead_id,lead:leads!tasks_fu_tecnico_lead_id_fkey(nome,telefone)')
           .eq('unidade_id', unidadeId).eq('arquivada', false).neq('status', 'concluida')
           .in('fu_tecnico_etapa', ['M+7', 'M+21']).in('fu_tecnico_status', ['pendente', 'em_andamento'])
           .is('fu_tecnico_confirmado_em', null)
           .order('prazo', { ascending: true, nullsFirst: false }).order('id')
           .range(from, from + 199).abortSignal(signal);
         if (error) throw error;
-        rows.push(...(data ?? []));
+        rows.push(...((data ?? []) as unknown as FuCoordenadorItem[]));
         if ((data?.length ?? 0) < 200) break;
       }
       return pendenciasCoordenador(rows, unidadeId);
