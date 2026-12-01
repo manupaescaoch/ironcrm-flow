@@ -25,6 +25,7 @@ import { AtividadesUnidadeResumo } from '@/components/operacao/AtividadesUnidade
 import { TarefasDeHojeList } from '@/components/operacao/TarefasDeHojeList';
 import { AtencaoCard, AtencaoItem } from '@/components/operacao/AtencaoCard';
 import { RetencaoKPIRow } from '@/components/operacao/RetencaoKPIRow';
+import { ConferenciaEvoSection } from '@/components/operacao/ConferenciaEvoSection';
 
 export default function Operacao() {
   const { unidadeAtual, loading: unidadeLoading } = useUnidade();
@@ -362,6 +363,8 @@ export default function Operacao() {
             />
           </div>
         )}
+
+        {unidadeAtual?.id && <ConferenciaEvoSection unidadeId={unidadeAtual.id} />}
 
         <ReagendarModal
           open={reagendarModalOpen}

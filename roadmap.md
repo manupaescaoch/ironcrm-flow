@@ -646,3 +646,5 @@
 
 - [x] Ausentes ativada em 23/11/2026: agendamento semanal segunda 09h Recife (job retencao-ausentes-seg-09h).
 - [x] Aniversariantes ativada (diário 14h30 Recife) e FU Comercial BV/Madalena liberado no Telegram em 23/11/2026.
+
+- Conferência EVO: Setúbal ativa; Boa Viagem e Madalena aguardam as chaves (DNS + chave secreta) dessas unidades.

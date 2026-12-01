@@ -2175,6 +2175,51 @@ export type Database = {
           },
         ]
       }
+      evo_alunos_espelho: {
+        Row: {
+          chaves_telefone: string[]
+          evo_id: number
+          id: string
+          nome: string
+          sincronizado_em: string
+          status: string | null
+          telefones: string[]
+          ultimo_acesso: string | null
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chaves_telefone?: string[]
+          evo_id: number
+          id?: string
+          nome: string
+          sincronizado_em?: string
+          status?: string | null
+          telefones?: string[]
+          ultimo_acesso?: string | null
+          unidade_id: string
+        }
+        Update: {
+          chaves_telefone?: string[]
+          evo_id?: number
+          id?: string
+          nome?: string
+          sincronizado_em?: string
+          status?: string | null
+          telefones?: string[]
+          ultimo_acesso?: string | null
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evo_alunos_espelho_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       experimental_presenca_telegram: {
         Row: {
           created_at: string
@@ -7654,6 +7699,18 @@ export type Database = {
       encerramento_tecnico_existente: {
         Args: { p_coordenador: string; p_data: string; p_unidade_id: string }
         Returns: string
+      }
+      evo_chave_telefone: { Args: { p: string }; Returns: string }
+      evo_conferencia: {
+        Args: { p_unidade: string }
+        Returns: {
+          evo_id: number
+          lead_id: string
+          nome: string
+          telefone_crm: string
+          telefone_evo: string
+          tipo: string
+        }[]
       }
       folha_apagar_contracheque: {
         Args: { p_id: string; p_usuario: string }
