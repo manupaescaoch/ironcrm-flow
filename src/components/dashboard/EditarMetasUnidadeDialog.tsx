@@ -9,13 +9,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 // Lançamentos manuais que antes ficavam só na Gestão da Rede. O EVO OS lê
 // evasão e ticket médio de gestao_metas; meta/supermeta alimentam o Dashboard e o Telegram.
-type Campos = { meta_alunos_mes: number; supermeta_alunos_mes: number; evasao_pct_manual: number; cac_manual: number; ticket_medio_real: number };
+type Campos = { meta_alunos_mes: number; meta_intermediaria_alunos_mes: number; supermeta_alunos_mes: number; evasao_pct_manual: number };
 const CAMPOS: { k: keyof Campos; label: string; step?: string }[] = [
   { k: 'meta_alunos_mes', label: 'Meta Mínima' },
+  { k: 'meta_intermediaria_alunos_mes', label: 'Meta (0 = sem meta)' },
   { k: 'supermeta_alunos_mes', label: 'Supermeta (0 = sem supermeta)' },
   { k: 'evasao_pct_manual', label: 'Evasão do mês (%)', step: '0.01' },
-  { k: 'cac_manual', label: 'CAC do mês (R$)', step: '0.01' },
-  { k: 'ticket_medio_real', label: 'Ticket médio (R$)', step: '0.01' },
 ];
 
 export function EditarMetasUnidadeDialog({ unidadeId, unidadeNome, onSaved }: { unidadeId: string; unidadeNome?: string; onSaved: () => void }) {
@@ -27,14 +26,14 @@ export function EditarMetasUnidadeDialog({ unidadeId, unidadeNome, onSaved }: { 
   const abrir = async () => {
     setOpen(true); setV(null);
     const { data, error } = await supabase.from('gestao_metas')
-      .select('id, meta_alunos_mes, supermeta_alunos_mes, evasao_pct_manual, cac_manual, ticket_medio_real')
+      .select('id, meta_alunos_mes, meta_intermediaria_alunos_mes, supermeta_alunos_mes, evasao_pct_manual')
       .eq('unidade_id', unidadeId).maybeSingle();
     if (error) { toast.error('Não foi possível carregar as metas.'); setOpen(false); return; }
     const d: any = data ?? {};
     setMetaId(d.id ?? null);
     setV({
-      meta_alunos_mes: d.meta_alunos_mes ?? 0, supermeta_alunos_mes: d.supermeta_alunos_mes ?? 0,
-      evasao_pct_manual: d.evasao_pct_manual ?? 0, cac_manual: d.cac_manual ?? 0, ticket_medio_real: d.ticket_medio_real ?? 0,
+      meta_alunos_mes: d.meta_alunos_mes ?? 0, meta_intermediaria_alunos_mes: d.meta_intermediaria_alunos_mes ?? 0,
+      supermeta_alunos_mes: d.supermeta_alunos_mes ?? 0, evasao_pct_manual: d.evasao_pct_manual ?? 0,
     });
   };
 
@@ -42,6 +41,9 @@ export function EditarMetasUnidadeDialog({ unidadeId, unidadeNome, onSaved }: { 
     if (!v) return;
     if (v.supermeta_alunos_mes > 0 && v.supermeta_alunos_mes < v.meta_alunos_mes) {
       toast.error('A Supermeta não pode ser menor que a Meta Mínima.'); return;
+    }
+    if (v.meta_intermediaria_alunos_mes > 0 && (v.meta_intermediaria_alunos_mes < v.meta_alunos_mes || (v.supermeta_alunos_mes > 0 && v.meta_intermediaria_alunos_mes > v.supermeta_alunos_mes))) {
+      toast.error('A Meta deve ficar entre a Meta Mínima e a Supermeta.'); return;
     }
     setSaving(true);
     const res = metaId

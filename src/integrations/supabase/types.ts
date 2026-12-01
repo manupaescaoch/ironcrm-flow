@@ -3849,6 +3849,7 @@ export type Database = {
           evasao_pct_manual: number
           id: string
           meta_alunos_mes: number
+          meta_intermediaria_alunos_mes: number
           meta_matriculas_semana: number
           meta_ocupacao_pct: number
           meta_receita_mes: number
@@ -3869,6 +3870,7 @@ export type Database = {
           evasao_pct_manual?: number
           id?: string
           meta_alunos_mes?: number
+          meta_intermediaria_alunos_mes?: number
           meta_matriculas_semana?: number
           meta_ocupacao_pct?: number
           meta_receita_mes?: number
@@ -3888,6 +3890,7 @@ export type Database = {
           evasao_pct_manual?: number
           id?: string
           meta_alunos_mes?: number
+          meta_intermediaria_alunos_mes?: number
           meta_matriculas_semana?: number
           meta_ocupacao_pct?: number
           meta_receita_mes?: number

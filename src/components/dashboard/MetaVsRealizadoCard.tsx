@@ -14,6 +14,7 @@ interface Props {
 export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Props) {
   const [ativos, setAtivos] = useState(0);
   const [metaMinima, setMetaMinima] = useState(0);
+  const [meta, setMeta] = useState(0);
   const [supermeta, setSupermeta] = useState(0);
   const [recarregar, setRecarregar] = useState(0);
   const { isAdmin } = useAuth();
@@ -22,12 +23,13 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
     if (!unidadeId) return;
     supabase
       .from('gestao_metas')
-      .select('alunos_ativos_manual, meta_alunos_mes, supermeta_alunos_mes')
+      .select('alunos_ativos_manual, meta_alunos_mes, meta_intermediaria_alunos_mes, supermeta_alunos_mes')
       .eq('unidade_id', unidadeId)
       .maybeSingle()
       .then(({ data }) => {
         setAtivos(data?.alunos_ativos_manual ?? 0);
         setMetaMinima(data?.meta_alunos_mes ?? 0);
+        setMeta(data?.meta_intermediaria_alunos_mes ?? 0);
         setSupermeta(data?.supermeta_alunos_mes ?? 0);
       });
   }, [unidadeId, refreshKey, recarregar]);
@@ -35,8 +37,10 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
   if (!unidadeId) return null;
 
   const minimaAtingida = metaMinima > 0 && ativos >= metaMinima;
+  const metaAtingida = meta > 0 && ativos >= meta;
   const supermetaAtingida = supermeta > 0 && ativos >= supermeta;
-  const alvoAtual = !minimaAtingida ? metaMinima : (supermeta || metaMinima);
+  const alvoNome = !minimaAtingida ? 'Meta Mínima' : (meta > 0 && !metaAtingida) ? 'Meta' : supermeta > 0 ? 'Supermeta' : meta > 0 ? 'Meta' : 'Meta Mínima';
+  const alvoAtual = alvoNome === 'Meta Mínima' ? metaMinima : alvoNome === 'Meta' ? meta : supermeta;
   const pct = alvoAtual > 0 ? Math.round((ativos / alvoAtual) * 100) : 0;
   const faltam = Math.max(0, alvoAtual - ativos);
   const acima = Math.max(0, ativos - alvoAtual);
@@ -60,7 +64,9 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
   let mensagem = '';
   if (metaMinima === 0) mensagem = 'Defina a Meta Mínima para acompanhar a evolução.';
   else if (supermetaAtingida) mensagem = acima > 0 ? `🏆 Supermeta batida! +${acima} aluno${acima > 1 ? 's' : ''} acima.` : '🏆 Supermeta atingida! Excelente trabalho.';
-  else if (minimaAtingida && supermeta > 0) mensagem = `✅ Meta Mínima atingida. Faltam ${faltam} aluno${faltam === 1 ? '' : 's'} para a Supermeta.`;
+  else if (metaAtingida && supermeta > 0) mensagem = `✅ Meta batida! Faltam ${faltam} aluno${faltam === 1 ? '' : 's'} para a Supermeta.`;
+  else if (metaAtingida) mensagem = '✅ Meta batida! Excelente trabalho.';
+  else if (minimaAtingida && alvoNome !== 'Meta Mínima') mensagem = `✅ Meta Mínima atingida. Faltam ${faltam} aluno${faltam === 1 ? '' : 's'} para a ${alvoNome}.`;
   else if (minimaAtingida) mensagem = '✅ Meta Mínima atingida! Excelente trabalho.';
   else if (pct >= 80) mensagem = `⚡ Quase lá! Falta${faltam > 1 ? 'm' : ''} ${faltam} aluno${faltam > 1 ? 's' : ''} para a Meta Mínima.`;
   else if (pct >= 50) mensagem = '🔥 Já passou da metade, mantém a pegada!';
@@ -77,7 +83,7 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
             <Target className="w-3.5 h-3.5 text-primary shrink-0" />
           )}
           <span className="text-xs font-semibold truncate">
-            Meta Mínima e Supermeta{unidadeNome ? ` — ${unidadeNome}` : ''}
+            Metas{unidadeNome ? ` — ${unidadeNome}` : ''}
           </span>
           {isAdmin && <EditarMetasUnidadeDialog unidadeId={unidadeId} unidadeNome={unidadeNome} onSaved={() => setRecarregar((n) => n + 1)} />}
         </div>
@@ -93,7 +99,7 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
             {atingiu ? (
               <>aluno{acima === 1 ? '' : 's'} acima</>
             ) : (
-              <>aluno{faltam === 1 ? '' : 's'} para {!minimaAtingida ? 'Meta Mínima' : 'Supermeta'}</>
+              <>aluno{faltam === 1 ? '' : 's'} para {alvoNome}</>
             )}
           </div>
           <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">
@@ -111,6 +117,7 @@ export function MetaVsRealizadoCard({ unidadeId, unidadeNome, refreshKey }: Prop
 
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>Meta Mínima: <strong className="text-foreground">{metaMinima || '—'}</strong></span>
+          <span>Meta: <strong className="text-foreground">{meta || '—'}</strong></span>
           <span>Supermeta: <strong className="text-foreground">{supermeta || '—'}</strong></span>
         </div>
         <div className="mt-1 text-[11px] font-medium text-foreground/80">

@@ -1,0 +1,2 @@
+ALTER TABLE public.gestao_metas ADD COLUMN IF NOT EXISTS meta_intermediaria_alunos_mes integer NOT NULL DEFAULT 0;
+COMMENT ON COLUMN public.gestao_metas.meta_intermediaria_alunos_mes IS 'Meta mensal de alunos entre a Meta Mínima e a Supermeta; zero indica não definida.';

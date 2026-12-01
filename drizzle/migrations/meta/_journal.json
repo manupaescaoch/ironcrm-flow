@@ -547,6 +547,13 @@
       "when": 1796114395110,
       "tag": "0077_solicitacoes_acesso",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796131274995,
+      "tag": "0078_add_meta_intermediaria_alunos",
+      "breakpoints": true
     }
   ]
 }
