@@ -1,3 +1,4 @@
+import { CHAVE_PAUSA_GRUPO, rotuloUnidade, unidadesPausadasLista } from '../_shared/pausaGrupoUnidade.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOnly } from '../_shared/cronAuth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, lookupWhatsAppPhone, sendButtonsIdempotent, sendTextIdempotent } from '../_shared/zapi.ts';
@@ -270,6 +271,13 @@ Deno.serve(async (req) => {
       formularioMap = new Map((formularios || []).map(f => [f.id, f.titulo]));
     }
 
+    // Pausa por unidade dos formulários de encerramento/relatório (mesmas chaves do núcleo de formulários).
+    const { data: pausaRows } = await supabase
+      .from('app_config')
+      .select('valor')
+      .in('chave', [CHAVE_PAUSA_GRUPO, 'formularios_encerramento_pausado_unidades']);
+    const unidadesPausadas = unidadesPausadasLista((pausaRows || []).map((r: { valor: unknown }) => String(r.valor ?? '')).join(','));
+
     let sentCount = 0;
     let offlineErrorCount = 0;
     // Quando a ponte (bridge) do provedor está fora do ar, TODOS os envios falham.
@@ -317,6 +325,11 @@ Deno.serve(async (req) => {
       // Gerentes usam Telegram para toda atividade, sem fallback para WhatsApp.
       const alvoTexto = `${atividade.titulo || ''} ${(atividade as { tipo_atividade?: string }).tipo_atividade || ''}`;
       const isEncerramento = /encerramento|relat[oó]rio/i.test(alvoTexto);
+      const unidadeRotulo = rotuloUnidade(unidadeNome);
+      if (isEncerramento && unidadeRotulo && unidadesPausadas.has(unidadeRotulo)) {
+        console.log(`[send-cronograma] Pausado na unidade: ${atividade.titulo} → ${resp.nome}`);
+        continue;
+      }
       const managerOnlyTelegram = isManagerRecipient(resp.cargo);
       void isEncerramento; void managerOnlyTelegram;
       const tgAlvo = await resolveTelegramUsuarioPorTelefone(supabase, resp.telefone);
