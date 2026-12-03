@@ -32,7 +32,6 @@ export default function Comissoes() {
     filterFuncionario,
     setFilterFuncionario,
     filteredInteracoes,
-    situacaoPorMatricula,
     stats,
     comissoesCadastrador,
     comissoesFechador,
@@ -186,7 +185,6 @@ export default function Comissoes() {
               interacoes={filteredInteracoes}
               mes={mes}
               ano={ano}
-              situacao={situacaoPorMatricula}
             />
 
             <LeadsModal

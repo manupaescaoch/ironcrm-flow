@@ -1,4 +1,3 @@
-import { matriculaContaParaTreinador, registrarAula, type AulasPorLead } from '@/lib/bonusTreinador';
 import { useMemo } from 'react';
 import { Lead, Interacao } from '@/types/database';
 import {
@@ -247,12 +246,6 @@ export function useExecutivoMetrics(leads: Lead[], interacoes: Interacao[]): Use
   // ==================== PERFORMANCE TREINADORES ====================
   const performanceTreinadores = useMemo<TreinadorItem[]>(() => {
     const grouped = new Map<string, { aulasSet: Set<string>; matriculasSet: Set<string> }>();
-    const aulasPorLead: AulasPorLead = new Map();
-    interacoes.forEach(int => {
-      if (int.compareceu && int.treinador_responsavel && !deveExcluirResponsavel(int.treinador_responsavel)) {
-        registrarAula(aulasPorLead, int.lead_id, padronizarTreinador(int.treinador_responsavel));
-      }
-    });
 
     interacoes.forEach(int => {
       const treinadorOriginal = int.treinador_responsavel;
@@ -266,8 +259,7 @@ export function useExecutivoMetrics(leads: Lead[], interacoes: Interacao[]): Use
         current.aulasSet.add(int.lead_id);
       }
       
-      // Só conta matrícula para quem deu a aula experimental com presença.
-      if (int.fechou_matricula && matriculaContaParaTreinador(aulasPorLead, int.lead_id, treinador)) {
+      if (int.fechou_matricula) {
         current.matriculasSet.add(int.lead_id);
       }
 
