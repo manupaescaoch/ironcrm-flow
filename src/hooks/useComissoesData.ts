@@ -299,6 +299,7 @@ export function useComissoesData() {
     filterFuncionario,
     setFilterFuncionario,
     filteredInteracoes,
+    situacaoPorMatricula,
     interacoes,
     stats,
     comissoesCadastrador,
