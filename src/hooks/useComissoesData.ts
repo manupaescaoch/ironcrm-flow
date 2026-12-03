@@ -1,4 +1,5 @@
 import { fetchAllRows } from '@/lib/fetchAllRows';
+import { matriculaContaParaTreinador, registrarAula, type AulasPorLead } from '@/lib/bonusTreinador';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +41,7 @@ export function useComissoesData() {
   const { unidadeAtual } = useUnidade();
 
   const [experimentais, setExperimentais] = useState<ExperimentalTreinador[]>([]);
+  const [aulasDosMatriculados, setAulasDosMatriculados] = useState<ExperimentalTreinador[]>([]);
   const requestIdRef = useRef(0);
   useEffect(() => () => { requestIdRef.current++; }, []);
 
@@ -98,6 +100,27 @@ export function useComissoesData() {
       lead_cadastrado_por: int.leads?.cadastrado_por || null,
     }));
 
+    // Aulas experimentais com presença confirmada (qualquer data) dos alunos matriculados no mês.
+    const leadIds = Array.from(new Set(mappedData.map((i) => i.lead_id).filter(Boolean)));
+    const aulas: ExperimentalTreinador[] = [];
+    for (let i = 0; i < leadIds.length; i += 200) {
+      const lote = leadIds.slice(i, i + 200);
+      const { data: aulasData, error: aulasError } = await supabase
+        .from('interacoes')
+        .select('lead_id, treinador_responsavel')
+        .eq('compareceu', true)
+        .eq('unidade_id', unidadeAtual.id)
+        .in('lead_id', lote);
+      if (requestId !== requestIdRef.current) return;
+      if (aulasError) {
+        toast({ title: 'Consulta incompleta. Tente novamente.', variant: 'destructive' });
+        setLoading(false);
+        return;
+      }
+      aulas.push(...(aulasData || []));
+    }
+
+    setAulasDosMatriculados(aulas);
     setInteracoes(mappedData);
     setLoading(false);
   };
@@ -186,6 +209,11 @@ export function useComissoesData() {
 
   const bonusTreinadores: TreinadorBonus[] = useMemo(() => {
     const grouped = new Map<string, { aulasSet: Set<string>; matriculasSet: Set<string>; faturamento: number }>();
+    const aulasPorLead: AulasPorLead = new Map();
+    aulasDosMatriculados.forEach((a) => {
+      if (!isValidTreinador(a.treinador_responsavel) || deveExcluirResponsavel(a.treinador_responsavel)) return;
+      registrarAula(aulasPorLead, a.lead_id, padronizarTreinadorComissoes(a.treinador_responsavel!));
+    });
 
     filteredInteracoes.forEach((int) => {
       const treinadorOriginal = int.treinador_responsavel;
@@ -196,7 +224,8 @@ export function useComissoesData() {
       const treinador = padronizarTreinadorComissoes(treinadorOriginal!);
       const current = grouped.get(treinador) || { aulasSet: new Set(), matriculasSet: new Set(), faturamento: 0 };
       
-      if (int.fechou_matricula) {
+      // Só paga quem deu a aula: matrícula sem experimental com presença deste treinador não conta.
+      if (int.fechou_matricula && matriculaContaParaTreinador(aulasPorLead, int.lead_id, treinador)) {
         current.matriculasSet.add(int.lead_id);
         current.faturamento += (int.valor_plano || 0);
       }
@@ -230,7 +259,7 @@ export function useComissoesData() {
       })
       .filter(t => t.aulas > 0 || t.matriculas > 0)
       .sort((a, b) => b.matriculas - a.matriculas);
-  }, [filteredInteracoes, experimentais, filterFuncionario]);
+  }, [filteredInteracoes, experimentais, aulasDosMatriculados, filterFuncionario]);
 
   const treinadorStats: TreinadorStats = useMemo(() => {
     const totalMatriculas = bonusTreinadores.reduce((sum, t) => sum + t.matriculas, 0);
