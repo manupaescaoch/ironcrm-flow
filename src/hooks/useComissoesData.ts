@@ -1,5 +1,5 @@
 import { fetchAllRows } from '@/lib/fetchAllRows';
-import { matriculaContaParaTreinador, registrarAula, type AulasPorLead } from '@/lib/bonusTreinador';
+import { matriculaContaParaTreinador, registrarAula, situacaoBonusMatricula, type AulasPorLead, type ExperimentalDoLead } from '@/lib/bonusTreinador';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -21,7 +21,7 @@ import {
   calcularBonusPorAluno,
 } from '@/utils/comissoesMappers';
 
-export interface ExperimentalTreinador { lead_id: string; treinador_responsavel: string | null }
+export interface ExperimentalTreinador { lead_id: string; treinador_responsavel: string | null; compareceu?: boolean | null }
 
 /** Matrículas atribuídas às experimentais do treinador ÷ experimentais realizadas (alunos únicos) × 100. */
 export function calcularConversaoTreinador(aulas: Set<string>, matriculas: Set<string>): number {
@@ -107,8 +107,8 @@ export function useComissoesData() {
       const lote = leadIds.slice(i, i + 200);
       const { data: aulasData, error: aulasError } = await supabase
         .from('interacoes')
-        .select('lead_id, treinador_responsavel')
-        .eq('compareceu', true)
+        .select('lead_id, treinador_responsavel, compareceu')
+        .not('data_experimental', 'is', null)
         .eq('unidade_id', unidadeAtual.id)
         .in('lead_id', lote);
       if (requestId !== requestIdRef.current) return;
@@ -142,6 +142,24 @@ export function useComissoesData() {
         int.lead_cadastrado_por?.toLowerCase().includes(filter)
     );
   }, [interacoes, filterFuncionario]);
+
+  const situacaoPorMatricula = useMemo(() => {
+    const porLead = new Map<string, ExperimentalDoLead[]>();
+    aulasDosMatriculados.forEach((a) => {
+      const t = isValidTreinador(a.treinador_responsavel) && !deveExcluirResponsavel(a.treinador_responsavel)
+        ? padronizarTreinadorComissoes(a.treinador_responsavel!) : null;
+      const l = porLead.get(a.lead_id) || [];
+      l.push({ treinador: t, compareceu: a.compareceu ?? null });
+      porLead.set(a.lead_id, l);
+    });
+    const mapa = new Map<string, ReturnType<typeof situacaoBonusMatricula>>();
+    interacoes.forEach((int) => {
+      const t = isValidTreinador(int.treinador_responsavel) && !deveExcluirResponsavel(int.treinador_responsavel)
+        ? padronizarTreinadorComissoes(int.treinador_responsavel!) : null;
+      mapa.set(int.id, situacaoBonusMatricula(porLead.get(int.lead_id) || [], t));
+    });
+    return mapa;
+  }, [interacoes, aulasDosMatriculados]);
 
   const stats: ComissaoStats = useMemo(() => {
     const totalMatriculas = filteredInteracoes.length;
@@ -211,6 +229,7 @@ export function useComissoesData() {
     const grouped = new Map<string, { aulasSet: Set<string>; matriculasSet: Set<string>; faturamento: number }>();
     const aulasPorLead: AulasPorLead = new Map();
     aulasDosMatriculados.forEach((a) => {
+      if (a.compareceu !== true) return;
       if (!isValidTreinador(a.treinador_responsavel) || deveExcluirResponsavel(a.treinador_responsavel)) return;
       registrarAula(aulasPorLead, a.lead_id, padronizarTreinadorComissoes(a.treinador_responsavel!));
     });

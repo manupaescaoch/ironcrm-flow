@@ -10,18 +10,21 @@ import {
 } from '@/components/ui/table';
 import { Calculator } from 'lucide-react';
 import { InteracaoComLead, MESES } from './constants';
+import type { SituacaoBonus } from '@/lib/bonusTreinador';
 import { formatComissaoCurrency, formatComissaoDate } from '@/utils/comissoesMappers';
 
 interface MatriculasDetailTableProps {
   interacoes: InteracaoComLead[];
   mes: string;
   ano: string;
+  situacao?: Map<string, SituacaoBonus>;
 }
 
 export const MatriculasDetailTable = memo(function MatriculasDetailTable({
   interacoes,
   mes,
   ano,
+  situacao,
 }: MatriculasDetailTableProps) {
   const mesLabel = MESES.find(m => m.value === mes)?.label || mes;
 
@@ -51,6 +54,9 @@ export const MatriculasDetailTable = memo(function MatriculasDetailTable({
                   <TableHead className="text-right">Fechador (2%)</TableHead>
                   <TableHead>Resp. Fechamento</TableHead>
                   <TableHead>Treinador</TableHead>
+                  <TableHead>Professor da Experimental</TableHead>
+                  <TableHead>Presença</TableHead>
+                  <TableHead>Bônus do Treinador</TableHead>
                   <TableHead>Data Fechamento</TableHead>
                 </TableRow>
               </TableHeader>
@@ -75,6 +81,17 @@ export const MatriculasDetailTable = memo(function MatriculasDetailTable({
                     </TableCell>
                     <TableCell>{int.responsavel_fechamento || '-'}</TableCell>
                     <TableCell>{int.treinador_responsavel || '-'}</TableCell>
+                    {(() => {
+                      const sit = situacao?.get(int.id);
+                      if (!sit) return (<><TableCell>-</TableCell><TableCell>-</TableCell><TableCell>-</TableCell></>);
+                      return (
+                        <>
+                          <TableCell>{sit.professor || '-'}</TableCell>
+                          <TableCell>{sit.presenca === 'confirmada' ? 'Confirmada' : sit.presenca === 'faltou' ? 'Não compareceu' : 'Sem experimental'}</TableCell>
+                          <TableCell className={sit.conta ? 'text-green-600 font-medium' : 'text-red-600'}>{sit.motivo}</TableCell>
+                        </>
+                      );
+                    })()}
                     <TableCell>{formatComissaoDate(int.data_fechamento)}</TableCell>
                   </TableRow>
                 ))}

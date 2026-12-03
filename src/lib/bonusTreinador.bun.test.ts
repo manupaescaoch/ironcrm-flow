@@ -17,3 +17,22 @@ describe('comissão do treinador só com aula dada', () => {
     expect(matriculaContaParaTreinador(m, 'lead1', 'LEVI')).toBe(false);
   });
 });
+
+import { situacaoBonusMatricula } from './bonusTreinador';
+describe('motivo por matrícula', () => {
+  test('conta quando o mesmo professor deu a aula com presença', () => {
+    expect(situacaoBonusMatricula([{ treinador: 'LEVI', compareceu: true }], 'LEVI').conta).toBe(true);
+  });
+  test('sem experimental não conta', () => {
+    const s = situacaoBonusMatricula([], 'LEVI');
+    expect(s.conta).toBe(false); expect(s.presenca).toBe('sem_experimental');
+  });
+  test('faltou não conta', () => {
+    const s = situacaoBonusMatricula([{ treinador: 'LEVI', compareceu: false }], 'LEVI');
+    expect(s.conta).toBe(false); expect(s.presenca).toBe('faltou');
+  });
+  test('aula de outro professor não conta', () => {
+    const s = situacaoBonusMatricula([{ treinador: 'PEDRO', compareceu: true }], 'LEVI');
+    expect(s.conta).toBe(false); expect(s.professor).toBe('PEDRO');
+  });
+});
