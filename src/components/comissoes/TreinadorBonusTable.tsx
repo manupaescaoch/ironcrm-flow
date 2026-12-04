@@ -80,9 +80,7 @@ export const TreinadorBonusTable = memo(function TreinadorBonusTable({
             <TableHeader>
               <TableRow>
                 <TableHead>Treinador</TableHead>
-                <TableHead className="text-center">Aulas</TableHead>
                 <TableHead className="text-center">Matrículas</TableHead>
-                <TableHead className="text-center">Conversão</TableHead>
                 <TableHead className="text-right">Bônus/Aluno</TableHead>
                 <TableHead className="text-right">Bônus Total</TableHead>
               </TableRow>
@@ -91,9 +89,7 @@ export const TreinadorBonusTable = memo(function TreinadorBonusTable({
               {bonusTreinadores.map((item, index) => (
                 <TableRow key={index}>
                   <TableCell className="font-medium">{item.treinador}</TableCell>
-                  <TableCell className="text-center">{item.aulas}</TableCell>
                   <TableCell className="text-center">{item.matriculas}</TableCell>
-                  <TableCell className="text-center">{item.conversao.toFixed(1)}%</TableCell>
                   <TableCell className="text-right">{formatComissaoCurrency(item.bonusPorAluno)}</TableCell>
                   <TableCell className="text-right font-semibold text-green-600">
                     {formatComissaoCurrency(item.bonusTotal)}
@@ -103,12 +99,8 @@ export const TreinadorBonusTable = memo(function TreinadorBonusTable({
               <TableRow className="bg-muted/50">
                 <TableCell className="font-bold">Total</TableCell>
                 <TableCell className="text-center font-bold">
-                  {bonusTreinadores.reduce((sum, t) => sum + t.aulas, 0)}
-                </TableCell>
-                <TableCell className="text-center font-bold">
                   {treinadorStats.totalMatriculas}
                 </TableCell>
-                <TableCell className="text-center">-</TableCell>
                 <TableCell className="text-right">-</TableCell>
                 <TableCell className="text-right font-bold text-green-600">
                   {formatComissaoCurrency(treinadorStats.totalBonus)}

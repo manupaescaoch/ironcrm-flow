@@ -119,8 +119,8 @@ export default function Comissoes() {
       <div className="p-8">
         <div data-crm-page-header className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold">Comissões do Mês</h1>
-          {isAdmin && (
-            <div className="flex gap-2">
+          <div className="flex gap-2">
+            {isAdmin && (
               <Button
                 variant="outline"
                 onClick={handleRecalcular}
@@ -129,12 +129,12 @@ export default function Comissoes() {
                 <RefreshCw className={`w-4 h-4 mr-2 ${recalculando ? 'animate-spin' : ''}`} />
                 {recalculando ? 'Recalculando...' : 'Recalcular Comissões'}
               </Button>
+            )}
               <Button onClick={handleExportPDF} disabled={loading || filteredInteracoes.length === 0}>
                 <FileDown className="w-4 h-4 mr-2" />
                 Exportar PDF
               </Button>
-            </div>
-          )}
+          </div>
         </div>
 
 
