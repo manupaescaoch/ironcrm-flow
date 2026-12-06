@@ -75,18 +75,19 @@ export default function GmailFinanceiro() {
     ]);
     return { total, links, duplicidades, pendencias };
   } });
+  const contas = useQuery({ queryKey: ['gmail-fin-contas'], queryFn: async () => (await chamar({ acao: 'contas' }))?.contas ?? [] });
   const [marcador, setMarcador] = useState<string | null>(null);
   const [limite, setLimite] = useState<string | null>(null);
 
   const atualizar = () => {
-    for (const key of ['gmail-fin-cfg', 'gmail-fin-docs', 'gmail-fin-exec', 'gmail-fin-contadores']) qc.invalidateQueries({ queryKey: [key] });
+    for (const key of ['gmail-fin-cfg', 'gmail-fin-docs', 'gmail-fin-exec', 'gmail-fin-contadores', 'gmail-fin-contas']) qc.invalidateQueries({ queryKey: [key] });
   };
   const acao = async (nome: string, body: Record<string, unknown>) => {
     setBusy(nome);
     try {
       const r = await chamar(body);
       if (r?.erro || r?.ok === false) toast({ title: 'Não deu certo', description: r.erro, variant: 'destructive' });
-      else toast({ title: nome === 'testar' ? `Conectado: ${r.email}` : nome === 'sincronizar' ? `Teste concluído: ${r.emails_encontrados} e-mails encontrados e ${r.documentos} documentos` : 'Salvo' });
+      else toast({ title: nome.startsWith('testar') ? `Conectado: ${r.email}` : nome.startsWith('sincronizar') ? `Teste concluído: ${r.emails_encontrados} e-mails encontrados e ${r.documentos} documentos` : 'Salvo' });
       atualizar();
     } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
     setBusy(null);
@@ -149,6 +150,26 @@ export default function GmailFinanceiro() {
         </CardContent>
       </Card>
 
+      {((contas.data as any[]) ?? []).map((ct: any) => (
+        <Card key={ct.chave}>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base"><Mail className="w-4 h-4" /> Segunda conta · {ct.email_esperado} <Badge variant="secondary">{ct.ativo_rotina ? 'Na rotina automática' : 'Fora da rotina · homologação'}</Badge></CardTitle>
+            <p className="text-sm text-muted-foreground">Lê somente o marcador <b>{ct.marcador_obrigatorio}</b>, apenas leitura. Mesmas regras, duplicidades e painel da conta financeiro.</p>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div><span className="text-muted-foreground">Autenticação</span><div><Badge variant={ct.autenticacao_status === 'conectada' ? 'default' : 'secondary'}>{ct.autenticacao_status === 'conectada' ? 'Conectada' : ct.autenticacao_status === 'conta_divergente' ? 'Conta diferente da autorizada' : 'Não verificada'}</Badge></div></div>
+              <div><span className="text-muted-foreground">Última verificação</span><div className="font-medium">{dt(ct.autenticacao_verificada_em)}</div></div>
+              <div><span className="text-muted-foreground">Última sincronização completa</span><div className="font-medium">{dt(ct.ultima_sync_em)}</div></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={!!busy} onClick={() => acao(`testar-${ct.chave}`, { acao: 'testar', conta: ct.chave })}>{busy === `testar-${ct.chave}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlugZap className="w-4 h-4" />} Testar conexão e marcador</Button>
+              <Button disabled={!!busy || !Number.isInteger(Number(dias)) || Number(dias) < 1 || Number(dias) > 30} onClick={() => acao(`sincronizar-${ct.chave}`, { acao: 'sincronizar', conta: ct.chave, dias: Number(dias) })}>{busy === `sincronizar-${ct.chave}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Teste de sincronização ({dias} dias)</Button>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
         {[
           ['', 'E-mails encontrados', ultima?.emails_encontrados ?? 0], ['docs', 'Documentos', contadores.data?.total ?? 0],
@@ -189,7 +210,7 @@ export default function GmailFinanceiro() {
               <tbody>{visiveis.map((d: any) => (
                 <tr key={d.id} className="border-t align-top">
                   <td className="p-2 whitespace-nowrap">{dt(d.recebido_em)}</td>
-                  <td className="p-2 max-w-[240px]"><div className="truncate">{d.remetente}</div><div className="truncate text-muted-foreground">{d.assunto}</div><div className="text-xs text-muted-foreground truncate">{d.nome_arquivo}</div></td>
+                  <td className="p-2 max-w-[240px]"><div className="truncate">{d.remetente}</div><div className="truncate text-muted-foreground">{d.assunto}</div><div className="text-xs text-muted-foreground truncate">{d.nome_arquivo}</div><Badge variant="outline" className="mt-1 text-[10px]">{d.conta_origem === 'pessoal' ? 'Conta pessoal' : 'Conta financeiro'}</Badge></td>
                   <td className="p-2">{d.origem === 'link' ? <Badge variant="outline"><Link2 className="w-3 h-3" /> Link</Badge> : <Badge variant="outline">Anexo</Badge>}</td>
                   <td className="p-2">{d.dados?.fornecedor ?? '—'}</td>
                   <td className="p-2 whitespace-nowrap">{brl(d.dados?.valor)}</td>

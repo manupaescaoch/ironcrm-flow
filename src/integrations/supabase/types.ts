@@ -4253,11 +4253,64 @@ export type Database = {
           },
         ]
       }
+      gmail_financeiro_contas: {
+        Row: {
+          ativo_rotina: boolean
+          autenticacao_status: string
+          autenticacao_verificada_em: string | null
+          chave: string
+          checkpoint_ativa: boolean
+          checkpoint_consulta: string | null
+          checkpoint_token: string | null
+          email_conta: string | null
+          email_esperado: string
+          homologada_em: string | null
+          marcador_obrigatorio: string
+          secret_nome: string
+          ultima_sync_em: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo_rotina?: boolean
+          autenticacao_status?: string
+          autenticacao_verificada_em?: string | null
+          chave: string
+          checkpoint_ativa?: boolean
+          checkpoint_consulta?: string | null
+          checkpoint_token?: string | null
+          email_conta?: string | null
+          email_esperado: string
+          homologada_em?: string | null
+          marcador_obrigatorio: string
+          secret_nome: string
+          ultima_sync_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo_rotina?: boolean
+          autenticacao_status?: string
+          autenticacao_verificada_em?: string | null
+          chave?: string
+          checkpoint_ativa?: boolean
+          checkpoint_consulta?: string | null
+          checkpoint_token?: string | null
+          email_conta?: string | null
+          email_esperado?: string
+          homologada_em?: string | null
+          marcador_obrigatorio?: string
+          secret_nome?: string
+          ultima_sync_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gmail_financeiro_documentos: {
         Row: {
           anexo_id: string
           assunto: string | null
           conta_correspondente: string | null
+          conta_origem: string
           created_at: string
           dados: Json | null
           documento_correspondente: string | null
@@ -4274,6 +4327,7 @@ export type Database = {
           remetente: string | null
           sha256: string | null
           status: string
+          telegram_doc_correspondente: string | null
           unidade_id: string | null
           url_origem: string | null
         }
@@ -4282,6 +4336,7 @@ export type Database = {
           anexo_id?: string
           assunto?: string | null
           conta_correspondente?: string | null
+          conta_origem?: string
           created_at?: string
           dados?: Json | null
           documento_correspondente?: string | null
@@ -4298,6 +4353,7 @@ export type Database = {
           remetente?: string | null
           sha256?: string | null
           status: string
+          telegram_doc_correspondente?: string | null
           unidade_id?: string | null
           url_origem?: string | null
         }
@@ -4305,6 +4361,7 @@ export type Database = {
           anexo_id?: string
           assunto?: string | null
           conta_correspondente?: string | null
+          conta_origem?: string
           created_at?: string
           dados?: Json | null
           documento_correspondente?: string | null
@@ -4321,6 +4378,7 @@ export type Database = {
           remetente?: string | null
           sha256?: string | null
           status?: string
+          telegram_doc_correspondente?: string | null
           unidade_id?: string | null
           url_origem?: string | null
         }
@@ -4351,6 +4409,7 @@ export type Database = {
       gmail_financeiro_execucoes: {
         Row: {
           chamadas_ia: number
+          conta_origem: string
           cursor_token: string | null
           documentos: number
           documentos_link: number
@@ -4372,6 +4431,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           chamadas_ia?: number
+          conta_origem?: string
           cursor_token?: string | null
           documentos?: number
           documentos_link?: number
@@ -4392,6 +4452,7 @@ export type Database = {
         }
         Update: {
           chamadas_ia?: number
+          conta_origem?: string
           cursor_token?: string | null
           documentos?: number
           documentos_link?: number
@@ -4415,6 +4476,7 @@ export type Database = {
       gmail_financeiro_mensagens: {
         Row: {
           atualizado_em: string
+          conta_origem: string
           erro: string | null
           execucao_id: string | null
           history_id: string | null
@@ -4427,6 +4489,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           atualizado_em?: string
+          conta_origem?: string
           erro?: string | null
           execucao_id?: string | null
           history_id?: string | null
@@ -4438,6 +4501,7 @@ export type Database = {
         }
         Update: {
           atualizado_em?: string
+          conta_origem?: string
           erro?: string | null
           execucao_id?: string | null
           history_id?: string | null
@@ -8653,6 +8717,18 @@ export type Database = {
           divergente: boolean
           documento_id: string
           tipo: string
+        }[]
+      }
+      gmail_financeiro_correspondencia_telegram: {
+        Args: {
+          _barras: string
+          _chave: string
+          _linha: string
+          _unidade_id: string
+        }
+        Returns: {
+          conta_id: string
+          telegram_doc_id: string
         }[]
       }
       has_role: {

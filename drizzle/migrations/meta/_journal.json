@@ -666,6 +666,13 @@
       "when": 1796566259894,
       "tag": "0094_evo_os_categorias_financeiras",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796567279592,
+      "tag": "0095_gmail_financeiro_segunda_conta",
+      "breakpoints": true
     }
   ]
 }

@@ -15,9 +15,21 @@ const GW = 'https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me'
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+type Conta = { chave: string; secret: string; prefixo: string; emailEsperado?: string; marcador?: string };
+const CONTA_FIN: Conta = { chave: 'financeiro', secret: 'GOOGLE_MAIL_API_KEY', prefixo: '' };
+let contaAtual: Conta = CONTA_FIN;
+async function carregarConta(chave: string): Promise<Conta> {
+  if (chave === 'financeiro') return CONTA_FIN;
+  const { data } = await admin.from('gmail_financeiro_contas').select('chave,secret_nome,email_esperado,marcador_obrigatorio').eq('chave', chave).maybeSingle();
+  if (!data) throw new Error('Conta Gmail não cadastrada');
+  return { chave: data.chave, secret: data.secret_nome, prefixo: `${data.chave}:`, emailEsperado: data.email_esperado, marcador: data.marcador_obrigatorio };
+}
+const idGmail = (dbId: string) => dbId.includes(':') ? dbId.slice(dbId.indexOf(':') + 1) : dbId;
+const contaDoId = (dbId: string) => dbId.includes(':') ? dbId.slice(0, dbId.indexOf(':')) : 'financeiro';
+
 async function gmail(path: string, params: Record<string, string | number> = {}) {
   const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
-  const key = Deno.env.get('GOOGLE_MAIL_API_KEY');
+  const key = Deno.env.get(contaAtual.secret);
   const lovable = Deno.env.get('LOVABLE_API_KEY');
   if (!key || !lovable) throw new Error('Conexão Gmail indisponível no servidor');
   return lerGmailSeguro(`${GW}${path}${query.size ? `?${query}` : ''}`, { Authorization: `Bearer ${lovable}`, 'X-Connection-Api-Key': key });
@@ -38,8 +50,9 @@ const header = (m: any, n: string) => m.payload?.headers?.find((h: any) => h.nam
 const dataValida = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 
 const Body = z.object({
-  acao: z.enum(['status', 'testar', 'testar_duplicidade', 'sincronizar', 'salvar', 'detalhar', 'original', 'reprocessar']),
+  acao: z.enum(['status', 'testar', 'testar_duplicidade', 'sincronizar', 'salvar', 'detalhar', 'original', 'reprocessar', 'contas']),
   documento_id: z.string().uuid().optional(),
+  conta: z.enum(['financeiro', 'pessoal']).optional(),
   criar_contas: z.boolean().optional(),
   notificar_telegram: z.boolean().optional(),
   marcador: z.string().max(100).nullable().optional(),
@@ -53,6 +66,12 @@ const Body = z.object({
 
 async function registrarAutenticacao() {
   const prof = await gmail('/profile');
+  if (contaAtual.chave !== 'financeiro') {
+    const confere = String(prof.emailAddress).toLowerCase() === String(contaAtual.emailEsperado).toLowerCase();
+    await admin.from('gmail_financeiro_contas').update({ email_conta: prof.emailAddress, autenticacao_status: confere ? 'conectada' : 'conta_divergente', autenticacao_verificada_em: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('chave', contaAtual.chave);
+    if (!confere) throw new Error('Gmail conectado não corresponde à conta autorizada');
+    return prof;
+  }
   await admin.from('gmail_financeiro_config').update({
     email_conta: prof.emailAddress, autenticacao_status: 'conectada', autenticacao_verificada_em: new Date().toISOString(),
     ultima_history_id: prof.historyId ?? null, updated_at: new Date().toISOString(),
@@ -112,6 +131,16 @@ async function processarDocumento(opts: {
       const c = classificarComCorrespondencia(dados, unidades ?? [], cfg.unidade_id, corr);
       Object.assign(row, { dados, status: c.status, motivo: c.motivo, unidade_id: c.unidade_id, conta_correspondente: c.conta_id });
       if (c.status === 'simulado' && c.unidade_id === cfg.unidade_id) {
+        const { data: tg, error: erroTg } = await admin.rpc('gmail_financeiro_correspondencia_telegram', {
+          _unidade_id: cfg.unidade_id, _linha: dados?.linha_digitavel ?? null, _barras: dados?.codigo_barras ?? null, _chave: dados?.chave_nfe ?? null,
+        });
+        if (erroTg) throw new Error(`Falha na conferência com o Telegram: ${erroTg.message}`);
+        if (tg?.[0]) {
+          Object.assign(row, { status: 'duplicado', motivo: 'Mesmo documento já recebido pelo Telegram de Contas a Pagar', telegram_doc_correspondente: tg[0].telegram_doc_id, conta_correspondente: tg[0].conta_id ?? null });
+          stats.duplicidades++;
+        }
+      }
+      if (row.status === 'simulado' && c.unidade_id === cfg.unidade_id) {
         const { data: aud, error: erroAud } = await admin.rpc('gmail_financeiro_correspondencia_auditoria', {
           _unidade_id: cfg.unidade_id, _message_id: String(meta.message_id), _anexo_id: anexoId.slice(0, 200),
           _fornecedor: dados?.cpf_cnpj ?? null, _valor: typeof dados?.valor === 'number' ? dados.valor : null,
@@ -138,16 +167,18 @@ async function processarDocumento(opts: {
 }
 
 async function processarMensagem(id: string, cfg: any, unidades: any[], execucaoId: string, stats: Stats) {
+  const gid = idGmail(id);
   const { data: anterior } = await admin.from('gmail_financeiro_mensagens').select('tentativas').eq('message_id', id).maybeSingle();
   await admin.from('gmail_financeiro_mensagens').upsert({
     message_id: id, status: 'aguardando', tentativas: (anterior?.tentativas ?? 0) + 1,
-    execucao_id: execucaoId, atualizado_em: new Date().toISOString(), erro: null,
+    execucao_id: execucaoId, atualizado_em: new Date().toISOString(), erro: null, conta_origem: contaAtual.chave,
   });
   try {
-    const m = await gmail(`/messages/${id}`, { format: 'full' });
+    const m = await gmail(`/messages/${gid}`, { format: 'full' });
     const meta = {
       message_id: id, remetente: header(m, 'from'), assunto: header(m, 'subject'),
-      recebido_em: new Date(Number(m.internalDate)).toISOString(), link_email: `https://mail.google.com/mail/u/0/#all/${id}`,
+      recebido_em: new Date(Number(m.internalDate)).toISOString(), conta_origem: contaAtual.chave,
+      link_email: contaAtual.chave === 'financeiro' ? `https://mail.google.com/mail/u/0/#all/${gid}` : `https://mail.google.com/mail/?authuser=${encodeURIComponent(contaAtual.emailEsperado ?? '')}#all/${gid}`,
     };
     const anexos = listarAnexos(m.payload);
     const links = extrairLinks(m.payload).filter((url) => {
@@ -163,7 +194,7 @@ async function processarMensagem(id: string, cfg: any, unidades: any[], execucao
         stats.pendencias++;
         continue;
       }
-      const att = await gmail(`/messages/${id}/attachments/${a.attachmentId}`);
+      const att = await gmail(`/messages/${gid}/attachments/${a.attachmentId}`);
       await processarDocumento({ bytes: bytesDeBase64Url(att.data), mime: a.mimeType, nome: a.filename, meta, anexoId: a.attachmentId, origem: 'anexo', cfg, unidades, execucaoId, stats });
     }
 
@@ -201,10 +232,21 @@ async function processarMensagem(id: string, cfg: any, unidades: any[], execucao
   }
 }
 
-async function sincronizar(origem: string, dias: number) {
-  const { data: cfg, error: cfgErro } = await admin.from('gmail_financeiro_config').select('*').eq('id', 1).single();
-  if (cfgErro || !cfg) return { erro: 'Configuração de homologação não encontrada.' };
-  const { data: exec, error: lockErr } = await admin.from('gmail_financeiro_execucoes').insert({ origem, limite_emails: cfg.limite_emails }).select('id').single();
+async function sincronizar(origem: string, dias: number, chaveConta = 'financeiro') {
+  const { data: cfgBase, error: cfgErro } = await admin.from('gmail_financeiro_config').select('*').eq('id', 1).single();
+  if (cfgErro || !cfgBase) return { erro: 'Configuração de homologação não encontrada.' };
+  let cfg: any = cfgBase;
+  try { contaAtual = await carregarConta(chaveConta); } catch (e) { return { erro: (e as Error).message }; }
+  const extra = contaAtual.chave !== 'financeiro';
+  // Conta extra: estado próprio de checkpoint; marcador obrigatório substitui o marcador da conta financeiro.
+  if (extra) {
+    const { data: est } = await admin.from('gmail_financeiro_contas').select('*').eq('chave', contaAtual.chave).single();
+    cfg = { ...cfgBase, marcador: contaAtual.marcador, checkpoint_ativa: est.checkpoint_ativa, checkpoint_token: est.checkpoint_token, checkpoint_consulta: est.checkpoint_consulta, ultima_sync_em: est.ultima_sync_em, checkpoint_iniciada_em: null };
+  }
+  const salvarEstado = (patch: Record<string, unknown>) => extra
+    ? admin.from('gmail_financeiro_contas').update({ ...Object.fromEntries(Object.entries(patch).filter(([k]) => k !== 'checkpoint_iniciada_em')), updated_at: new Date().toISOString() }).eq('chave', contaAtual.chave)
+    : admin.from('gmail_financeiro_config').update(patch).eq('id', 1);
+  const { data: exec, error: lockErr } = await admin.from('gmail_financeiro_execucoes').insert({ origem, limite_emails: cfg.limite_emails, conta_origem: contaAtual.chave }).select('id').single();
   if (lockErr || !exec) return { erro: 'Já existe uma sincronização em andamento.' };
   const inicio = Date.now();
   const stats: Stats = { emails: 0, encontrados: 0, docs: 0, links: 0, ia: 0, duplicidades: 0, pendencias: 0, paginas: 0, falhas: 0 };
@@ -213,14 +255,18 @@ async function sincronizar(origem: string, dias: number) {
   let concluida = false;
   try {
     await registrarAutenticacao();
+    if (extra) {
+      const labels = await gmail('/labels');
+      if (!(labels.labels ?? []).some((l: any) => l.name === contaAtual.marcador)) throw new Error(`Marcador ${contaAtual.marcador} não encontrado na conta; nada foi lido`);
+    }
     const { data: unidades } = await admin.from('unidades').select('id, nome, cnpj');
-    const { data: retentativas } = await admin.from('gmail_financeiro_mensagens').select('message_id').eq('status', 'erro').lte('proxima_tentativa_em', new Date().toISOString()).order('atualizado_em').limit(cfg.limite_emails);
+    const { data: retentativas } = await admin.from('gmail_financeiro_mensagens').select('message_id').eq('status', 'erro').eq('conta_origem', contaAtual.chave).lte('proxima_tentativa_em', new Date().toISOString()).order('atualizado_em').limit(cfg.limite_emails);
     const filaRetentativas = (retentativas ?? []).map((m) => m.message_id);
     const processadosNestaExecucao = new Set<string>();
     const incremental = cfg.ultima_sync_em ? `after:${Math.floor((new Date(cfg.ultima_sync_em).getTime() - 86400000) / 1000)}` : `newer_than:${dias}d`;
     const consulta = cfg.checkpoint_ativa ? cfg.checkpoint_consulta : `${cfg.marcador ? `label:"${String(cfg.marcador).replace(/"/g, '')}" ` : ''}${cfg.consulta} ${origem === 'cron' ? incremental : `newer_than:${dias}d`}`;
     let token: string | null = cfg.checkpoint_ativa ? cfg.checkpoint_token : null;
-    await admin.from('gmail_financeiro_config').update({ checkpoint_ativa: true, checkpoint_token: token, checkpoint_consulta: consulta, checkpoint_iniciada_em: cfg.checkpoint_iniciada_em ?? new Date().toISOString() }).eq('id', 1);
+    await salvarEstado({ checkpoint_ativa: true, checkpoint_token: token, checkpoint_consulta: consulta, checkpoint_iniciada_em: cfg.checkpoint_iniciada_em ?? new Date().toISOString() });
 
     for (const id of filaRetentativas) {
       if (stats.encontrados >= cfg.limite_emails) break;
@@ -235,7 +281,7 @@ async function sincronizar(origem: string, dias: number) {
       const params: Record<string, string | number> = { maxResults: tamanho, q: consulta };
       if (token) params.pageToken = token;
       const lista = await gmail('/messages', params);
-      const ids: string[] = (lista.messages ?? []).map((m: any) => m.id);
+      const ids: string[] = (lista.messages ?? []).map((m: any) => contaAtual.prefixo + m.id);
       const unicos = selecionarMensagensPagina(ids, processadosNestaExecucao, cfg.limite_emails - stats.encontrados);
       stats.encontrados += unicos.length;
       stats.paginas++;
@@ -247,18 +293,18 @@ async function sincronizar(origem: string, dias: number) {
         await processarMensagem(id, cfg, unidades ?? [], exec.id, stats);
       }
       token = lista.nextPageToken ?? null;
-      await admin.from('gmail_financeiro_config').update({ checkpoint_token: token }).eq('id', 1);
+      await salvarEstado({ checkpoint_token: token });
       if (!token) { concluida = true; break; }
     }
     if (!concluida && deveConcluirSincronizacao(token, stats.paginas)) concluida = true;
     if (concluida) {
-      await admin.from('gmail_financeiro_config').update({ checkpoint_ativa: false, checkpoint_token: null, checkpoint_consulta: null, checkpoint_iniciada_em: null, ultima_sync_em: new Date().toISOString() }).eq('id', 1);
+      await salvarEstado({ checkpoint_ativa: false, checkpoint_token: null, checkpoint_consulta: null, checkpoint_iniciada_em: null, ultima_sync_em: new Date().toISOString() });
     } else status = 'parcial';
     if (stats.falhas) status = concluida ? 'ok_com_erros' : 'parcial_com_erros';
   } catch (e) {
     status = 'erro';
     erroGeral = String((e as Error).message).slice(0, 500);
-    await admin.from('gmail_financeiro_config').update({ autenticacao_status: erroGeral.startsWith('Gmail') ? 'falha' : cfg.autenticacao_status }).eq('id', 1);
+    if (!extra) await admin.from('gmail_financeiro_config').update({ autenticacao_status: erroGeral.startsWith('Gmail') ? 'falha' : cfg.autenticacao_status }).eq('id', 1);
   }
   await admin.from('gmail_financeiro_execucoes').update({
     status, finalizado_em: new Date().toISOString(), emails: stats.emails, emails_encontrados: stats.encontrados,
@@ -266,7 +312,7 @@ async function sincronizar(origem: string, dias: number) {
     duplicidades: stats.duplicidades, pendencias: stats.pendencias, duracao_ms: Date.now() - inicio,
     erro: erroGeral ?? (stats.falhas ? `${stats.falhas} falha(s) registrada(s) para retentativa` : null), cursor_token: null,
   }).eq('id', exec.id);
-  return { ok: status !== 'erro', status, emails: stats.emails, emails_encontrados: stats.encontrados, documentos: stats.docs + stats.links, documentos_link: stats.links, chamadas_ia: stats.ia, paginas: stats.paginas, duplicidades: stats.duplicidades, pendencias: stats.pendencias, falhas: stats.falhas, retomada_pendente: !concluida && status !== 'erro', duracao_ms: Date.now() - inicio, erro: erroGeral };
+  return { ok: status !== 'erro', conta: contaAtual.chave, status, emails: stats.emails, emails_encontrados: stats.encontrados, documentos: stats.docs + stats.links, documentos_link: stats.links, chamadas_ia: stats.ia, paginas: stats.paginas, duplicidades: stats.duplicidades, pendencias: stats.pendencias, falhas: stats.falhas, retomada_pendente: !concluida && status !== 'erro', duracao_ms: Date.now() - inicio, erro: erroGeral };
 }
 
 Deno.serve(async (req) => {
@@ -283,7 +329,12 @@ Deno.serve(async (req) => {
       await admin.from('gmail_financeiro_config').update({ ativo: false, updated_at: new Date().toISOString() }).eq('id', 1);
       return json({ ok: true, ignorado: 'período de 72 horas encerrado; nova autorização necessária' });
     }
-    return json(await sincronizar('cron', 7));
+    const principal = await sincronizar('cron', 7);
+    const { data: extras } = await admin.from('gmail_financeiro_contas').select('chave').eq('ativo_rotina', true);
+    const adicionais = [];
+    for (const e of extras ?? []) adicionais.push(await sincronizar('cron', 7, e.chave));
+    contaAtual = CONTA_FIN;
+    return json({ ...principal, contas_adicionais: adicionais });
   }
 
   const token = req.headers.get('Authorization')?.replace('Bearer ', '');
@@ -298,11 +349,17 @@ Deno.serve(async (req) => {
   const b = p.data;
   // Nenhuma manutenção/auditoria antes da autenticação.
   await admin.from('gmail_financeiro_execucoes').update({ status: 'interrompida', finalizado_em: new Date().toISOString(), erro: 'Execução interrompida; checkpoint preservado para retomada' }).eq('status', 'executando').lt('iniciado_em', new Date(Date.now() - 15 * 60000).toISOString());
+  contaAtual = CONTA_FIN;
+  if (b.acao === 'contas') {
+    const { data } = await admin.from('gmail_financeiro_contas').select('chave,email_esperado,email_conta,marcador_obrigatorio,ativo_rotina,autenticacao_status,autenticacao_verificada_em,ultima_sync_em,homologada_em');
+    return json({ ok: true, contas: data ?? [] });
+  }
   if (['detalhar', 'original', 'reprocessar'].includes(b.acao)) {
     if (!b.documento_id) return json({ erro: 'Selecione um documento' }, 400);
     const { data: doc, error: docErro } = await admin.from('gmail_financeiro_documentos').select('*').eq('id', b.documento_id).single();
     const { data: cfg } = await admin.from('gmail_financeiro_config').select('*,unidades(nome)').eq('id', 1).single();
     if (docErro || !doc || !cfg || (doc.unidade_id && doc.unidade_id !== cfg.unidade_id)) return json({ erro: 'Documento não encontrado na unidade de homologação' }, 404);
+    try { contaAtual = await carregarConta(contaDoId(doc.message_id)); } catch (e) { return json({ erro: (e as Error).message }, 404); }
     if (b.acao === 'detalhar') {
       const cnpj = String(doc.dados?.cpf_cnpj ?? '').replace(/\D/g, '');
       const [historico, fornecedores, relacionado] = await Promise.all([
@@ -317,7 +374,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, documento: doc, previa: previaDocumento(doc, cfg.unidades?.nome ?? 'Setúbal', sugestao, par) });
     }
     if (b.acao === 'reprocessar') {
-      const { data: exec, error: lock } = await admin.from('gmail_financeiro_execucoes').insert({ origem: 'reprocessamento_manual' }).select('id').single();
+      const { data: exec, error: lock } = await admin.from('gmail_financeiro_execucoes').insert({ origem: 'reprocessamento_manual', conta_origem: contaAtual.chave }).select('id').single();
       if (lock || !exec) return json({ erro: 'Já existe uma sincronização em andamento' }, 409);
       const stats: Stats = { emails: 0, encontrados: 1, docs: 0, links: 0, ia: 0, duplicidades: 0, pendencias: 0, paginas: 0, falhas: 0 };
       const { data: unidades } = await admin.from('unidades').select('id,nome,cnpj');
@@ -333,7 +390,7 @@ Deno.serve(async (req) => {
         bytes = r.bytes; mime = r.mime;
       } else {
         if (!doc.anexo_id || !doc.mime) return json({ erro: 'Documento sem anexo original' }, 422);
-        const r = await gmail(`/messages/${doc.message_id}/attachments/${doc.anexo_id}`);
+        const r = await gmail(`/messages/${idGmail(doc.message_id)}/attachments/${doc.anexo_id}`);
         bytes = bytesDeBase64Url(r.data); mime = doc.mime;
       }
       if (bytes.length > TAMANHO_MAX) return json({ erro: 'Arquivo maior que 10 MB' }, 422);
@@ -367,6 +424,15 @@ Deno.serve(async (req) => {
     return json({ ok, bloqueada: verificacoes.filter((v) => v.tipo !== 'fornecedor_numero').every((v) => v.bloqueada), historico_consultado: true, isolamento_unidade: isolamento, verificacoes });
   }
   if (b.acao === 'testar' || b.acao === 'status') {
+    try { contaAtual = await carregarConta(b.conta ?? 'financeiro'); } catch (e) { return json({ ok: false, erro: (e as Error).message }); }
+    if (contaAtual.chave !== 'financeiro') {
+      try {
+        const prof = await registrarAutenticacao();
+        const labels = await gmail('/labels');
+        const marcador = (labels.labels ?? []).some((l: any) => l.name === contaAtual.marcador);
+        return json({ ok: marcador, email: prof.emailAddress, autenticacao: 'conectada', marcador_encontrado: marcador, erro: marcador ? null : `Crie o marcador ${contaAtual.marcador} na conta para liberar a leitura` });
+      } catch (e) { return json({ ok: false, erro: (e as Error).message }); }
+    }
     try { const prof = await registrarAutenticacao(); return json({ ok: true, email: prof.emailAddress, autenticacao: 'conectada' }); }
     catch (e) {
       await admin.from('gmail_financeiro_config').update({ autenticacao_status: 'falha', autenticacao_verificada_em: new Date().toISOString() }).eq('id', 1);
@@ -396,6 +462,6 @@ Deno.serve(async (req) => {
     const { error } = await admin.from('gmail_financeiro_config').update(patch).eq('id', 1);
     return error ? json({ error: error.message }, 500) : json({ ok: true });
   }
-  if (b.acao === 'sincronizar') return json(await sincronizar('manual', b.dias ?? 7));
+  if (b.acao === 'sincronizar') return json(await sincronizar('manual', b.dias ?? 7, b.conta ?? 'financeiro'));
   return json({ ok: true });
 });
