@@ -1,4 +1,5 @@
 import { relatorioDiario } from '@/lib/gmailFinanceiroRelatorio';
+import { documentosDaConta, execucoesDaConta, resumoGmailConta } from '@/lib/gmailFinanceiroResumoContas';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Mail, RefreshCw, PlugZap, Link2, AlertTriangle } from 'lucide-react';
@@ -19,6 +20,18 @@ const STATUS: Record<string, string> = {
 };
 const brl = (v: any) => (typeof v === 'number' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—');
 const dt = (d: any) => (d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Recife' }) : '—');
+
+function IndicadoresConta({ documentos, execucoes }: { documentos: any[]; execucoes: any[] }) {
+  const r = resumoGmailConta(documentos, execucoes);
+  const itens = [
+    ['E-mails processados', r.emails], ['Documentos', r.documentos], ['Obrigações únicas', r.obrigacoes],
+    ['Valor das cobranças', brl(r.valorUnico)], ['Duplicidades', r.duplicidades], ['Pendências', r.pendencias],
+    ['Falhas', r.falhas], ['Leituras de IA', r.ia],
+  ];
+  return <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">{itens.map(([label, valor]) => (
+    <div key={label as string} className="border p-2"><div className="text-xs text-muted-foreground">{label}</div><div className="font-semibold">{valor}</div></div>
+  ))}</div>;
+}
 
 function proximaExecucao(horarios: string[], ativo: boolean) {
   if (!ativo || !horarios?.length) return 'Não agendada — chave automática desligada';
@@ -120,6 +133,7 @@ export default function GmailFinanceiro() {
                 <div><span className="text-muted-foreground">Próxima execução</span><div className="font-medium">{proximaExecucao(c.horarios ?? [], !!c.ativo)}</div></div>
                 {c.operacao_assistida_iniciada_em && <div><span className="text-muted-foreground">Janela assistida</span><div className="font-medium">{dt(c.operacao_assistida_iniciada_em)} até {dt(c.operacao_assistida_ate)}</div></div>}
               </div>
+              <IndicadoresConta documentos={documentosDaConta(lista, 'financeiro')} execucoes={execucoesDaConta((execs.data as any[]) ?? [], 'financeiro')} />
               {c.checkpoint_ativa && <div className="border p-3 text-sm flex gap-2"><RefreshCw className="w-4 h-4 mt-0.5" /><span>Há uma sincronização parcial. A próxima execução retomará o checkpoint salvo, sem reiniciar a lista.</span></div>}
               <div className="grid lg:grid-cols-3 gap-3 items-end">
                 <div className="space-y-1"><Label htmlFor="gm-marc">Marcador monitorado (opcional)</Label>
@@ -161,7 +175,9 @@ export default function GmailFinanceiro() {
               <div><span className="text-muted-foreground">Autenticação</span><div><Badge variant={ct.autenticacao_status === 'conectada' ? 'default' : 'secondary'}>{ct.autenticacao_status === 'conectada' ? 'Conectada' : ct.autenticacao_status === 'conta_divergente' ? 'Conta diferente da autorizada' : 'Não verificada'}</Badge></div></div>
               <div><span className="text-muted-foreground">Última verificação</span><div className="font-medium">{dt(ct.autenticacao_verificada_em)}</div></div>
               <div><span className="text-muted-foreground">Última sincronização completa</span><div className="font-medium">{dt(ct.ultima_sync_em)}</div></div>
+              <div><span className="text-muted-foreground">Próxima sincronização</span><div className="font-medium">{proximaExecucao(c?.horarios ?? [], !!c?.ativo && !!ct.ativo_rotina)}</div></div>
             </div>
+            <IndicadoresConta documentos={documentosDaConta(lista, ct.chave)} execucoes={execucoesDaConta((execs.data as any[]) ?? [], ct.chave)} />
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={!!busy} onClick={() => acao(`testar-${ct.chave}`, { acao: 'testar', conta: ct.chave })}>{busy === `testar-${ct.chave}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlugZap className="w-4 h-4" />} Testar conexão e marcador</Button>
               <Button disabled={!!busy || !Number.isInteger(Number(dias)) || Number(dias) < 1 || Number(dias) > 30} onClick={() => acao(`sincronizar-${ct.chave}`, { acao: 'sincronizar', conta: ct.chave, dias: Number(dias) })}>{busy === `sincronizar-${ct.chave}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Teste de sincronização ({dias} dias)</Button>
@@ -182,6 +198,11 @@ export default function GmailFinanceiro() {
           </Button>
         ))}
       </div>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Consolidado das contas monitoradas</CardTitle><p className="text-sm text-muted-foreground">Totais das execuções e dos documentos carregados neste painel.</p></CardHeader>
+        <CardContent><IndicadoresConta documentos={lista} execucoes={(execs.data as any[]) ?? []} /></CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Acompanhamento diário</CardTitle><p className="text-sm text-muted-foreground">Somente prévias: nenhuma conta é criada e nenhum aviso é enviado.</p></CardHeader>
@@ -228,7 +249,7 @@ export default function GmailFinanceiro() {
         <CardContent className="text-sm space-y-2">
           {execs.isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : execs.isError ? <p className="text-destructive">Não foi possível carregar o histórico.</p> : ((execs.data as any[]) ?? []).length === 0 ? <p className="text-muted-foreground">Nenhuma execução ainda.</p> : (execs.data as any[]).map((e) => (
             <div key={e.id} className="border-t pt-2 space-y-1">
-              <div className="flex flex-wrap items-center gap-2"><span>{dt(e.iniciado_em)}</span><Badge variant={e.status === 'ok' ? 'default' : e.status === 'erro' ? 'destructive' : 'secondary'}>{e.status}</Badge><span className="text-muted-foreground">{e.origem} · {e.emails_encontrados ?? e.emails} e-mails · {e.documentos} docs · {e.documentos_link ?? 0} links · {e.chamadas_ia} IA · {Math.round((e.duracao_ms ?? 0) / 1000)}s</span></div>
+              <div className="flex flex-wrap items-center gap-2"><span>{dt(e.iniciado_em)}</span><Badge variant={e.status === 'ok' ? 'default' : e.status === 'erro' ? 'destructive' : 'secondary'}>{e.status}</Badge><span className="text-muted-foreground">{e.conta_origem === 'pessoal' ? 'Conta pessoal' : 'Conta financeiro'} · {e.origem} · {e.emails_encontrados ?? e.emails} e-mails · {e.documentos} docs · {e.documentos_link ?? 0} links · {e.chamadas_ia} IA · {Math.round((e.duracao_ms ?? 0) / 1000)}s</span></div>
               {e.erro && <div className="flex gap-1 text-destructive text-xs"><AlertTriangle className="w-3 h-3 mt-0.5" />{e.erro}</div>}
             </div>
           ))}

@@ -52,3 +52,11 @@
 - [x] Conferir Aflitos, Santa Cruz e Setúbal no preview, sem erros de console e sem salvar; unidades sem catálogo mantêm aviso e fluxo legado.
 - [x] Manter publicação bloqueada, sem candidata/rollback, porque os critérios obrigatórios não foram todos aprovados; nenhuma conta fictícia ou histórico real foi alterado.
 - [ ] Correções dos critérios reprovados e nova rodada completa: **bloqueio exigido antes de qualquer autorização final de publicação.**
+
+# Gmail Financeiro — ativação automática da segunda conta
+
+- [x] Ativar a conta pessoal homologada na agenda existente, restrita ao marcador EVO/Financeiro e ao dry-run.
+- [x] Confirmar a primeira execução automática das duas contas pelo servidor em 06/12/2026 às 12h Recife: financeiro 1 e-mail localizado, pessoal 7, ambas `ok`, 0 processados, 0 documentos, 0 duplicidades, 0 falhas e 0 IA nesta rodada.
+- [x] Exibir indicadores individuais e consolidados no painel, preservando o encerramento em 09/12/2026 às 10h17 Recife; 4 testes aprovados e preview desktop/celular sem erros ou rolagem horizontal.
+- [x] Manter contas/Telegram/pagamentos bloqueados e automação externa inalterada; próxima leitura às 18h Recife.
+- [ ] Publicação do frontend fica retida para não publicar junto o catálogo EVO OS reprovado; ativação do servidor já está efetiva e independe dessa publicação. Typecheck segue com a duplicidade preexistente de versões do Vite.
