@@ -1,3 +1,4 @@
+import { relatorioDiario } from '@/lib/gmailFinanceiroRelatorio';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Mail, RefreshCw, PlugZap, Link2, AlertTriangle } from 'lucide-react';
@@ -97,6 +98,7 @@ export default function GmailFinanceiro() {
   const ultima = (execs.data as any[])?.[0];
   const ia = ((execs.data as any[]) ?? []).reduce((s, e) => s + (e.chamadas_ia ?? 0), 0);
   const erros = ((execs.data as any[]) ?? []).filter((e) => e.erro);
+  const relDiario = relatorioDiario(lista, (execs.data as any[]) ?? []).slice(0, 7);
 
   return (
     <div className="space-y-4">
@@ -158,6 +160,24 @@ export default function GmailFinanceiro() {
           </Button>
         ))}
       </div>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Acompanhamento diário</CardTitle><p className="text-sm text-muted-foreground">Somente prévias: nenhuma conta é criada e nenhum aviso é enviado.</p></CardHeader>
+        <CardContent className="overflow-x-auto">
+          {relDiario.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma execução registrada ainda.</p> : (
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted-foreground">{['Dia', 'E-mails', 'Documentos', 'Boletos', 'Notas', 'Obrigações simuladas', 'Valor único', 'Duplicidades', 'Pendências', 'Erros', 'Leituras IA'].map((h) => <th key={h} className="p-2 whitespace-nowrap">{h}</th>)}</tr></thead>
+              <tbody>{relDiario.map((r) => (
+                <tr key={r.dia} className="border-t">
+                  <td className="p-2 whitespace-nowrap">{r.dia.split('-').reverse().join('/')}</td>
+                  <td className="p-2">{r.emails}</td><td className="p-2">{r.documentos}</td><td className="p-2">{r.boletos}</td><td className="p-2">{r.notas}</td>
+                  <td className="p-2">{r.obrigacoes}</td><td className="p-2 whitespace-nowrap">{brl(r.valorUnico)}</td><td className="p-2">{r.duplicidades}</td>
+                  <td className="p-2">{r.pendencias}</td><td className="p-2">{r.erros}</td><td className="p-2">{r.ia}</td>
+                </tr>))}</tbody>
+            </table>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Documentos lidos {filtro && <Badge variant="outline">{STATUS[filtro]}</Badge>}</CardTitle></CardHeader>
