@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
+import GmailDocumentoDialog from './GmailDocumentoDialog';
 
 const STATUS: Record<string, string> = {
   simulado: 'Seria lançado', duplicado: 'Duplicidade bloqueada', possivel_vinculo: 'Possível mesma obrigação',
@@ -44,6 +45,8 @@ export default function GmailFinanceiro() {
   const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [filtro, setFiltro] = useState('');
+  const [selecionado, setSelecionado] = useState<any>(null);
+  const [dias, setDias] = useState('7');
   const cfg = useQuery({ queryKey: ['gmail-fin-cfg'], queryFn: async () => {
     const { data, error } = await supabase.from('gmail_financeiro_config').select('*, unidades(nome)').eq('id', 1).maybeSingle();
     if (error) throw error;
@@ -124,13 +127,19 @@ export default function GmailFinanceiro() {
                     <Button variant="outline" disabled={!!busy} onClick={() => acao('salvar', { acao: 'salvar', limite_emails: Number(limite ?? c.limite_emails) })}>Salvar</Button></div>
                 </div>
                 <div className="flex items-center gap-3 pb-2">
-                  <Switch id="gm-ativo" checked={!!c.ativo} disabled={!!busy} onCheckedChange={(v) => acao('salvar', { acao: 'salvar', ativo: v })} />
-                  <Label htmlFor="gm-ativo">Leitura automática em homologação</Label>
+                  <Switch id="gm-ativo" checked={!!c.ativo} disabled={!c.ativo || !!busy} onCheckedChange={(v) => acao('salvar', { acao: 'salvar', ativo: v })} />
+                  <Label htmlFor="gm-ativo">Leitura automática do Gmail</Label>
                 </div>
               </div>
+              <div className="flex flex-wrap gap-5 text-sm border-t pt-3">
+                <div className="flex items-center gap-2"><Switch id="gm-contas" checked={!!c.criar_contas} disabled /><Label htmlFor="gm-contas">Criação de contas pendentes</Label></div>
+                <div className="flex items-center gap-2"><Switch id="gm-telegram" checked={!!c.notificar_telegram} disabled /><Label htmlFor="gm-telegram">Notificações no Telegram</Label></div>
+                <Badge variant="outline">Ativação aguardando autorização</Badge>
+              </div>
               <div className="flex flex-wrap gap-2">
+                <div className="flex items-center gap-2"><Label htmlFor="gm-dias">Últimos dias</Label><Input id="gm-dias" className="w-20" type="number" min={1} max={30} value={dias} onChange={(e) => setDias(e.target.value)} /></div>
                 <Button variant="outline" disabled={!!busy} onClick={() => acao('testar', { acao: 'testar' })}>{busy === 'testar' ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlugZap className="w-4 h-4" />} Testar conexão</Button>
-                <Button disabled={!!busy} onClick={() => acao('sincronizar', { acao: 'sincronizar', dias: 7 })}>{busy === 'sincronizar' ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Executar teste de sincronização</Button>
+                <Button disabled={!!busy || !Number.isInteger(Number(dias)) || Number(dias) < 1 || Number(dias) > 30} onClick={() => acao('sincronizar', { acao: 'sincronizar', dias: Number(dias) })}>{busy === 'sincronizar' ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Executar teste de sincronização</Button>
               </div>
             </>
           )}
@@ -144,9 +153,9 @@ export default function GmailFinanceiro() {
           ['pendencia', 'Pendências', contadores.data?.pendencias ?? 0], ['ia', 'Leituras IA', ia],
           ['erro', 'Falhas', erros.length], ['paginas', 'Páginas na última', ultima?.paginas ?? 0],
         ].map(([k, l, n]) => (
-          <button key={l as string} type="button" disabled={['ia', 'erro', 'paginas', 'link', 'docs', 'pendencia'].includes(k as string)} onClick={() => setFiltro(k as string)} className={`border bg-card p-2 text-left ${filtro === k && k !== 'ia' ? 'border-primary' : ''}`}>
+          <Button key={l as string} variant="outline" disabled={['ia', 'erro', 'paginas', 'link', 'docs', 'pendencia'].includes(k as string)} onClick={() => setFiltro(k as string)} className={`h-auto block whitespace-normal p-2 text-left ${filtro === k && k !== 'ia' ? 'border-primary' : ''}`}>
             <div className="text-xs text-muted-foreground">{l}</div><div className="text-lg font-semibold">{n as number}</div>
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -165,7 +174,7 @@ export default function GmailFinanceiro() {
                   <td className="p-2 whitespace-nowrap">{brl(d.dados?.valor)}</td>
                   <td className="p-2 whitespace-nowrap">{d.dados?.data_vencimento ? d.dados.data_vencimento.split('-').reverse().join('/') : '—'}</td>
                   <td className="p-2 min-w-[180px]"><Badge variant={d.status === 'simulado' ? 'default' : 'secondary'}>{STATUS[d.status] ?? d.status}</Badge><div className="text-xs text-muted-foreground mt-1">{d.motivo}</div></td>
-                  <td className="p-2"><a className="text-primary underline text-xs" href={d.link_email} target="_blank" rel="noreferrer">Abrir e-mail</a></td>
+                  <td className="p-2 space-y-2"><Button variant="outline" size="sm" onClick={() => setSelecionado(d)}>Conferir documento</Button><a className="block text-primary underline text-xs" href={d.link_email} target="_blank" rel="noreferrer">Abrir e-mail</a></td>
                 </tr>))}</tbody>
             </table>
           )}
@@ -183,6 +192,7 @@ export default function GmailFinanceiro() {
           ))}
         </CardContent>
       </Card>
+      {selecionado && <GmailDocumentoDialog key={selecionado.id} documento={selecionado} fechar={() => setSelecionado(null)} atualizado={atualizar} />}
     </div>
   );
 }

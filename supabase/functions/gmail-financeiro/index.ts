@@ -8,6 +8,7 @@ import { extrairDocumentoConta } from '../_shared/extrairDocumentoConta.ts';
 import { classificarComCorrespondencia, lerXmlNfe, listarAnexos, TAMANHO_MAX } from '../_shared/gmailFinanceiroRegras.ts';
 import { baixarDocumentoPorLink, extrairLinks, validarUrlDocumento } from '../_shared/gmailFinanceiroLinks.ts';
 import { deveConcluirSincronizacao, selecionarMensagensPagina } from '../_shared/gmailFinanceiroPaginacao.ts';
+import { lerGmailSeguro, previaDocumento, validarControles } from '../_shared/gmailFinanceiroHomologacao.ts';
 
 const GW = 'https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me';
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -15,13 +16,10 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 
 async function gmail(path: string, params: Record<string, string | number> = {}) {
   const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
-  const r = await fetch(`${GW}${path}${query.size ? `?${query}` : ''}`, {
-    headers: { Authorization: `Bearer ${Deno.env.get('LOVABLE_API_KEY')}`, 'X-Connection-Api-Key': Deno.env.get('GOOGLE_MAIL_API_KEY') ?? '' },
-    signal: AbortSignal.timeout(35000),
-  });
-  const t = await r.text();
-  if (!r.ok) throw new Error(`Gmail [${r.status}]: ${t.slice(0, 300)}`);
-  return JSON.parse(t);
+  const key = Deno.env.get('GOOGLE_MAIL_API_KEY');
+  const lovable = Deno.env.get('LOVABLE_API_KEY');
+  if (!key || !lovable) throw new Error('Conexão Gmail indisponível no servidor');
+  return lerGmailSeguro(`${GW}${path}${query.size ? `?${query}` : ''}`, { Authorization: `Bearer ${lovable}`, 'X-Connection-Api-Key': key });
 }
 
 const bytesDeBase64Url = (data: string) => Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -39,7 +37,10 @@ const header = (m: any, n: string) => m.payload?.headers?.find((h: any) => h.nam
 const dataValida = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 
 const Body = z.object({
-  acao: z.enum(['status', 'testar', 'testar_duplicidade', 'sincronizar', 'salvar']),
+  acao: z.enum(['status', 'testar', 'testar_duplicidade', 'sincronizar', 'salvar', 'detalhar', 'original', 'reprocessar']),
+  documento_id: z.string().uuid().optional(),
+  criar_contas: z.boolean().optional(),
+  notificar_telegram: z.boolean().optional(),
   marcador: z.string().max(100).nullable().optional(),
   consulta: z.string().min(3).max(500).optional(),
   ativo: z.boolean().optional(),
@@ -77,9 +78,12 @@ async function processarDocumento(opts: {
       Object.assign(row, { status: 'duplicado', motivo: 'Mesmo arquivo já recebido anteriormente' });
       stats.duplicidades++;
     } else {
-      let dados: any = null;
+      const { data: cache } = await admin.from('gmail_financeiro_documentos').select('dados,metodo_extracao,status').eq('message_id', String(meta.message_id)).eq('anexo_id', anexoId.slice(0, 200)).eq('sha256', hash).maybeSingle();
+      let dados: any = cache?.status !== 'erro' ? cache?.dados : null;
       const b64 = base64(bytes);
-      if (mime.includes('xml')) {
+      if (dados) {
+        row.metodo_extracao = cache?.metodo_extracao;
+      } else if (mime.includes('xml')) {
         const txt = new TextDecoder().decode(bytes);
         dados = lerXmlNfe(txt);
         row.metodo_extracao = dados ? 'xml' : 'ia';
@@ -110,6 +114,21 @@ async function processarDocumento(opts: {
       const corr = correspondencias?.[0] ?? null;
       const c = classificarComCorrespondencia(dados, unidades ?? [], cfg.unidade_id, corr);
       Object.assign(row, { dados, status: c.status, motivo: c.motivo, unidade_id: c.unidade_id, conta_correspondente: c.conta_id });
+      if (c.status === 'simulado' && c.unidade_id === cfg.unidade_id) {
+        const { data: aud, error: erroAud } = await admin.rpc('gmail_financeiro_correspondencia_auditoria', {
+          _unidade_id: cfg.unidade_id, _message_id: String(meta.message_id), _anexo_id: anexoId.slice(0, 200),
+          _fornecedor: dados?.cpf_cnpj ?? null, _valor: typeof dados?.valor === 'number' ? dados.valor : null,
+          _vencimento: dataValida(dados?.data_vencimento), _numero: dados?.numero_documento ?? null,
+          _linha: dados?.linha_digitavel ?? null, _chave: dados?.chave_nfe ?? null,
+        });
+        if (erroAud) throw new Error(`Falha na correspondência entre documentos: ${erroAud.message}`);
+        const a = aud?.[0];
+        if (a) {
+          Object.assign(row, { status: a.tipo === 'duplicado' ? 'duplicado' : 'possivel_vinculo', documento_correspondente: a.documento_id,
+            motivo: a.tipo === 'duplicado' ? 'Mesma cobrança já registrada na auditoria Gmail' : a.divergente ? 'Possível mesma obrigação na auditoria com valor divergente' : 'Possível nota/boleto da mesma obrigação na auditoria Gmail' });
+          if (a.tipo === 'duplicado') stats.duplicidades++; else stats.pendencias++;
+        }
+      }
       if (c.status === 'duplicado') stats.duplicidades++;
       if (['sem_unidade', 'possivel_vinculo', 'ilegivel'].includes(c.status)) stats.pendencias++;
     }
@@ -136,7 +155,7 @@ async function processarMensagem(id: string, cfg: any, unidades: any[], execucao
     const anexos = listarAnexos(m.payload);
     const links = extrairLinks(m.payload).filter((url) => {
       const autorizado = validarUrlDocumento(url, cfg.dominios_links ?? []).ok;
-      return autorizado || /boleto|fatura|invoice|cobran|document|segunda|vencimento|(?:^|[\/_?&=-])nf-?e(?:[\/_?&=-]|$)/i.test(url);
+      return autorizado || /boleto|fatura|invoice|cobran|document|segunda|vencimento|(?:^|[\/_?&=-])nf-?e(?:[\/_?&=-]|$)|\/pdf(?:[?#]|$)|\.pdf(?:[?#]|$)/i.test(url);
     });
     stats.docs += anexos.length;
     stats.links += links.length;
@@ -255,12 +274,12 @@ async function sincronizar(origem: string, dias: number) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  await admin.from('gmail_financeiro_execucoes').update({ status: 'interrompida', finalizado_em: new Date().toISOString(), erro: 'Execução interrompida; checkpoint preservado para retomada' }).eq('status', 'executando').lt('iniciado_em', new Date(Date.now() - 15 * 60000).toISOString());
 
   let body: unknown = {};
   try { body = await req.json(); } catch { /* vazio */ }
   if ((body as any)?.origem === 'cron') {
     const f = authenticateCronRequest(req); if (f) return f;
+    await admin.from('gmail_financeiro_execucoes').update({ status: 'interrompida', finalizado_em: new Date().toISOString(), erro: 'Execução interrompida; checkpoint preservado para retomada' }).eq('status', 'executando').lt('iniciado_em', new Date(Date.now() - 15 * 60000).toISOString());
     const { data: cfg } = await admin.from('gmail_financeiro_config').select('ativo').eq('id', 1).single();
     if (!cfg?.ativo) return json({ ok: true, ignorado: 'monitoramento em homologação desligado' });
     return json(await sincronizar('cron', 7));
@@ -276,6 +295,38 @@ Deno.serve(async (req) => {
   const p = Body.safeParse(body);
   if (!p.success) return json({ error: p.error.flatten().fieldErrors }, 400);
   const b = p.data;
+  // Nenhuma manutenção/auditoria antes da autenticação.
+  await admin.from('gmail_financeiro_execucoes').update({ status: 'interrompida', finalizado_em: new Date().toISOString(), erro: 'Execução interrompida; checkpoint preservado para retomada' }).eq('status', 'executando').lt('iniciado_em', new Date(Date.now() - 15 * 60000).toISOString());
+  if (['detalhar', 'original', 'reprocessar'].includes(b.acao)) {
+    if (!b.documento_id) return json({ erro: 'Selecione um documento' }, 400);
+    const { data: doc, error: docErro } = await admin.from('gmail_financeiro_documentos').select('*').eq('id', b.documento_id).single();
+    const { data: cfg } = await admin.from('gmail_financeiro_config').select('*,unidades(nome)').eq('id', 1).single();
+    if (docErro || !doc || !cfg) return json({ erro: 'Documento não encontrado' }, 404);
+    if (b.acao === 'detalhar') return json({ ok: true, documento: doc, previa: previaDocumento(doc, cfg.unidades?.nome ?? 'Setúbal') });
+    if (b.acao === 'reprocessar') {
+      const { data: exec, error: lock } = await admin.from('gmail_financeiro_execucoes').insert({ origem: 'reprocessamento_manual' }).select('id').single();
+      if (lock || !exec) return json({ erro: 'Já existe uma sincronização em andamento' }, 409);
+      const stats: Stats = { emails: 0, encontrados: 1, docs: 0, links: 0, ia: 0, duplicidades: 0, pendencias: 0, paginas: 0, falhas: 0 };
+      const { data: unidades } = await admin.from('unidades').select('id,nome,cnpj');
+      await processarMensagem(doc.message_id, cfg, unidades ?? [], exec.id, stats);
+      await admin.from('gmail_financeiro_execucoes').update({ status: stats.falhas ? 'ok_com_erros' : 'ok', finalizado_em: new Date().toISOString(), emails: stats.emails, emails_encontrados: 1, documentos: stats.docs + stats.links, chamadas_ia: stats.ia, duplicidades: stats.duplicidades, pendencias: stats.pendencias }).eq('id', exec.id);
+      return json({ ok: stats.falhas === 0, ...stats, erro: stats.falhas ? 'Documento requer nova conferência; consulte o histórico' : null });
+    }
+    try {
+      let bytes: Uint8Array; let mime: string;
+      if (doc.origem === 'link' && doc.url_origem) {
+        const r = await baixarDocumentoPorLink(doc.url_origem, cfg.dominios_links ?? []);
+        if (!r.ok) return json({ erro: r.motivo }, 422);
+        bytes = r.bytes; mime = r.mime;
+      } else {
+        if (!doc.anexo_id || !doc.mime) return json({ erro: 'Documento sem anexo original' }, 422);
+        const r = await gmail(`/messages/${doc.message_id}/attachments/${doc.anexo_id}`);
+        bytes = bytesDeBase64Url(r.data); mime = doc.mime;
+      }
+      if (bytes.length > TAMANHO_MAX) return json({ erro: 'Arquivo maior que 10 MB' }, 422);
+      return json({ ok: true, base64: base64(bytes), mime, nome: doc.nome_arquivo });
+    } catch (e) { return json({ erro: String((e as Error).message) }, 502); }
+  }
   if (b.acao === 'testar_duplicidade') {
     const { data: conta } = await admin.from('contas_pagar').select('id,unidade_id,linha_digitavel').eq('unidade_id', '00000000-0000-0000-0000-000000000000').not('linha_digitavel', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (!conta?.linha_digitavel) return json({ ok: false, erro: 'Nenhuma cobrança histórica com linha digitável para o teste.' });
@@ -291,10 +342,14 @@ Deno.serve(async (req) => {
     }
   }
   if (b.acao === 'salvar') {
+    const bloqueio = validarControles({ ativo: b.ativo, criar_contas: b.criar_contas, notificar_telegram: b.notificar_telegram });
+    if (bloqueio) return json({ erro: bloqueio }, 409);
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: u.user.id };
     if (b.marcador !== undefined) patch.marcador = b.marcador?.trim() || null;
     if (b.consulta) patch.consulta = b.consulta;
     if (b.ativo !== undefined) patch.ativo = b.ativo;
+    if (b.criar_contas !== undefined) patch.criar_contas = b.criar_contas;
+    if (b.notificar_telegram !== undefined) patch.notificar_telegram = b.notificar_telegram;
     if (b.horarios) patch.horarios = b.horarios;
     if (b.limite_emails) patch.limite_emails = b.limite_emails;
     if (b.limite_paginas) patch.limite_paginas = b.limite_paginas;

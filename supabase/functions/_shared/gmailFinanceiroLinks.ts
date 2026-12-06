@@ -61,7 +61,7 @@ export function extrairTextoPayload(payload: any): string {
 
 export function extrairLinks(payload: any): string[] {
   const texto = extrairTextoPayload(payload);
-  const encontrados = [...texto.matchAll(/https:\/\/[^\s<>"']+/gi)].map((m) => m[0].replace(/[&]$/, '').replace(/[),.;\]]+$/, ''));
+  const encontrados = [...texto.matchAll(/https:\/\/[^\s<>"']+/gi)].map((m) => m[0].replace(/&amp;/gi, '&').replace(/&#38;/g, '&').replace(/[&]$/, '').replace(/[),.;\]]+$/, ''));
   return [...new Set(encontrados)].slice(0, 30);
 }
 

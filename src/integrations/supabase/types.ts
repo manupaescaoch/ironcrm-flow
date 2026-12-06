@@ -4044,6 +4044,7 @@ export type Database = {
           checkpoint_iniciada_em: string | null
           checkpoint_token: string | null
           consulta: string
+          criar_contas: boolean
           dominios_links: string[]
           email_conta: string | null
           horarios: string[]
@@ -4052,6 +4053,7 @@ export type Database = {
           limite_paginas: number
           marcador: string | null
           modo: string
+          notificar_telegram: boolean
           tamanho_pagina: number
           ultima_history_id: string | null
           ultima_sync_em: string | null
@@ -4069,6 +4071,7 @@ export type Database = {
           checkpoint_iniciada_em?: string | null
           checkpoint_token?: string | null
           consulta?: string
+          criar_contas?: boolean
           dominios_links?: string[]
           email_conta?: string | null
           horarios?: string[]
@@ -4077,6 +4080,7 @@ export type Database = {
           limite_paginas?: number
           marcador?: string | null
           modo?: string
+          notificar_telegram?: boolean
           tamanho_pagina?: number
           ultima_history_id?: string | null
           ultima_sync_em?: string | null
@@ -4093,6 +4097,7 @@ export type Database = {
           checkpoint_iniciada_em?: string | null
           checkpoint_token?: string | null
           consulta?: string
+          criar_contas?: boolean
           dominios_links?: string[]
           email_conta?: string | null
           horarios?: string[]
@@ -4101,6 +4106,7 @@ export type Database = {
           limite_paginas?: number
           marcador?: string | null
           modo?: string
+          notificar_telegram?: boolean
           tamanho_pagina?: number
           ultima_history_id?: string | null
           ultima_sync_em?: string | null
@@ -4125,6 +4131,7 @@ export type Database = {
           conta_correspondente: string | null
           created_at: string
           dados: Json | null
+          documento_correspondente: string | null
           execucao_id: string | null
           id: string
           link_email: string | null
@@ -4148,6 +4155,7 @@ export type Database = {
           conta_correspondente?: string | null
           created_at?: string
           dados?: Json | null
+          documento_correspondente?: string | null
           execucao_id?: string | null
           id?: string
           link_email?: string | null
@@ -4170,6 +4178,7 @@ export type Database = {
           conta_correspondente?: string | null
           created_at?: string
           dados?: Json | null
+          documento_correspondente?: string | null
           execucao_id?: string | null
           id?: string
           link_email?: string | null
@@ -4187,6 +4196,13 @@ export type Database = {
           url_origem?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "gmail_financeiro_documentos_documento_correspondente_fkey"
+            columns: ["documento_correspondente"]
+            isOneToOne: false
+            referencedRelation: "gmail_financeiro_documentos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gmail_financeiro_documentos_execucao_id_fkey"
             columns: ["execucao_id"]
@@ -8427,6 +8443,24 @@ export type Database = {
         Returns: {
           conta_id: string
           divergente: boolean
+          tipo: string
+        }[]
+      }
+      gmail_financeiro_correspondencia_auditoria: {
+        Args: {
+          _anexo_id: string
+          _chave: string
+          _fornecedor: string
+          _linha: string
+          _message_id: string
+          _numero: string
+          _unidade_id: string
+          _valor: number
+          _vencimento: string
+        }
+        Returns: {
+          divergente: boolean
+          documento_id: string
           tipo: string
         }[]
       }

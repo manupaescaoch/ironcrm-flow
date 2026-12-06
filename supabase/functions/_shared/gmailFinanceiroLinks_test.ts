@@ -23,3 +23,7 @@ Deno.test('links no corpo do Gmail são decodificados sem repetição', () => {
   const data = btoa(html).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   assertEquals(extrairLinks({ mimeType: 'text/html', body: { data } }), ['https://w12.com.br/boleto/1']);
 });
+Deno.test('link HTML preserva os parâmetros sem amp duplicado', () => {
+  const html = '<a href="https://w12.com.br/boleto/1?a=1&amp;b=2">Boleto</a>';
+  assertEquals(extrairLinks({ body: { data: btoa(html) } }), ['https://w12.com.br/boleto/1?a=1&b=2']);
+});
