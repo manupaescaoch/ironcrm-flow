@@ -4034,6 +4034,160 @@ export type Database = {
           },
         ]
       }
+      gmail_financeiro_config: {
+        Row: {
+          ativo: boolean
+          consulta: string
+          horarios: string[]
+          id: number
+          marcador: string | null
+          modo: string
+          ultima_sync_em: string | null
+          unidade_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          consulta?: string
+          horarios?: string[]
+          id?: number
+          marcador?: string | null
+          modo?: string
+          ultima_sync_em?: string | null
+          unidade_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          consulta?: string
+          horarios?: string[]
+          id?: number
+          marcador?: string | null
+          modo?: string
+          ultima_sync_em?: string | null
+          unidade_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_financeiro_config_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gmail_financeiro_documentos: {
+        Row: {
+          anexo_id: string
+          assunto: string | null
+          conta_correspondente: string | null
+          created_at: string
+          dados: Json | null
+          id: string
+          link_email: string | null
+          message_id: string
+          metodo_extracao: string | null
+          mime: string | null
+          motivo: string | null
+          nome_arquivo: string | null
+          recebido_em: string | null
+          remetente: string | null
+          sha256: string | null
+          status: string
+          unidade_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anexo_id?: string
+          assunto?: string | null
+          conta_correspondente?: string | null
+          created_at?: string
+          dados?: Json | null
+          id?: string
+          link_email?: string | null
+          message_id: string
+          metodo_extracao?: string | null
+          mime?: string | null
+          motivo?: string | null
+          nome_arquivo?: string | null
+          recebido_em?: string | null
+          remetente?: string | null
+          sha256?: string | null
+          status: string
+          unidade_id?: string | null
+        }
+        Update: {
+          anexo_id?: string
+          assunto?: string | null
+          conta_correspondente?: string | null
+          created_at?: string
+          dados?: Json | null
+          id?: string
+          link_email?: string | null
+          message_id?: string
+          metodo_extracao?: string | null
+          mime?: string | null
+          motivo?: string | null
+          nome_arquivo?: string | null
+          recebido_em?: string | null
+          remetente?: string | null
+          sha256?: string | null
+          status?: string
+          unidade_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_financeiro_documentos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gmail_financeiro_execucoes: {
+        Row: {
+          chamadas_ia: number
+          documentos: number
+          emails: number
+          erro: string | null
+          finalizado_em: string | null
+          id: string
+          iniciado_em: string
+          origem: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          chamadas_ia?: number
+          documentos?: number
+          emails?: number
+          erro?: string | null
+          finalizado_em?: string | null
+          id?: string
+          iniciado_em?: string
+          origem: string
+          status?: string
+        }
+        Update: {
+          chamadas_ia?: number
+          documentos?: number
+          emails?: number
+          erro?: string | null
+          finalizado_em?: string | null
+          id?: string
+          iniciado_em?: string
+          origem?: string
+          status?: string
+        }
+        Relationships: []
+      }
       insumos: {
         Row: {
           ativo: boolean

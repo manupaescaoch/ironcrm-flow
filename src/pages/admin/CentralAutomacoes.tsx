@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, AlertTriangle, CheckCircle2, Loader2, MessageSquare, Send, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, Loader2, Mail, MessageSquare, Send, Zap } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { useCronJobs } from '@/hooks/useCronJobs';
 import CronogramaAutomacoes from './CronogramaAutomacoes';
 import WhatsAppComercial from './WhatsAppComercial';
 import TelegramIntegracao from '@/pages/configuracoes/TelegramIntegracao';
+import GmailFinanceiro from './GmailFinanceiro';
 
 const ABAS = ['visao', 'automacoes', 'canais'] as const;
 type Aba = (typeof ABAS)[number];
@@ -124,7 +125,7 @@ function VisaoGeral() {
 export default function CentralAutomacoes() {
   const [params, setParams] = useSearchParams();
   const aba = (ABAS as readonly string[]).includes(params.get('aba') ?? '') ? (params.get('aba') as Aba) : 'visao';
-  const canal = params.get('canal') === 'zapi' ? 'zapi' : 'telegram';
+  const canalParam = params.get('canal'); const canal = canalParam === 'zapi' || canalParam === 'gmail' ? canalParam : 'telegram';
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); p.set(k, v); setParams(p, { replace: true }); };
 
   return (
@@ -147,12 +148,14 @@ export default function CentralAutomacoes() {
           <TabsContent value="automacoes" className="mt-4"><CronogramaAutomacoes embedded /></TabsContent>
           <TabsContent value="canais" className="mt-4">
             <Tabs value={canal} onValueChange={(v) => set('canal', v)}>
-              <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
+              <TabsList className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex">
                 <TabsTrigger value="telegram" className="gap-1.5"><Send className="w-4 h-4" /> Telegram</TabsTrigger>
                 <TabsTrigger value="zapi" className="gap-1.5"><MessageSquare className="w-4 h-4" /> Z-API Comercial</TabsTrigger>
+                <TabsTrigger value="gmail" className="gap-1.5"><Mail className="w-4 h-4" /> Gmail Financeiro</TabsTrigger>
               </TabsList>
               <TabsContent value="telegram" className="mt-4"><TelegramIntegracao embedded /></TabsContent>
               <TabsContent value="zapi" className="mt-4"><WhatsAppComercial embedded /></TabsContent>
+              <TabsContent value="gmail" className="mt-4"><GmailFinanceiro /></TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>
