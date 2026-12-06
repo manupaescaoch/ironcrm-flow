@@ -39,3 +39,21 @@ test('V4 trava real do PostgreSQL local impede duas execuções e libera após i
     expect((await db.query<{ n: number }>('SELECT count(*)::int n FROM gmail_financeiro_documentos')).rows[0]?.n).toBe(1);
   } finally { await db.close(); }
 });
+
+test('V4 centro de custo do proprietário: migração aditiva grava o valor por CNPJ e reexecução não perde outras definições', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`CREATE TABLE public.unidades (id uuid PRIMARY KEY);
+      CREATE TABLE public.gmail_financeiro_config (id int PRIMARY KEY CHECK (id=1), unidade_id uuid REFERENCES public.unidades(id), updated_at timestamptz NOT NULL DEFAULT now());
+      INSERT INTO public.unidades VALUES ('00000000-0000-0000-0000-000000000000');
+      INSERT INTO public.gmail_financeiro_config (id, unidade_id) VALUES (1, '00000000-0000-0000-0000-000000000000');`);
+    const sql = await readFile('drizzle/migrations/0091_gmail_financeiro_centro_custo_sistemas.sql', 'utf8');
+    await db.exec(sql);
+    const apos = await db.query<{ centros_custo: Record<string, string> }>('SELECT centros_custo FROM gmail_financeiro_config WHERE id=1');
+    expect(apos.rows[0]?.centros_custo).toEqual({ '12799249000198': 'SISTEMAS' });
+    await db.exec(`UPDATE gmail_financeiro_config SET centros_custo = centros_custo || '{"11111111111111":"MARKETING"}'::jsonb WHERE id=1;`);
+    await db.exec(sql);
+    const reexec = await db.query<{ centros_custo: Record<string, string> }>('SELECT centros_custo FROM gmail_financeiro_config WHERE id=1');
+    expect(reexec.rows[0]?.centros_custo).toEqual({ '11111111111111': 'MARKETING', '12799249000198': 'SISTEMAS' });
+  } finally { await db.close(); }
+});

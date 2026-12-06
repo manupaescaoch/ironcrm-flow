@@ -4,7 +4,8 @@
 - [x] Preparar prévia revisável do par boleto/nota e contrato candidato seguro para segunda caixa, sem conectá-la.
 - [x] Executar resiliência simulada, concorrência local e conferência real somente leitura.
 - [x] Registrar relatório V4, custos, prontidão, ativação e reversão com controles desligados.
-- [ ] Centro de custo e autorização da caixa pessoal/marcador — aguardam proprietário.
+- [x] Centro de custo definido pelo proprietário: **SISTEMAS** para o fornecedor EVO W12 (migração aditiva 0091, exibido como sugestão na conferência).
+- [ ] Autorização e marcador da caixa pessoal/marcador — aguardam proprietário.
 - [ ] Escritor financeiro assistido, vinculação e notificações idempotentes — dependem de autorização para a etapa produtiva, não instalados no dry-run.
 
 - [x] Investigar marcadores, arquivados, conversas, corpos e consultas sem limite de data; filtros retornaram 204, inconclusivo.

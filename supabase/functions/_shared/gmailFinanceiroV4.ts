@@ -1,18 +1,23 @@
 // Preparação pura: sugestões históricas nunca aprovam ou criam uma obrigação.
 const digitos = (v: unknown) => String(v ?? '').replace(/\D/g, '');
 
-export function sugerirClassificacao(dados: any, historico: any[], fornecedores: any[]) {
+// Definição do proprietário (CNPJ 14 dígitos -> valor) precede o histórico; continua sob revisão humana.
+export function sugerirClassificacao(dados: any, historico: any[], fornecedores: any[], centrosCusto: unknown = {}) {
   const cnpj = digitos(dados.cpf_cnpj);
-  if (cnpj.length !== 14) return { fornecedor: null, categoria: null, centro_custo: null, revisao: true };
+  if (cnpj.length !== 14) return { fornecedor: null, categoria: null, centro_custo: null, centro_custo_fonte: null, revisao: true };
   const candidatos = fornecedores.filter((f) => f.ativo && digitos(f.cnpj) === cnpj);
   const aprovados = historico.filter((c) => digitos(c.fornecedor_documento) === cnpj && c.conferencia_status === 'aprovada');
   const unico = (campo: string) => {
     const valores = [...new Set(aprovados.map((c) => c[campo]).filter((v) => typeof v === 'string' && v.trim()))];
     return valores.length === 1 ? valores[0] : null;
   };
+  const mapa = centrosCusto && typeof centrosCusto === 'object' && !Array.isArray(centrosCusto) ? centrosCusto as Record<string, unknown> : {};
+  const definido = typeof mapa[cnpj] === 'string' && (mapa[cnpj] as string).trim() ? (mapa[cnpj] as string).trim().toUpperCase() : null;
+  const doHistorico = unico('centro_custo');
   return {
     fornecedor: candidatos.length === 1 ? candidatos[0].nome : null,
-    categoria: unico('categoria'), centro_custo: unico('centro_custo'),
+    categoria: unico('categoria'), centro_custo: definido ?? doHistorico,
+    centro_custo_fonte: definido ? 'Definição do proprietário para este CNPJ' : doHistorico ? 'Histórico aprovado do mesmo CNPJ' : null,
     competencia: dados.competencia ?? null, descricao: dados.descricao ?? null,
     fonte: aprovados.length ? 'Histórico aprovado do mesmo CNPJ; confirmar natureza da despesa' : 'Sem histórico aprovado seguro',
     revisao: true,

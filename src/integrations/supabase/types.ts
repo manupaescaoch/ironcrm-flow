@@ -4039,6 +4039,7 @@ export type Database = {
           ativo: boolean
           autenticacao_status: string
           autenticacao_verificada_em: string | null
+          centros_custo: NonNullable<Json>
           checkpoint_ativa: boolean
           checkpoint_consulta: string | null
           checkpoint_iniciada_em: string | null
@@ -4066,6 +4067,7 @@ export type Database = {
           ativo?: boolean
           autenticacao_status?: string
           autenticacao_verificada_em?: string | null
+          centros_custo?: NonNullable<Json>
           checkpoint_ativa?: boolean
           checkpoint_consulta?: string | null
           checkpoint_iniciada_em?: string | null
@@ -4092,6 +4094,7 @@ export type Database = {
           ativo?: boolean
           autenticacao_status?: string
           autenticacao_verificada_em?: string | null
+          centros_custo?: NonNullable<Json>
           checkpoint_ativa?: boolean
           checkpoint_consulta?: string | null
           checkpoint_iniciada_em?: string | null

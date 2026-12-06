@@ -309,7 +309,7 @@ Deno.serve(async (req) => {
       if (historico.error || fornecedores.error || relacionado.error) return json({ erro: 'Não foi possível consultar classificação e vínculo' }, 502);
       const outro = relacionado.data;
       const par = outro ? (doc.dados?.tipo_documento === 'boleto' ? previaPar(doc, outro) : previaPar(outro, doc)) : null;
-      const sugestao = sugerirClassificacao(par ?? doc.dados ?? {}, historico.data ?? [], fornecedores.data ?? []);
+      const sugestao = sugerirClassificacao(par ?? doc.dados ?? {}, historico.data ?? [], fornecedores.data ?? [], cfg.centros_custo ?? {});
       return json({ ok: true, documento: doc, previa: previaDocumento(doc, cfg.unidades?.nome ?? 'Setúbal', sugestao, par) });
     }
     if (b.acao === 'reprocessar') {

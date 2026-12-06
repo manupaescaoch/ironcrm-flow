@@ -22,6 +22,16 @@ Deno.test('V4 sugere Outros do histórico aprovado; centro de custo ausente cont
   const s = sugerirClassificacao(dados, [{ fornecedor_documento: dados.cpf_cnpj, conferencia_status: 'aprovada', categoria: 'Outros' }], [{ nome: 'EVO W12', cnpj: '12799249000198', ativo: true }]);
   assertEquals(s.categoria, 'Outros'); assertEquals(s.centro_custo, null); assertEquals(s.fornecedor, 'EVO W12'); assertEquals(s.revisao, true);
 });
+Deno.test('V4 centro de custo definido pelo proprietário vale para a conferência e continua revisável', () => {
+  const s = sugerirClassificacao(dados, [{ fornecedor_documento: dados.cpf_cnpj, conferencia_status: 'aprovada', categoria: 'Outros' }], [{ nome: 'EVO W12', cnpj: '12799249000198', ativo: true }], { '12799249000198': 'sistemas' });
+  assertEquals(s.centro_custo, 'SISTEMAS'); assertEquals(s.centro_custo_fonte, 'Definição do proprietário para este CNPJ'); assertEquals(s.revisao, true);
+});
+Deno.test('V4 CNPJ sem definição, valor inválido ou mapa quebrado não inventa centro de custo', () => {
+  assertEquals(sugerirClassificacao(dados, [], [], { '99999999999999': 'SISTEMAS' }).centro_custo, null);
+  assertEquals(sugerirClassificacao(dados, [], [], { '12799249000198': 42 }).centro_custo, null);
+  assertEquals(sugerirClassificacao(dados, [], [], null).centro_custo, null);
+  assertEquals(sugerirClassificacao(dados, [], [], ['SISTEMAS']).centro_custo, null);
+});
 Deno.test('V4 categorias divergentes ou não aprovadas não são escolhidas', () => {
   const historico = ['Outros', 'Serviços'].map((categoria) => ({ fornecedor_documento: dados.cpf_cnpj, categoria, conferencia_status: 'aprovada' }));
   assertEquals(sugerirClassificacao(dados, historico, []).categoria, null);

@@ -11,7 +11,7 @@ Nenhuma conta, fornecedor ou categoria foi criado; nenhum Telegram foi enviado; 
 - Fornecedor existente e ativo: **EVO W12 INOVACOES TECNOLOGICAS LTDA**, CNPJ 12.799.249/0001-98. Não foi criado outro cadastro.
 - Histórico de Setúbal: quatro despesas do fornecedor, valores R$ 75,00, R$ 550,00, R$ 75,00 e R$ 75,00, todas classificadas como **Outros**. Uma tem conferência explicitamente aprovada.
 - Categoria sugerida na prévia: **Outros**, com referência ao histórico aprovado do mesmo CNPJ. A despesa aprovada de R$ 550,00 não comprova sozinha a natureza do serviço API PRO de R$ 75,47; permanece revisão humana obrigatória.
-- Centro de custo e competência: nenhum desses quatro registros tem esses campos preenchidos. Centro de custo continua não identificado, solicitado ao proprietário.
+- Centro de custo: definido pelo proprietário em 06/12 como **SISTEMAS** para o CNPJ fornecedor 12.799.249/0001-98, guardado na configuração do Gmail Financeiro e exibido como sugestão na conferência. O histórico de Setúbal não tinha centro de custo preenchido em nenhum dos quatro registros; a definição não é aprovação automática.
 - Descrições antigas variam entre EVO NFE, NOTA FISCAL, nome do fornecedor e NFE - SERVIÇO: 10/2026. **Não existe descrição padronizada segura no histórico.** A prévia usa a descrição impressa na nota: EVO API PRO: 12/2026.
 - Competência proposta: **2026-12**, comprovada pela nota real, não copiada de uma conta antiga.
 
@@ -75,7 +75,7 @@ Sem autorização do proprietário e nome do marcador, a caixa pessoal permanece
 | CNPJ fornecedor | 12.799.249/0001-98 |
 | Descrição | EVO API PRO: 12/2026. |
 | Categoria sugerida | Outros — histórico aprovado; confirmar aplicação ao serviço |
-| Centro de custo | Não identificado — conferência humana |
+| Centro de custo | SISTEMAS — definição do proprietário para o CNPJ do fornecedor; conferência humana mantém a palavra final |
 | Competência | 2026-12, fonte nota fiscal |
 | Valor único | R$ 75,47 |
 | Vencimento | 16/12/2026, fonte boleto |
@@ -99,7 +99,7 @@ Fornecedor: EVO W12 INOVACOES TECNOLOGICAS LTDA
 CNPJ do fornecedor: 12.799.249/0001-98
 Descrição: EVO API PRO: 12/2026.
 Categoria: Outros
-Centro de custo: Conferir
+Centro de custo: SISTEMAS
 Valor: R$ 75,47
 Vencimento: 16/12/2026
 Competência: 2026-12
@@ -115,7 +115,7 @@ Primeira leitura do par boleto/nota custou 0,54594 crédito, média ilustrativa 
 
 ## 7. Pendências e plano de ativação
 
-1. Confirmar categoria do serviço API PRO e informar centro de custo (ou aprovar formalmente sua ausência).
+1. Confirmar a categoria do serviço API PRO (o histórico aprovado sugere **Outros**, a nota extraiu **Serviços terceirizados**). O centro de custo já está definido pelo proprietário: **SISTEMAS**.
 2. Aprovar implementação do escritor assistido: reserva transacional por obrigação, um lançamento `pendente_conferencia`, dois documentos vinculados, reprocessamento seguro e teste de concorrência incluindo a origem externa. Não basta consultar duplicidade antes de inserir.
 3. Confirmar autorização e marcador da caixa pessoal, se ela entrar no piloto; adaptar identidades/checkpoints de modo aditivo antes de conectá-la.
 4. Validar o aviso idempotente para o grupo financeiro configurado de Setúbal, separado da criação da conta. Sem envio real nesta homologação.
@@ -134,4 +134,4 @@ Primeira leitura do par boleto/nota custou 0,54594 crédito, média ilustrativa 
 
 ## Arquivos
 
-`supabase/functions/gmail-financeiro/index.ts`; `_shared/gmailFinanceiroHomologacao.ts`; `_shared/gmailFinanceiroLinks.ts`; novo `_shared/gmailFinanceiroV4.ts` e testes; `scripts/gmailFinanceiroSql.test.ts`; `src/pages/admin/GmailDocumentoDialog.tsx`; `roadmap.md`; este relatório. Sem migração V4 ou alteração de permissões.
+`supabase/functions/gmail-financeiro/index.ts`; `_shared/gmailFinanceiroHomologacao.ts`; `_shared/gmailFinanceiroLinks.ts`; novo `_shared/gmailFinanceiroV4.ts` e testes; `scripts/gmailFinanceiroSql.test.ts`; `src/pages/admin/GmailDocumentoDialog.tsx`; `roadmap.md`; este relatório. Migração aditiva posterior `0091_gmail_financeiro_centro_custo_sistemas.sql` (só uma coluna nova na configuração, sem alteração de permissões).
