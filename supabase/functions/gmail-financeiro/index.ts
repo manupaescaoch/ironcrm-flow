@@ -8,7 +8,7 @@ import { extrairDocumentoConta } from '../_shared/extrairDocumentoConta.ts';
 import { classificarComCorrespondencia, lerXmlNfe, listarAnexos, TAMANHO_MAX } from '../_shared/gmailFinanceiroRegras.ts';
 import { baixarDocumentoPorLink, extrairLinks, validarUrlDocumento } from '../_shared/gmailFinanceiroLinks.ts';
 import { deveConcluirSincronizacao, selecionarMensagensPagina } from '../_shared/gmailFinanceiroPaginacao.ts';
-import { lerGmailSeguro, previaDocumento, validarControles } from '../_shared/gmailFinanceiroHomologacao.ts';
+import { janelaAssistida, lerGmailSeguro, previaDocumento, validarControles } from '../_shared/gmailFinanceiroHomologacao.ts';
 import { extracaoValidada, previaPar, sugerirClassificacao } from '../_shared/gmailFinanceiroV4.ts';
 
 const GW = 'https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me';
@@ -277,8 +277,12 @@ Deno.serve(async (req) => {
   if ((body as any)?.origem === 'cron') {
     const f = authenticateCronRequest(req); if (f) return f;
     await admin.from('gmail_financeiro_execucoes').update({ status: 'interrompida', finalizado_em: new Date().toISOString(), erro: 'Execução interrompida; checkpoint preservado para retomada' }).eq('status', 'executando').lt('iniciado_em', new Date(Date.now() - 15 * 60000).toISOString());
-    const { data: cfg } = await admin.from('gmail_financeiro_config').select('ativo').eq('id', 1).single();
+    const { data: cfg } = await admin.from('gmail_financeiro_config').select('ativo,operacao_assistida_ate').eq('id', 1).single();
     if (!cfg?.ativo) return json({ ok: true, ignorado: 'monitoramento em homologação desligado' });
+    if (cfg.operacao_assistida_ate && janelaAssistida(null, cfg.operacao_assistida_ate).encerrada) {
+      await admin.from('gmail_financeiro_config').update({ ativo: false, updated_at: new Date().toISOString() }).eq('id', 1);
+      return json({ ok: true, ignorado: 'período de 72 horas encerrado; nova autorização necessária' });
+    }
     return json(await sincronizar('cron', 7));
   }
 
@@ -337,11 +341,30 @@ Deno.serve(async (req) => {
     } catch (e) { return json({ erro: String((e as Error).message) }, 502); }
   }
   if (b.acao === 'testar_duplicidade') {
-    const { data: conta } = await admin.from('contas_pagar').select('id,unidade_id,linha_digitavel').eq('unidade_id', '00000000-0000-0000-0000-000000000000').not('linha_digitavel', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (!conta?.linha_digitavel) return json({ ok: false, erro: 'Nenhuma cobrança histórica com linha digitável para o teste.' });
-    const { data, error } = await admin.rpc('gmail_financeiro_correspondencia', { _unidade_id: conta.unidade_id, _linha: conta.linha_digitavel });
-    if (error) return json({ ok: false, erro: error.message });
-    return json({ ok: data?.[0]?.tipo === 'duplicado' && data?.[0]?.conta_id === conta.id, bloqueada: data?.[0]?.tipo === 'duplicado', historico_consultado: true });
+    const unidade = '00000000-0000-0000-0000-000000000000';
+    const [linha, barras, numero, outra] = await Promise.all([
+      admin.from('contas_pagar').select('id,unidade_id,linha_digitavel').eq('unidade_id', unidade).not('linha_digitavel', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      admin.from('contas_pagar').select('id,unidade_id,codigo_barras').eq('unidade_id', unidade).not('codigo_barras', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      admin.from('contas_pagar').select('id,unidade_id,fornecedor_documento,numero_fatura').eq('unidade_id', unidade).not('fornecedor_documento', 'is', null).not('numero_fatura', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      admin.from('unidades').select('id').neq('id', unidade).limit(1).maybeSingle(),
+    ]);
+    const verificacoes: { tipo: string; detectada: boolean; bloqueada: boolean }[] = [];
+    const checar = async (tipo: string, conta: any, params: Record<string, unknown>, esperado: 'duplicado' | 'vinculo') => {
+      if (!conta) { verificacoes.push({ tipo, detectada: false, bloqueada: false }); return; }
+      const { data, error } = await admin.rpc('gmail_financeiro_correspondencia', { _unidade_id: conta.unidade_id, ...params });
+      const achou = !error && data?.[0]?.tipo === esperado && data?.[0]?.conta_id === conta.id;
+      verificacoes.push({ tipo, detectada: achou, bloqueada: achou && esperado === 'duplicado' });
+    };
+    await checar('linha_digitavel', linha.data, { _linha: linha.data?.linha_digitavel }, 'duplicado');
+    await checar('codigo_barras', barras.data, { _barras: barras.data?.codigo_barras }, 'duplicado');
+    await checar('fornecedor_numero', numero.data, { _fornecedor: numero.data?.fornecedor_documento, _numero: numero.data?.numero_fatura }, 'vinculo');
+    let isolamento = false;
+    if (linha.data?.linha_digitavel && outra.data?.id) {
+      const { data, error } = await admin.rpc('gmail_financeiro_correspondencia', { _unidade_id: outra.data.id, _linha: linha.data.linha_digitavel });
+      isolamento = !error && !(data?.length);
+    }
+    const ok = verificacoes.every((v) => v.detectada) && isolamento;
+    return json({ ok, bloqueada: verificacoes.filter((v) => v.tipo !== 'fornecedor_numero').every((v) => v.bloqueada), historico_consultado: true, isolamento_unidade: isolamento, verificacoes });
   }
   if (b.acao === 'testar' || b.acao === 'status') {
     try { const prof = await registrarAutenticacao(); return json({ ok: true, email: prof.emailAddress, autenticacao: 'conectada' }); }
@@ -354,6 +377,13 @@ Deno.serve(async (req) => {
     const bloqueio = validarControles({ ativo: b.ativo, criar_contas: b.criar_contas, notificar_telegram: b.notificar_telegram });
     if (bloqueio) return json({ erro: bloqueio }, 409);
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: u.user.id };
+    if (b.ativo === true) {
+      const { data: atual, error: atualErro } = await admin.from('gmail_financeiro_config').select('ativo,operacao_assistida_iniciada_em,operacao_assistida_ate').eq('id', 1).single();
+      if (atualErro || !atual) return json({ erro: 'Configuração de Setúbal não encontrada' }, 500);
+      const janela = janelaAssistida(atual.operacao_assistida_iniciada_em, atual.operacao_assistida_ate);
+      if (janela.encerrada) return json({ erro: 'O período assistido de 72 horas terminou. É necessária nova autorização.' }, 409);
+      if (!atual.ativo) Object.assign(patch, { operacao_assistida_iniciada_em: janela.iniciada_em, operacao_assistida_ate: janela.ate });
+    }
     if (b.marcador !== undefined) patch.marcador = b.marcador?.trim() || null;
     if (b.consulta) patch.consulta = b.consulta;
     if (b.ativo !== undefined) patch.ativo = b.ativo;

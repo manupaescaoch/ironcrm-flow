@@ -1,7 +1,17 @@
-// Preparação de produção nunca autoriza efeitos durante a homologação.
+// A leitura assistida foi autorizada; efeitos financeiros e avisos continuam bloqueados.
 export function validarControles(controles: { ativo?: boolean; criar_contas?: boolean; notificar_telegram?: boolean }): string | null {
-  return Object.values(controles).some((v) => v === true)
-    ? 'Ativação depende de autorização expressa e liberação de produção. A homologação permanece desligada.' : null;
+  return controles.criar_contas === true || controles.notificar_telegram === true
+    ? 'Criação de contas e notificações continuam bloqueadas na operação assistida.' : null;
+}
+
+export function janelaAssistida(inicioAtual?: string | null, fimAtual?: string | null, agora = new Date()) {
+  const inicio = inicioAtual ? new Date(inicioAtual) : agora;
+  const fim = fimAtual ? new Date(fimAtual) : new Date(agora.getTime() + 72 * 60 * 60 * 1000);
+  return {
+    iniciada_em: inicio.toISOString(),
+    ate: fim.toISOString(),
+    encerrada: fim.getTime() <= agora.getTime(),
+  };
 }
 
 export function previaDocumento(doc: any, unidade: string, sugestao: any = null, par: any = null) {

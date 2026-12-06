@@ -104,7 +104,7 @@ export default function GmailFinanceiro() {
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base"><Mail className="w-4 h-4" /> Gmail Financeiro <Badge variant="secondary">Homologação · dry-run</Badge></CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base"><Mail className="w-4 h-4" /> Gmail Financeiro <Badge variant="secondary">{c?.ativo ? 'Operação assistida · 72h' : 'Homologação · dry-run'}</Badge></CardTitle>
           <p className="text-sm text-muted-foreground">Somente Setúbal. Lê documentos e simula o lançamento; não cria contas, não altera e-mails e não envia Telegram.</p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -117,6 +117,7 @@ export default function GmailFinanceiro() {
                 <div><span className="text-muted-foreground">Modo atual</span><div className="font-medium">Homologação — sem lançamentos</div></div>
                 <div><span className="text-muted-foreground">Última execução</span><div className="font-medium">{dt(ultima?.iniciado_em ?? c.ultima_sync_em)}</div></div>
                 <div><span className="text-muted-foreground">Próxima execução</span><div className="font-medium">{proximaExecucao(c.horarios ?? [], !!c.ativo)}</div></div>
+                {c.operacao_assistida_iniciada_em && <div><span className="text-muted-foreground">Janela assistida</span><div className="font-medium">{dt(c.operacao_assistida_iniciada_em)} até {dt(c.operacao_assistida_ate)}</div></div>}
               </div>
               {c.checkpoint_ativa && <div className="border p-3 text-sm flex gap-2"><RefreshCw className="w-4 h-4 mt-0.5" /><span>Há uma sincronização parcial. A próxima execução retomará o checkpoint salvo, sem reiniciar a lista.</span></div>}
               <div className="grid lg:grid-cols-3 gap-3 items-end">
@@ -129,14 +130,14 @@ export default function GmailFinanceiro() {
                     <Button variant="outline" disabled={!!busy} onClick={() => acao('salvar', { acao: 'salvar', limite_emails: Number(limite ?? c.limite_emails) })}>Salvar</Button></div>
                 </div>
                 <div className="flex items-center gap-3 pb-2">
-                  <Switch id="gm-ativo" checked={!!c.ativo} disabled={!c.ativo || !!busy} onCheckedChange={(v) => acao('salvar', { acao: 'salvar', ativo: v })} />
+                  <Switch id="gm-ativo" checked={!!c.ativo} disabled={!!busy} onCheckedChange={(v) => acao('salvar', { acao: 'salvar', ativo: v })} />
                   <Label htmlFor="gm-ativo">Leitura automática do Gmail</Label>
                 </div>
               </div>
               <div className="flex flex-wrap gap-5 text-sm border-t pt-3">
                 <div className="flex items-center gap-2"><Switch id="gm-contas" checked={!!c.criar_contas} disabled /><Label htmlFor="gm-contas">Criação de contas pendentes</Label></div>
                 <div className="flex items-center gap-2"><Switch id="gm-telegram" checked={!!c.notificar_telegram} disabled /><Label htmlFor="gm-telegram">Notificações no Telegram</Label></div>
-                <Badge variant="outline">Ativação aguardando autorização</Badge>
+                <Badge variant="outline">{c.ativo ? `Somente leitura até ${dt(c.operacao_assistida_ate)}` : c.operacao_assistida_ate ? 'Período assistido encerrado ou pausado' : 'Pronta para operação assistida de 72h'}</Badge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <div className="flex items-center gap-2"><Label htmlFor="gm-dias">Últimos dias</Label><Input id="gm-dias" className="w-20" type="number" min={1} max={30} value={dias} onChange={(e) => setDias(e.target.value)} /></div>

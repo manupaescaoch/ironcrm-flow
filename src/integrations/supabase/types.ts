@@ -4055,6 +4055,8 @@ export type Database = {
           marcador: string | null
           modo: string
           notificar_telegram: boolean
+          operacao_assistida_ate: string | null
+          operacao_assistida_iniciada_em: string | null
           tamanho_pagina: number
           ultima_history_id: string | null
           ultima_sync_em: string | null
@@ -4083,6 +4085,8 @@ export type Database = {
           marcador?: string | null
           modo?: string
           notificar_telegram?: boolean
+          operacao_assistida_ate?: string | null
+          operacao_assistida_iniciada_em?: string | null
           tamanho_pagina?: number
           ultima_history_id?: string | null
           ultima_sync_em?: string | null
@@ -4110,6 +4114,8 @@ export type Database = {
           marcador?: string | null
           modo?: string
           notificar_telegram?: boolean
+          operacao_assistida_ate?: string | null
+          operacao_assistida_iniciada_em?: string | null
           tamanho_pagina?: number
           ultima_history_id?: string | null
           ultima_sync_em?: string | null
