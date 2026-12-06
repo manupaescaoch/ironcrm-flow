@@ -1,4 +1,5 @@
 import { controlledSend } from '../_shared/contactControl.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { evaluateTransition } from '../_shared/fuTransition.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeFollowUp, FollowUpError } from '../_shared/followUpAuthorization.ts';
@@ -313,6 +314,7 @@ async function processFollowUps(
   const descBase = opts.manual ? 'manualmente' : 'automaticamente';
 
   for (const fu of followUps) {
+    if (!(await unidadeOperacional(supabase, fu.unidade_id))) continue;
     // Recheck the persisted route before mutation/claim, including background and health-check retries.
     if (fuComercialNoGrupo(await lerUnidadesFuGrupo(supabase), fu.unidade_id, fu.tipo)) continue;
     const lead = fu.leads;

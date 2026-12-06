@@ -1,5 +1,6 @@
 import { authorizeCronOnly, CRON_CORS_HEADERS } from '../_shared/cronAuth.ts';
 import { adminClient, resolveGrupoUnidade, sendTelegramMessage } from '../_shared/telegram.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { criarLeitorServicoOS, type AbaServicoOS } from '../_shared/acompanhamentoServico.ts';
 import { ROTINAS_RETENCAO, UNIDADES_RETENCAO, autorizarHorarioRetencao, planejarRenovacoes, planejarAusentes, planejarTreinos, planejarAniversariantes, tecladoAniversarioRetencao, type RotinaRetencao, type Plano } from '../_shared/retencaoRotinas.ts';
 
@@ -42,6 +43,7 @@ Deno.serve(async (req) => {
 
   for (const unidadeId of Object.keys(UNIDADES_RETENCAO)) {
     try {
+      if (!(await unidadeOperacional(admin, unidadeId))) { resultado[UNIDADES_RETENCAO[unidadeId]] = { estado: 'unidade_inativa' }; continue; }
       const resp = await lerTudo(ler, unidadeId, ABA[rotina]);
       const plano: Plano = rotina === 'renovacoes' ? planejarRenovacoes(unidadeId, resp, agora, ativadoEm)
         : rotina === 'ausentes' ? planejarAusentes(unidadeId, resp, agora)

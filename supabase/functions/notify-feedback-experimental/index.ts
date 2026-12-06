@@ -1,4 +1,5 @@
 import { controlledSend } from '../_shared/contactControl.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, logEnvio, sendTextIdempotent } from '../_shared/zapi.ts';
@@ -171,6 +172,7 @@ Deno.serve(async (req) => {
     for (const inter of elegiveis) {
       const lead: any = leadMap.get(inter.lead_id);
       if (!lead) { errors.push(`Lead não encontrado: ${inter.lead_id}`); continue; }
+      if (!(await unidadeOperacional(supabase, lead.unidade_id))) continue;
       if (!lead.ativo) { console.log(`[feedback] lead inativo: ${lead.nome}`); continue; }
       if (lead.pausado_fu === true) { console.log(`[feedback] lead com FU pausado: ${lead.nome}`); continue; }
 

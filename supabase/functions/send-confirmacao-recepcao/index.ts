@@ -1,6 +1,7 @@
 // Envia ao TELEFONE DA RECEPÇÃO de cada unidade a lista consolidada de
 // confirmações de aula experimental que precisam ser disparadas (24h e 2h antes).
 import { envioUnidadePausado } from '../_shared/pausaFuUnidade.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, logEnvio, sendTextIdempotent } from '../_shared/zapi.ts';
@@ -153,6 +154,7 @@ Deno.serve(async (req) => {
     const idsParaMarcar2: string[] = [];
 
     for (const cfg of configs) {
+      if (!(await unidadeOperacional(supabase, cfg.unidade_id))) { results.push({unidade_id:cfg.unidade_id,status:'unidade_inativa'}); continue; }
       if (await envioUnidadePausado(supabase, cfg.unidade_id, 'experimental')) { results.push({unidade_id:cfg.unidade_id,status:'pausado_unidade'}); continue; }
       const leadsUnid = (leads ?? []).filter((l: any) => l.unidade_id === cfg.unidade_id);
       const itens24: any[] = [];

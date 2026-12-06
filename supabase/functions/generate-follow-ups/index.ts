@@ -32,8 +32,14 @@ export async function handleGenerateFollowUps(req: Request) {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-
+    const { data: unidadesAtivas, error: unidadesErro } = await supabase.from('unidades').select('id').eq('ativo', true);
+    if (unidadesErro) throw unidadesErro;
+    const unidadesOperacionais = (unidadesAtivas ?? []).map((u: any) => u.id).filter((id: string) => !scope.units || scope.units.includes(id));
+    if (!unidadesOperacionais.length) {
+      return new Response(JSON.stringify({ success: true, generatedCount: 0, leadsProcessed: 0, message: 'Nenhuma unidade operacional' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
+      });
+    }
 
     console.log('Starting follow-up generation (attendance-based)...', { unidadeId });
 
@@ -57,7 +63,7 @@ export async function handleGenerateFollowUps(req: Request) {
       .eq('compareceu', true)
       .not('data_experimental', 'is', null);
 
-    if (scope.units) interacoesQuery = interacoesQuery.in('unidade_id', scope.units).in('leads.unidade_id', scope.units);
+    interacoesQuery = interacoesQuery.in('unidade_id', unidadesOperacionais).in('leads.unidade_id', unidadesOperacionais);
 
     const { data: interacoes, error: interacoesError } = await interacoesQuery;
 

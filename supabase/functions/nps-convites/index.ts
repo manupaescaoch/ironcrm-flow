@@ -1,6 +1,7 @@
 import { authorizeCronOnly, CRON_CORS_HEADERS } from '../_shared/cronAuth.ts';
 import { adminClient, resolveGrupoUnidade, sendTelegramMessage } from '../_shared/telegram.ts';
 import { grupoUnidadePausado } from '../_shared/pausaGrupoUnidade.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { telefoneFuTecnico } from '../_shared/fuTecnicoRules.ts';
 import { cardNps, cotaTurnoNps, prioridadeNps, tecladoNps, turnoNpsPrevisto, PRIORIDADES_NPS } from '../_shared/npsDistribuicao.ts';
 
@@ -25,6 +26,7 @@ Deno.serve(async (req) => {
 
   for (const [unidadeId, ativ] of Object.entries(conf.unidades ?? {})) {
     const r: any = (resultado[unidadeId] = { enviados: 0, falhas: 0 });
+    if (!(await unidadeOperacional(admin, unidadeId))) { r.modo = 'unidade_inativa'; continue; }
     const { data: un } = await admin.from('unidades').select('nome').eq('id', unidadeId).maybeSingle();
     const pausada = await grupoUnidadePausado(admin, un?.nome);
     const ativadoEm = new Date(ativ);

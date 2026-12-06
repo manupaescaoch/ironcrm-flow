@@ -28,6 +28,8 @@ export default function Backups() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
+  const [unidadesInativas, setUnidadesInativas] = useState<Array<{ id: string; nome: string }>>([]);
+  const [backupsUnidades, setBackupsUnidades] = useState<BackupFile[]>([]);
   const { toast } = useToast();
 
   const fetchBackups = async () => {
@@ -68,6 +70,15 @@ export default function Backups() {
         .slice(0, 30);
 
       setBackups(sortedBackups);
+
+      const [{ data: inativas }, { data: arquivosUnidades }] = await Promise.all([
+        supabase.from('unidades').select('id, nome').eq('ativo', false).order('nome'),
+        supabase.storage.from('backups_crm_iron').list('CRM/Unidades desativadas', {
+          limit: 100, sortBy: { column: 'created_at', order: 'desc' },
+        }),
+      ]);
+      setUnidadesInativas(inativas || []);
+      setBackupsUnidades((arquivosUnidades || []) as BackupFile[]);
     } catch (error) {
       console.error('Error fetching backups:', error);
       toast({
@@ -239,6 +250,45 @@ export default function Backups() {
             </CardContent>
           </Card>
         </div>
+
+        {(unidadesInativas.length > 0 || backupsUnidades.length > 0) && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Unidades arquivadas</CardTitle>
+              <CardDescription>
+                Histórico preservado para consulta administrativa; novas operações estão bloqueadas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {unidadesInativas.map((unidade) => (
+                  <Badge key={unidade.id} variant="secondary">{unidade.nome}</Badge>
+                ))}
+              </div>
+              {backupsUnidades.map((arquivo) => (
+                <div key={arquivo.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="text-sm truncate">{arquivo.name}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => downloadFile(`CRM/Unidades desativadas/${arquivo.name}`)}
+                    disabled={downloadingFile === `CRM/Unidades desativadas/${arquivo.name}`}
+                  >
+                    {downloadingFile === `CRM/Unidades desativadas/${arquivo.name}` ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    <span className="ml-2">Baixar backup comercial</span>
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Backups Table */}
         <Card>

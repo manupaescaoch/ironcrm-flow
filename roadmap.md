@@ -1,3 +1,12 @@
+# Backup comercial e desativação reversível — Boa Viagem e Madalena
+
+- [ ] Diagnosticar unidades, base comercial, históricos, vínculos, automações e mecanismo reversível de status.
+- [ ] Exportar todos os leads e históricos das duas unidades, sem paginação, com identificadores preservados.
+- [ ] Validar contagens, relacionamentos, integridade, abas e possibilidade de importação antes de desativar.
+- [ ] Restringir o backup ao proprietário/administradores autorizados e disponibilizá-lo em Arquivos.
+- [ ] Desativar somente Boa Viagem e Madalena após validação integral, sem excluir dados nem afetar Setúbal.
+- [ ] Executar regressões de Setúbal e registrar status, automações, permissões, economia e pendências.
+
 # Plano de categorias financeiras — diagnóstico e simulação
 
 - [x] Inventariar categorias, vínculos financeiros, fornecedores, regras e dependências.

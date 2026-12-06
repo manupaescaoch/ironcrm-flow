@@ -1,4 +1,5 @@
 import { envioUnidadePausado } from '../_shared/pausaFuUnidade.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import {
@@ -207,7 +208,7 @@ Deno.serve(async (req) => {
 
 
     for (const lead of leads || []) {
-      if (await envioUnidadePausado(supabase, lead.unidade_id, 'experimental')) continue;
+      if (!(await unidadeOperacional(supabase, lead.unidade_id)) || await envioUnidadePausado(supabase, lead.unidade_id, 'experimental')) continue;
       // GUARDA 1: pré-filtro em lote — leads com compareceu=true em qualquer interação
       if (leadsJaCompareceram.has(lead.id)) {
         console.log('[confirmacao-experimental] BLOQUEADO (pré-filtro compareceu)', { lead_id: lead.id });

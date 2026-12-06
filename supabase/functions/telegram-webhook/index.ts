@@ -13,6 +13,7 @@ import { receberBotaoFuMatriculados } from '../_shared/fuMatriculadosBotoes.ts';
 import { receberBotaoComercial } from '../_shared/fuComercialIndividual.ts';
 import { receberBotaoRetencao } from '../_shared/retencaoBotoes.ts';
 import { receberBotaoNps, receberBotaoNpsResposta } from '../_shared/npsBotoes.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -29,6 +30,16 @@ Deno.serve(async (req) => {
     if (!update) return new Response(JSON.stringify({ ok: true, ignored: true }), { status: 200 });
 
     const admin = adminClient();
+    const chatInicial = update.callback_query?.message?.chat ?? update.message?.chat ?? update.edited_message?.chat ?? update.my_chat_member?.chat ?? null;
+    if (chatInicial?.type === 'group' || chatInicial?.type === 'supergroup') {
+      const { data: gruposVinculados, error: grupoErro } = await admin
+        .from('telegram_groups').select('unidade_id').eq('telegram_chat_id', chatInicial.id).limit(1);
+      if (grupoErro) return new Response(JSON.stringify({ ok: true, ignored: true, motivo: 'verificacao_unidade_indisponivel' }), { status: 200 });
+      const unidadeId = gruposVinculados?.[0]?.unidade_id;
+      if (unidadeId && !(await unidadeOperacional(admin, unidadeId))) {
+        return new Response(JSON.stringify({ ok: true, ignored: true, motivo: 'unidade_inativa' }), { status: 200 });
+      }
+    }
 
     // --- Contas a Pagar: botões de unidade e documentos enviados ao grupo ---
     if (update.callback_query) {

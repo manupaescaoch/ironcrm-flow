@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authorizeCronOrRole } from './auth.ts';
 import { buildIdempotencyKey, checkZapiStatus, getZapiCreds, logEnvio, sendTextIdempotent } from '../_shared/zapi.ts';
 import { lerUnidadesFuGrupo } from '../_shared/fuComercialGrupos.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -137,6 +138,7 @@ Deno.serve(async (req) => {
     const results: any[] = [];
 
     for (const cfg of configs) {
+      if (!(await unidadeOperacional(supabase, cfg.unidade_id))) { results.push({ unidade_id: cfg.unidade_id, status: 'unidade_inativa' }); continue; }
       const fusUnidade = (follows ?? []).filter((f: any) => {
         if (f.unidade_id !== cfg.unidade_id) return false;
         const l = f.leads;

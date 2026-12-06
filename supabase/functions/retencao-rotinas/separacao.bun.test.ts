@@ -1,14 +1,14 @@
 import { afterAll, expect, mock, setSystemTime, test } from 'bun:test';
 // Full handler with synthetic credentials/reads and injected Telegram, never production.
 let handler: ((req: Request) => Promise<Response>) | undefined;
-let activation = true, group = true, duplicate = false;
+let activation = true, group = true, duplicate = false, active = true;
 const reads: string[] = [], sends: any[] = [];
 const admin = { from(table: string) {
  reads.push(table);
- if (!['app_config','retencao_execucoes'].includes(table)) throw new Error('Employee or PI dependency forbidden for notice sending');
+ if (!['app_config','retencao_execucoes','unidades'].includes(table)) throw new Error('Employee or PI dependency forbidden for notice sending');
  const q: any = { select:()=>q,eq:()=>q,update:()=>q,
   insert:()=>{if(duplicate) q.failed=true;return q;},
-  maybeSingle:async()=>table==='app_config'?{data:activation?{valor:'{"aniversariantes":"2026-11-23"}'}:null}:{data:q.failed?null:{id:'00000000-0000-0000-0000-000000000003'},error:q.failed?{code:'23505'}:null},
+  maybeSingle:async()=>table==='app_config'?{data:activation?{valor:'{"aniversariantes":"2026-11-23"}'}:null}:table==='unidades'?{data:{ativo:active},error:null}:{data:q.failed?null:{id:'00000000-0000-0000-0000-000000000003'},error:q.failed?{code:'23505'}:null},
   then:(resolve:any)=>Promise.resolve({error:null}).then(resolve) };
  return q;
 } };
@@ -30,15 +30,19 @@ const invoke=async()=>{
 test('aviso nas três unidades não lê autorização coletiva de Telegram ou PI',async()=>{
  activation=true;group=true;duplicate=false;
  const r=await invoke();expect(r.ativa).toBe(true);expect(sends).toHaveLength(3);
- expect(reads.every(t=>['app_config','retencao_execucoes'].includes(t))).toBe(true);
+ expect(reads.every(t=>['app_config','retencao_execucoes','unidades'].includes(t))).toBe(true);
  expect(sends.every(s=>s.reply_markup.inline_keyboard[0].length===1)).toBe(true);
 });
 test('grupo ausente impede aviso, não ausência de equipe vinculada',async()=>{
  group=false;await invoke();expect(sends).toHaveLength(0);expect(reads).not.toContain('retencao_execucoes');group=true;
 });
 test('sem ativação não envia nem grava',async()=>{
- activation=false;await invoke();expect(sends).toHaveLength(0);expect(reads).toEqual(['app_config']);activation=true;
+ activation=false;await invoke();expect(sends).toHaveLength(0);expect(reads).toEqual(['app_config','unidades','unidades','unidades']);activation=true;
 });
 test('reserva duplicada não reenvia',async()=>{
  duplicate=true;await invoke();expect(sends).toHaveLength(0);duplicate=false;
+});
+test('unidades inativas não consultam alunos nem enviam avisos',async()=>{
+ active=false;const r=await invoke();expect(sends).toHaveLength(0);expect(reads).toEqual(['app_config','unidades','unidades','unidades']);
+ expect(Object.values(r.resultado).every((x:any)=>x.estado==='unidade_inativa')).toBe(true);active=true;
 });

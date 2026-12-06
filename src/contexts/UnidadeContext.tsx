@@ -71,6 +71,7 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
       const todasUnidades = rTodas.valor as Unidade[] | null;
 
       setUnidades(todasUnidades || []);
+      setUnidadeAtualState((atual) => atual && !(todasUnidades || []).some((u) => u.id === atual.id) ? null : atual);
 
       // If admin, has access to all units
       if (isAdmin) {
@@ -123,6 +124,8 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
         setUnidadeAtualState(savedUnidade);
       } else if (defaultUnidade) {
         setUnidadeAtualState(defaultUnidade);
+      } else {
+        setUnidadeAtualState(null);
       }
     } catch (error) {
       console.error('Error in fetchUnidades:', error);
@@ -153,11 +156,22 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
     }
   }, [authLoading, fetchUnidades]);
 
+  useEffect(() => {
+    const aoFocar = () => fetchUnidades();
+    window.addEventListener('focus', aoFocar);
+    return () => window.removeEventListener('focus', aoFocar);
+  }, [fetchUnidades]);
+
   const tentarNovamente = useCallback(() => {
     fetchUnidades();
   }, [fetchUnidades]);
 
   const setUnidadeAtual = useCallback((unidade: Unidade) => {
+    if (!unidade.ativo) {
+      setUnidadeAtualState(null);
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
     setUnidadeAtualState(unidade);
     localStorage.setItem(STORAGE_KEY, unidade.id);
   }, []);

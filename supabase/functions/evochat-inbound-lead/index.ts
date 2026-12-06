@@ -2,6 +2,7 @@
 // Autenticação: header x-evochat-secret comparado em tempo constante com EVOCHAT_INBOUND_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -87,6 +88,7 @@ Deno.serve(async (req) => {
   );
 
   try {
+    if (!(await unidadeOperacional(supabase, unidadeId))) return json({ error: 'unidade_inativa', message: 'Unidade inativa para novos leads e agendamentos.' }, 409);
     // Duplicidade por unidade (mesma regra do trigger check_duplicate_lead)
     const { data: canon, error: canonErr } = await supabase.rpc('canonical_phone', {
       phone: body.telefone,

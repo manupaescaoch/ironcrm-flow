@@ -4,6 +4,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import { authorizeFollowUp, FollowUpError, assertUnit } from '../_shared/followUpAuthorization.ts';
 import { validateExperimental, runReagendamento } from '../_shared/reagendamentoFlow.ts';
+import { unidadeOperacional } from '../_shared/unidadeOperacional.ts';
 import { checkZapiStatus, getZapiCreds, phoneExists, sendTextIdempotent } from '../_shared/zapi.ts';
 
 const FUNC = 'send-reagendamento-experimental';
@@ -21,6 +22,7 @@ export async function handleReagendamento(req: Request) {
       .select('id,nome,telefone,unidade_id,ativo,is_matriculado,pausado_fu,status_funil,data_aula_experimental,hora_aula_experimental').eq('id', body.lead_id).maybeSingle();
     if (leadError || !lead) throw new FollowUpError(404, 'Lead indisponível');
     assertUnit(scope, lead.unidade_id);
+    if (!(await unidadeOperacional(admin, lead.unidade_id))) throw new FollowUpError(409, 'Unidade inativa para novas operações');
     let query = admin.from('interacoes').select('id,lead_id,unidade_id,agendou_experimental,data_experimental,hora_experimental,compareceu,cancelado');
     if (body.interacao_id) query = query.eq('id', body.interacao_id);
     else query = query.eq('lead_id', lead.id).eq('unidade_id', lead.unidade_id).eq('agendou_experimental', true)

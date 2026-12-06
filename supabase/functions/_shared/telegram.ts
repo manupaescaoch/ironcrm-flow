@@ -3,6 +3,7 @@
 
 import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {telegramRequest} from './telegramRequest.ts';
+import { unidadeOperacional } from './unidadeOperacional.ts';
 
 export const TELEGRAM_API = 'https://api.telegram.org';
 
@@ -56,6 +57,24 @@ export async function sendTelegramMessage(
   admin: SupabaseClient = adminClient(),
 ): Promise<{ ok: boolean; error?: string; message_id?: number }> {
   const { chat_id, text, parse_mode = 'HTML', reply_markup } = params;
+  const chatNumber = Number(chat_id);
+  if (params.recipient_type === 'grupo' || chatNumber < 0 || params.recipient_id) {
+    let grupoQuery = admin.from('telegram_groups').select('unidade_id');
+    grupoQuery = params.recipient_id
+      ? grupoQuery.eq('id', params.recipient_id)
+      : grupoQuery.eq('telegram_chat_id', chat_id);
+    const { data: grupo, error: grupoErro } = await grupoQuery.limit(1).maybeSingle();
+    if (grupoErro || (grupo?.unidade_id && !(await unidadeOperacional(admin, grupo.unidade_id)))) {
+      const motivo = grupoErro ? 'verificacao_unidade_indisponivel' : 'unidade_inativa';
+      console.warn('[telegram] envio bloqueado', { motivo });
+      await admin.from('telegram_message_logs').insert({
+        recipient_type: 'grupo', recipient_id: params.recipient_id ?? null,
+        telegram_chat_id: Number.isFinite(chatNumber) ? chatNumber : null,
+        message_type: params.message_type ?? 'texto', status: 'bloqueado', error_message: motivo,
+      });
+      return { ok: false, error: motivo };
+    }
+  }
 
   let ok = false;
   let error: string | undefined;
@@ -76,7 +95,6 @@ export async function sendTelegramMessage(
     error = e instanceof Error ? e.message : 'falha de rede';
   }
 
-  const chatNumber = Number(chat_id);
   await admin.from('telegram_message_logs').insert({
     recipient_type: params.recipient_type ?? (chatNumber < 0 ? 'grupo' : 'usuario'),
     recipient_id: params.recipient_id ?? null,
@@ -106,7 +124,7 @@ export async function resolveGrupoUnidade(
   unidadeId: string | null,
   prioridade: TelegramGroupType[],
 ): Promise<TelegramGrupoUnidade | null> {
-  if (!unidadeId) return null;
+  if (!unidadeId || !(await unidadeOperacional(admin, unidadeId))) return null;
   const { data } = await admin
     .from('telegram_groups')
     .select('id, group_type, telegram_chat_id, telegram_title')
@@ -138,6 +156,7 @@ export async function resolveUnidadeId(
   const { data } = await admin
     .from('unidades')
     .select('id, nome')
+    .eq('ativo', true)
     .ilike('nome', `%${termo}%`)
     .limit(1);
   return data?.[0]?.id ?? null;
