@@ -5,6 +5,7 @@ export const CATEGORIAS = [
   "Aluguel", "Condomínio", "Água", "Energia", "Internet", "Telefone", "Impostos", "Encargos",
   "Folha de pagamento", "Manutenção", "Marketing", "Equipamentos", "Materiais",
   "Serviços terceirizados", "Financiamentos", "Outros",
+  "Sistemas e softwares",
 ];
 
 const ns = { type: ["string", "null"] };

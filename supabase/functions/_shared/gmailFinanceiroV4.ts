@@ -14,12 +14,14 @@ export function sugerirClassificacao(dados: any, historico: any[], fornecedores:
   const mapa = centrosCusto && typeof centrosCusto === 'object' && !Array.isArray(centrosCusto) ? centrosCusto as Record<string, unknown> : {};
   const definido = typeof mapa[cnpj] === 'string' && (mapa[cnpj] as string).trim() ? (mapa[cnpj] as string).trim().toUpperCase() : null;
   const doHistorico = unico('centro_custo');
+  const apiProSetubal = cnpj === '12799249000198' && digitos(dados.pagador_cnpj) === '67802937000151' &&
+    /\bEVO\s+API\s+PRO\b/i.test(String(dados.descricao ?? ''));
   return {
     fornecedor: candidatos.length === 1 ? candidatos[0].nome : null,
-    categoria: unico('categoria'), centro_custo: definido ?? doHistorico,
+    categoria: apiProSetubal ? 'Sistemas e softwares' : unico('categoria'), centro_custo: definido ?? doHistorico,
     centro_custo_fonte: definido ? 'Definição do proprietário para este CNPJ' : doHistorico ? 'Histórico aprovado do mesmo CNPJ' : null,
     competencia: dados.competencia ?? null, descricao: dados.descricao ?? null,
-    fonte: aprovados.length ? 'Histórico aprovado do mesmo CNPJ; confirmar natureza da despesa' : 'Sem histórico aprovado seguro',
+    fonte: apiProSetubal ? 'Categoria definida pelo proprietário para EVO API PRO de Setúbal; revisão obrigatória' : aprovados.length ? 'Histórico aprovado do mesmo CNPJ; confirmar natureza da despesa' : 'Sem histórico aprovado seguro',
     revisao: true,
   };
 }

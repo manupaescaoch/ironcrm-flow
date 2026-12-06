@@ -115,7 +115,7 @@ Primeira leitura do par boleto/nota custou 0,54594 crédito, média ilustrativa 
 
 ## 7. Pendências e plano de ativação
 
-1. Confirmar a categoria do serviço API PRO (o histórico aprovado sugere **Outros**, a nota extraiu **Serviços terceirizados**). O centro de custo já está definido pelo proprietário: **SISTEMAS**.
+1. Resolvido em 06/12/2026: proprietário autorizou criar **Sistemas e softwares** para EVO API PRO de Setúbal; centro de custo **SISTEMAS**. A sugestão exige fornecedor EVO W12, pagador fiscal de Setúbal e descrição explícita EVO API PRO, permanece revisável e não reclassifica contas históricas. Os resultados anteriores deste relatório registram o estado antes dessa autorização.
 2. Aprovar implementação do escritor assistido: reserva transacional por obrigação, um lançamento `pendente_conferencia`, dois documentos vinculados, reprocessamento seguro e teste de concorrência incluindo a origem externa. Não basta consultar duplicidade antes de inserir.
 3. Confirmar autorização e marcador da caixa pessoal, se ela entrar no piloto; adaptar identidades/checkpoints de modo aditivo antes de conectá-la.
 4. Validar o aviso idempotente para o grupo financeiro configurado de Setúbal, separado da criação da conta. Sem envio real nesta homologação.
@@ -135,3 +135,9 @@ Primeira leitura do par boleto/nota custou 0,54594 crédito, média ilustrativa 
 ## Arquivos
 
 `supabase/functions/gmail-financeiro/index.ts`; `_shared/gmailFinanceiroHomologacao.ts`; `_shared/gmailFinanceiroLinks.ts`; novo `_shared/gmailFinanceiroV4.ts` e testes; `scripts/gmailFinanceiroSql.test.ts`; `src/pages/admin/GmailDocumentoDialog.tsx`; `roadmap.md`; este relatório. Migração aditiva posterior `0091_gmail_financeiro_centro_custo_sistemas.sql` (só uma coluna nova na configuração, sem alteração de permissões).
+
+## Complemento — categoria autorizada em 06/12/2026
+
+Categoria **Sistemas e softwares** acrescentada ao catálogo de Contas a Pagar e ao catálogo de extração. Sugestão do Gmail restrita ao serviço EVO API PRO com fornecedor e pagador fiscal de Setúbal comprovados; sem descrição do serviço, preserva-se a regra anterior. Nenhuma conta histórica foi modificada. A extração original continua separada da sugestão revisável.
+
+Validação desta alteração: 33 testes Deno (`--no-check`) e 3 testes Bun/PGlite aprovados; conferência autenticada real no preview mostrou a categoria, centro de custo SISTEMAS e prévias não gravada/não enviada. Os três controles permaneceram falsos. Somente a função Gmail de homologação foi implantada, sem publicação do app.

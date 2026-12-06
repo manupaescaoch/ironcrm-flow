@@ -15,7 +15,7 @@
 - [x] Localizar os documentos encaminhados por Emanuel e confirmar a caixa destinatária original.
 - [x] Extrair e comparar boleto/nota reais por link — leitura PJBank e NotaGateway autorizada pelo proprietário.
 - [x] Homologar bloqueio de cobrança histórica — endpoint real validado na V4; par W12 de R$75,47 não existe no histórico.
-- [ ] Aprovar categoria sugerida Outros para API PRO e centro de custo sem fonte — aguarda definição financeira do proprietário.
+- [x] Categoria **Sistemas e softwares** autorizada e adicionada ao cadastro; sugestão restrita a EVO API PRO/EVO W12/Setúbal, centro de custo SISTEMAS, sem reclassificar histórico ou aprovar cobranças.
 - [ ] Observar renovação OAuth natural — depende do provedor; falhas simuladas aprovadas, sem revogar conexão ou provocar indisponibilidade real.
 
 - [x] Confirmar a conta conectada e procurar os dois documentos W12/EVO informados — não encontrados na caixa.

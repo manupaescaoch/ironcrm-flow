@@ -119,6 +119,7 @@ export const CATEGORIAS = [
   'Administrativo',
   'Financiamentos',
   'Outros',
+  'Sistemas e softwares',
 ];
 
 export const PRIORIDADES: { value: ContaPrioridade; label: string }[] = [

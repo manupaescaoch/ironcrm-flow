@@ -22,6 +22,28 @@ Deno.test('V4 sugere Outros do histórico aprovado; centro de custo ausente cont
   const s = sugerirClassificacao(dados, [{ fornecedor_documento: dados.cpf_cnpj, conferencia_status: 'aprovada', categoria: 'Outros' }], [{ nome: 'EVO W12', cnpj: '12799249000198', ativo: true }]);
   assertEquals(s.categoria, 'Outros'); assertEquals(s.centro_custo, null); assertEquals(s.fornecedor, 'EVO W12'); assertEquals(s.revisao, true);
 });
+Deno.test('Categoria autorizada Sistemas e softwares aplica-se ao EVO API PRO de Setúbal sem aprovar ou alterar a extração', () => {
+  const par = previaPar(boleto, nota);
+  const s = sugerirClassificacao(par, [{ fornecedor_documento: dados.cpf_cnpj, conferencia_status: 'aprovada', categoria: 'Outros' }], []);
+  assertEquals(s.categoria, 'Sistemas e softwares');
+  assertEquals(s.revisao, true);
+  assertEquals(s.fonte, 'Categoria definida pelo proprietário para EVO API PRO de Setúbal; revisão obrigatória');
+  assertEquals(nota.dados.descricao, 'EVO API PRO: 12/2026.');
+  const p = previaDocumento({ ...boleto, status: 'possivel_vinculo' }, 'Setúbal', s, par);
+  assertEquals(p.lancamento?.categoria, 'Sistemas e softwares');
+  assertEquals(p.lancamento?.conferencia_status, 'pendente_conferencia');
+});
+Deno.test('Categoria API PRO não reclassifica outro serviço do fornecedor', () => {
+  assertEquals(sugerirClassificacao({ ...dados, descricao: 'MENSALIDADE EVO' }, [], []).categoria, null);
+});
+Deno.test('Categoria API PRO não vale para outro fornecedor', () => {
+  assertEquals(sugerirClassificacao({ ...nota.dados, cpf_cnpj: '11111111111111' }, [], []).categoria, null);
+});
+Deno.test('Categoria API PRO não vale para outro pagador ou sem identificação fiscal de Setúbal', () => {
+  for (const pagador_cnpj of ['11111111111111', null]) {
+    assertEquals(sugerirClassificacao({ ...nota.dados, pagador_cnpj }, [], []).categoria, null);
+  }
+});
 Deno.test('V4 centro de custo definido pelo proprietário vale para a conferência e continua revisável', () => {
   const s = sugerirClassificacao(dados, [{ fornecedor_documento: dados.cpf_cnpj, conferencia_status: 'aprovada', categoria: 'Outros' }], [{ nome: 'EVO W12', cnpj: '12799249000198', ativo: true }], { '12799249000198': 'sistemas' });
   assertEquals(s.centro_custo, 'SISTEMAS'); assertEquals(s.centro_custo_fonte, 'Definição do proprietário para este CNPJ'); assertEquals(s.revisao, true);
