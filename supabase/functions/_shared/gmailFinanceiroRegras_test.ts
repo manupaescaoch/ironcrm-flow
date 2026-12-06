@@ -12,6 +12,7 @@ Deno.test('sem CNPJ do pagador nunca vira Setúbal', () => assertEquals(classifi
 Deno.test('CNPJ desconhecido vai para revisão', () => assertEquals(classificar({ ...base, pagador_cnpj: '11222333000181' }, unidades, SET, []).status, 'sem_unidade'));
 Deno.test('boleto já lançado pelo Telegram é duplicado', () => assertEquals(classificar({ ...base, pagador_cnpj: '67802937000151' }, unidades, SET, [conta]).status, 'duplicado'));
 Deno.test('comprovante não cria conta', () => assertEquals(classificar({ ...base, comprovante_pagamento: true }, unidades, SET, []).status, 'comprovante'));
+Deno.test('contracheque nunca entra no Contas a Pagar', () => assertEquals(classificar({ ...base, pagador_cnpj: '67802937000151', categoria: 'Folha de pagamento', descricao: 'Contracheque e décimo terceiro' }, unidades, SET, []).status, 'fora_escopo'));
 Deno.test('documento ilegível', () => assertEquals(classificar({ valor: null, fornecedor: null }, unidades, SET, []).status, 'ilegivel'));
 Deno.test('XML de NF-e lido sem IA', () => {
   const x = '<infNFe Id="NFe' + '1'.repeat(44) + '"><ide><nNF>55</nNF><dhEmi>2026-12-01T10:00:00</dhEmi></ide><emit><CNPJ>10835932000108</CNPJ><xNome>FORN</xNome></emit><dest><CNPJ>67802937000151</CNPJ><xNome>EVO</xNome></dest><total><vNF>250.50</vNF></total></infNFe>';

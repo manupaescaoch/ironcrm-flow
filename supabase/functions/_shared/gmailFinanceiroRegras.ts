@@ -45,14 +45,20 @@ export function lerXmlNfe(xml: string): Record<string, any> | null {
   };
 }
 
-export type StatusDoc = 'simulado' | 'duplicado' | 'possivel_vinculo' | 'outra_unidade' | 'sem_unidade' | 'comprovante' | 'ilegivel';
+export type StatusDoc = 'simulado' | 'duplicado' | 'possivel_vinculo' | 'outra_unidade' | 'sem_unidade' | 'comprovante' | 'ilegivel' | 'conferencia_manual' | 'fora_escopo';
 
-/** Decide o que aconteceria com o documento, sem gravar nada. */
-export function classificar(
-  dados: any, unidades: UnidadeCnpj[], unidadeAutorizada: string, contas: ContaExistente[],
+export type CorrespondenciaDireta = { tipo: 'duplicado' | 'vinculo'; conta_id: string; divergente: boolean } | null;
+
+/** Classifica com uma correspondência já consultada diretamente no histórico da unidade. */
+export function classificarComCorrespondencia(
+  dados: any, unidades: UnidadeCnpj[], unidadeAutorizada: string, corr: CorrespondenciaDireta,
 ): { status: StatusDoc; motivo: string; unidade_id: string | null; conta_id: string | null } {
   if (!dados || (dados.valor == null && !dados.fornecedor && !soDigitos(dados.linha_digitavel))) {
     return { status: 'ilegivel', motivo: 'Documento ilegível ou sem dados de cobrança', unidade_id: null, conta_id: null };
+  }
+  const textoDocumento = `${dados.tipo_documento ?? ''} ${dados.descricao ?? ''} ${dados.categoria ?? ''}`.toLowerCase();
+  if (dados.categoria === 'Folha de pagamento' || /contracheque|holerite|sal[áa]rio|d[ée]cimo terceiro/.test(textoDocumento)) {
+    return { status: 'fora_escopo', motivo: 'Documento de Folha: fora do escopo do Contas a Pagar', unidade_id: null, conta_id: null };
   }
   if (dados.comprovante_pagamento === true) {
     return { status: 'comprovante', motivo: 'Comprovante de pagamento: não cria conta', unidade_id: null, conta_id: null };
@@ -63,9 +69,16 @@ export function classificar(
   if (ident.unidade_id !== unidadeAutorizada) {
     return { status: 'outra_unidade', motivo: 'Documento de outra unidade: ignorado', unidade_id: ident.unidade_id, conta_id: null };
   }
-  const corr = acharCorrespondencia(dados, contas);
-  if (corr?.tipo === 'duplicado') return { status: 'duplicado', motivo: 'Mesma linha digitável/código/chave de uma conta existente', unidade_id: ident.unidade_id, conta_id: corr.conta.id };
-  if (corr?.tipo === 'vinculo') return { status: 'possivel_vinculo', motivo: corr.divergente ? 'Possível mesma obrigação com valor divergente' : 'Possível nota/boleto da mesma obrigação', unidade_id: ident.unidade_id, conta_id: corr.conta.id };
+  if (corr?.tipo === 'duplicado') return { status: 'duplicado', motivo: 'Mesma linha digitável/código/chave de uma conta existente em todo o histórico', unidade_id: ident.unidade_id, conta_id: corr.conta_id };
+  if (corr?.tipo === 'vinculo') return { status: 'possivel_vinculo', motivo: corr.divergente ? 'Possível mesma obrigação com valor divergente' : 'Possível nota/boleto da mesma obrigação', unidade_id: ident.unidade_id, conta_id: corr.conta_id };
   const faltas = [dados.valor == null && 'valor', !dados.data_vencimento && 'vencimento', !soDigitos(dados.cpf_cnpj) && 'CNPJ do fornecedor'].filter(Boolean);
   return { status: 'simulado', motivo: faltas.length ? `Seria lançado para conferência; faltando: ${faltas.join(', ')}` : 'Seria lançado como pendente de conferência', unidade_id: ident.unidade_id, conta_id: null };
+}
+
+/** Compatibilidade com as regras e testes do Telegram, sem consulta limitada no Gmail. */
+export function classificar(
+  dados: any, unidades: UnidadeCnpj[], unidadeAutorizada: string, contas: ContaExistente[],
+) {
+  const corr = acharCorrespondencia(dados, contas);
+  return classificarComCorrespondencia(dados, unidades, unidadeAutorizada, corr ? { tipo: corr.tipo, conta_id: corr.conta.id, divergente: corr.tipo === 'vinculo' ? corr.divergente : false } : null);
 }

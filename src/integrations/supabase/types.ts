@@ -4037,11 +4037,23 @@ export type Database = {
       gmail_financeiro_config: {
         Row: {
           ativo: boolean
+          autenticacao_status: string
+          autenticacao_verificada_em: string | null
+          checkpoint_ativa: boolean
+          checkpoint_consulta: string | null
+          checkpoint_iniciada_em: string | null
+          checkpoint_token: string | null
           consulta: string
+          dominios_links: string[]
+          email_conta: string | null
           horarios: string[]
           id: number
+          limite_emails: number
+          limite_paginas: number
           marcador: string | null
           modo: string
+          tamanho_pagina: number
+          ultima_history_id: string | null
           ultima_sync_em: string | null
           unidade_id: string
           updated_at: string
@@ -4050,11 +4062,23 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ativo?: boolean
+          autenticacao_status?: string
+          autenticacao_verificada_em?: string | null
+          checkpoint_ativa?: boolean
+          checkpoint_consulta?: string | null
+          checkpoint_iniciada_em?: string | null
+          checkpoint_token?: string | null
           consulta?: string
+          dominios_links?: string[]
+          email_conta?: string | null
           horarios?: string[]
           id?: number
+          limite_emails?: number
+          limite_paginas?: number
           marcador?: string | null
           modo?: string
+          tamanho_pagina?: number
+          ultima_history_id?: string | null
           ultima_sync_em?: string | null
           unidade_id: string
           updated_at?: string
@@ -4062,11 +4086,23 @@ export type Database = {
         }
         Update: {
           ativo?: boolean
+          autenticacao_status?: string
+          autenticacao_verificada_em?: string | null
+          checkpoint_ativa?: boolean
+          checkpoint_consulta?: string | null
+          checkpoint_iniciada_em?: string | null
+          checkpoint_token?: string | null
           consulta?: string
+          dominios_links?: string[]
+          email_conta?: string | null
           horarios?: string[]
           id?: number
+          limite_emails?: number
+          limite_paginas?: number
           marcador?: string | null
           modo?: string
+          tamanho_pagina?: number
+          ultima_history_id?: string | null
           ultima_sync_em?: string | null
           unidade_id?: string
           updated_at?: string
@@ -4089,6 +4125,7 @@ export type Database = {
           conta_correspondente: string | null
           created_at: string
           dados: Json | null
+          execucao_id: string | null
           id: string
           link_email: string | null
           message_id: string
@@ -4096,11 +4133,13 @@ export type Database = {
           mime: string | null
           motivo: string | null
           nome_arquivo: string | null
+          origem: string
           recebido_em: string | null
           remetente: string | null
           sha256: string | null
           status: string
           unidade_id: string | null
+          url_origem: string | null
         }
         ComputedFields: never
         Insert: {
@@ -4109,6 +4148,7 @@ export type Database = {
           conta_correspondente?: string | null
           created_at?: string
           dados?: Json | null
+          execucao_id?: string | null
           id?: string
           link_email?: string | null
           message_id: string
@@ -4116,11 +4156,13 @@ export type Database = {
           mime?: string | null
           motivo?: string | null
           nome_arquivo?: string | null
+          origem?: string
           recebido_em?: string | null
           remetente?: string | null
           sha256?: string | null
           status: string
           unidade_id?: string | null
+          url_origem?: string | null
         }
         Update: {
           anexo_id?: string
@@ -4128,6 +4170,7 @@ export type Database = {
           conta_correspondente?: string | null
           created_at?: string
           dados?: Json | null
+          execucao_id?: string | null
           id?: string
           link_email?: string | null
           message_id?: string
@@ -4135,13 +4178,22 @@ export type Database = {
           mime?: string | null
           motivo?: string | null
           nome_arquivo?: string | null
+          origem?: string
           recebido_em?: string | null
           remetente?: string | null
           sha256?: string | null
           status?: string
           unidade_id?: string | null
+          url_origem?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "gmail_financeiro_documentos_execucao_id_fkey"
+            columns: ["execucao_id"]
+            isOneToOne: false
+            referencedRelation: "gmail_financeiro_execucoes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gmail_financeiro_documentos_unidade_id_fkey"
             columns: ["unidade_id"]
@@ -4154,39 +4206,111 @@ export type Database = {
       gmail_financeiro_execucoes: {
         Row: {
           chamadas_ia: number
+          cursor_token: string | null
           documentos: number
+          documentos_link: number
+          duplicidades: number
+          duracao_ms: number
           emails: number
+          emails_encontrados: number
           erro: string | null
           finalizado_em: string | null
           id: string
           iniciado_em: string
+          limite_emails: number
           origem: string
+          paginas: number
+          pendencias: number
           status: string
+          total_estimado: number | null
         }
         ComputedFields: never
         Insert: {
           chamadas_ia?: number
+          cursor_token?: string | null
           documentos?: number
+          documentos_link?: number
+          duplicidades?: number
+          duracao_ms?: number
           emails?: number
+          emails_encontrados?: number
           erro?: string | null
           finalizado_em?: string | null
           id?: string
           iniciado_em?: string
+          limite_emails?: number
           origem: string
+          paginas?: number
+          pendencias?: number
           status?: string
+          total_estimado?: number | null
         }
         Update: {
           chamadas_ia?: number
+          cursor_token?: string | null
           documentos?: number
+          documentos_link?: number
+          duplicidades?: number
+          duracao_ms?: number
           emails?: number
+          emails_encontrados?: number
           erro?: string | null
           finalizado_em?: string | null
           id?: string
           iniciado_em?: string
+          limite_emails?: number
           origem?: string
+          paginas?: number
+          pendencias?: number
           status?: string
+          total_estimado?: number | null
         }
         Relationships: []
+      }
+      gmail_financeiro_mensagens: {
+        Row: {
+          atualizado_em: string
+          erro: string | null
+          execucao_id: string | null
+          history_id: string | null
+          message_id: string
+          processado_em: string | null
+          proxima_tentativa_em: string | null
+          status: string
+          tentativas: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          erro?: string | null
+          execucao_id?: string | null
+          history_id?: string | null
+          message_id: string
+          processado_em?: string | null
+          proxima_tentativa_em?: string | null
+          status: string
+          tentativas?: number
+        }
+        Update: {
+          atualizado_em?: string
+          erro?: string | null
+          execucao_id?: string | null
+          history_id?: string | null
+          message_id?: string
+          processado_em?: string | null
+          proxima_tentativa_em?: string | null
+          status?: string
+          tentativas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_financeiro_mensagens_execucao_id_fkey"
+            columns: ["execucao_id"]
+            isOneToOne: false
+            referencedRelation: "gmail_financeiro_execucoes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       insumos: {
         Row: {
@@ -8289,6 +8413,23 @@ export type Database = {
       get_user_phone_by_name: { Args: { p_name: string }; Returns: string }
       get_user_role: { Args: { p_user_id: string }; Returns: string }
       get_user_unidades: { Args: { _user_id: string }; Returns: string[] }
+      gmail_financeiro_correspondencia: {
+        Args: {
+          _barras?: string
+          _chave?: string
+          _fornecedor?: string
+          _linha?: string
+          _numero?: string
+          _unidade_id: string
+          _valor?: number
+          _vencimento?: string
+        }
+        Returns: {
+          conta_id: string
+          divergente: boolean
+          tipo: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

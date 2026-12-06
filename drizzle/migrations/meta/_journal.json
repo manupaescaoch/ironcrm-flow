@@ -617,6 +617,13 @@
       "when": 1796556779166,
       "tag": "0087_gmail_financeiro_homologacao",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796557809220,
+      "tag": "0088_gmail_financeiro_homologacao_v2",
+      "breakpoints": true
     }
   ]
 }
