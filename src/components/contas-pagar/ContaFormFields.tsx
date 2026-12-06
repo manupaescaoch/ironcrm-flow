@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { ContaFormPayload } from '@/hooks/useContasPagar';
+import { CategoriaOficialSelect } from './CategoriaOficialSelect';
 
 export type RecorrenciaFreq = 'mensal' | 'quinzenal' | 'semanal' | 'anual';
 
@@ -24,6 +25,8 @@ export interface ContaFormState {
   // Campos preservados apenas para leitura/edição de contas antigas
   fornecedor: string;
   categoria: string;
+  /** UUID oficial do catálogo EVO OS (novos lançamentos). */
+  categoria_oficial_id: string;
   prioridade: string;
   centro_custo: string;
   competencia: string;
@@ -49,6 +52,7 @@ export const emptyContaForm: ContaFormState = {
   link_pagamento: '',
   fornecedor: '',
   categoria: '',
+  categoria_oficial_id: '',
   prioridade: 'normal',
   centro_custo: '',
   competencia: '',
@@ -96,6 +100,7 @@ export function contaFormToPayload(form: ContaFormState, documentoUrl: string | 
     descricao: safeTrim(form.descricao).toUpperCase(),
     fornecedor: nn(form.fornecedor)?.toUpperCase() ?? null,
     categoria: nn(form.categoria),
+    ...(form.categoria_oficial_id ? { categoria_oficial_id: form.categoria_oficial_id } : {}),
     prioridade: form.prioridade || 'normal',
     centro_custo: nn(form.centro_custo)?.toUpperCase() ?? null,
     competencia: nn(form.competencia),
@@ -165,6 +170,8 @@ interface Props {
   permitirRecorrencia?: boolean;
   /** Esconde a unidade quando ela já é escolhida no alto da janela. */
   ocultarUnidade?: boolean;
+  /** Unidade de destino, usada para o catálogo oficial de categorias. */
+  unidadeId?: string | null;
 }
 
 function FieldError({ msg }: { msg?: string }) {
@@ -172,7 +179,7 @@ function FieldError({ msg }: { msg?: string }) {
   return <p className="text-xs text-destructive mt-1">{msg}</p>;
 }
 
-export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRecorrencia = false, ocultarUnidade = false }: Props) {
+export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRecorrencia = false, ocultarUnidade = false, unidadeId = null }: Props) {
   const set = (key: keyof ContaFormState) => (value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const errClass = (key: string) => (errors[key] ? 'border-destructive focus-visible:ring-destructive' : '');
@@ -211,6 +218,15 @@ export function ContaFormFields({ form, setForm, errors, unidadeNome, permitirRe
               className={cn('mt-1', errClass('valor'))}
             />
             <FieldError msg={errors.valor} />
+          </div>
+          <div className="sm:col-span-2">
+            <CategoriaOficialSelect
+              unidadeId={unidadeId}
+              value={form.categoria_oficial_id}
+              onChange={(id) => setForm((prev) => ({ ...prev, categoria_oficial_id: id }))}
+              legado={form.categoria_oficial_id ? undefined : form.categoria || undefined}
+              error={errors.categoria_oficial_id}
+            />
           </div>
           {!ocultarUnidade && (
             <div className="sm:col-span-2">

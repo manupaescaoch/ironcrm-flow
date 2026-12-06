@@ -718,6 +718,9 @@ export type Database = {
           cancelado_em: string | null
           cancelado_por_nome: string | null
           categoria: string | null
+          categoria_oficial_id: string | null
+          categoria_oficial_nome: string | null
+          categoria_oficial_tipo: string | null
           centro_custo: string | null
           chave_nfe: string | null
           chave_pix: string | null
@@ -792,6 +795,9 @@ export type Database = {
           cancelado_em?: string | null
           cancelado_por_nome?: string | null
           categoria?: string | null
+          categoria_oficial_id?: string | null
+          categoria_oficial_nome?: string | null
+          categoria_oficial_tipo?: string | null
           centro_custo?: string | null
           chave_nfe?: string | null
           chave_pix?: string | null
@@ -865,6 +871,9 @@ export type Database = {
           cancelado_em?: string | null
           cancelado_por_nome?: string | null
           categoria?: string | null
+          categoria_oficial_id?: string | null
+          categoria_oficial_nome?: string | null
+          categoria_oficial_tipo?: string | null
           centro_custo?: string | null
           chave_nfe?: string | null
           chave_pix?: string | null
@@ -2293,6 +2302,117 @@ export type Database = {
             foreignKeyName: "evo_alunos_espelho_unidade_id_fkey"
             columns: ["unidade_id"]
             isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evo_os_categorias_cache: {
+        Row: {
+          aliases: string[] | null
+          ativa: boolean | null
+          atualizado_em: string | null
+          categoria_id: string
+          escopo_unidade: string | null
+          grupo_dre: string | null
+          natureza: string | null
+          nome: string
+          palavras_chave: string[]
+          subgrupo_dre: string | null
+          tipo: string
+          unidade_id: string
+          versao_cadastro: string
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[] | null
+          ativa?: boolean | null
+          atualizado_em?: string | null
+          categoria_id: string
+          escopo_unidade?: string | null
+          grupo_dre?: string | null
+          natureza?: string | null
+          nome: string
+          palavras_chave?: string[]
+          subgrupo_dre?: string | null
+          tipo: string
+          unidade_id: string
+          versao_cadastro: string
+        }
+        Update: {
+          aliases?: string[] | null
+          ativa?: boolean | null
+          atualizado_em?: string | null
+          categoria_id?: string
+          escopo_unidade?: string | null
+          grupo_dre?: string | null
+          natureza?: string | null
+          nome?: string
+          palavras_chave?: string[]
+          subgrupo_dre?: string | null
+          tipo?: string
+          unidade_id?: string
+          versao_cadastro?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evo_os_categorias_cache_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "evo_os_financeiro_config"
+            referencedColumns: ["unidade_id"]
+          },
+        ]
+      }
+      evo_os_financeiro_config: {
+        Row: {
+          ativo: boolean
+          bloqueio_motivo: string | null
+          etag: string | null
+          status: string
+          total_categorias: number
+          ultima_sincronizacao: string | null
+          ultima_tentativa: string | null
+          ultimo_erro: string | null
+          unidade_codigo: string
+          unidade_id: string
+          updated_at: string
+          versao_cadastro: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          bloqueio_motivo?: string | null
+          etag?: string | null
+          status?: string
+          total_categorias?: number
+          ultima_sincronizacao?: string | null
+          ultima_tentativa?: string | null
+          ultimo_erro?: string | null
+          unidade_codigo: string
+          unidade_id: string
+          updated_at?: string
+          versao_cadastro?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          bloqueio_motivo?: string | null
+          etag?: string | null
+          status?: string
+          total_categorias?: number
+          ultima_sincronizacao?: string | null
+          ultima_tentativa?: string | null
+          ultimo_erro?: string | null
+          unidade_codigo?: string
+          unidade_id?: string
+          updated_at?: string
+          versao_cadastro?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evo_os_financeiro_config_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: true
             referencedRelation: "unidades"
             referencedColumns: ["id"]
           },
@@ -8161,6 +8281,14 @@ export type Database = {
           telefone_evo: string
           tipo: string
         }[]
+      }
+      evo_os_catalogo_utilizavel: {
+        Args: { _unidade: string }
+        Returns: boolean
+      }
+      evo_os_categorias_substituir: {
+        Args: { _etag: string; _itens: Json; _unidade: string; _versao: string }
+        Returns: number
       }
       folha_apagar_contracheque: {
         Args: { p_id: string; p_usuario: string }

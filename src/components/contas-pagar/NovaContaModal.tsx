@@ -15,6 +15,7 @@ import {
   gerarDatasRecorrencia,
   validateContaForm,
 } from './ContaFormFields';
+import { useCategoriasOficiais } from './CategoriaOficialSelect';
 import { DuplicidadeDialog } from './DuplicidadeDialog';
 import { SucessoConta } from './SucessoConta';
 import { ContaPagar } from './constants';
@@ -73,6 +74,7 @@ function contaToForm(conta: ContaPagar): ContaFormState {
     descricao: conta.descricao || '',
     fornecedor: conta.fornecedor || '',
     categoria: conta.categoria || '',
+    categoria_oficial_id: (conta as { categoria_oficial_id?: string | null }).categoria_oficial_id || '',
     prioridade: conta.prioridade || 'normal',
     centro_custo: conta.centro_custo || '',
     competencia: conta.competencia || '',
@@ -126,6 +128,7 @@ export function NovaContaModal({
 
   // Na edição a conta fica na unidade dela; no cadastro vale a unidade escolhida na janela.
   const destinoId = isEdicao ? unidadeId : unidadeSel;
+  const { data: catalogoOficial = [] } = useCategoriasOficiais(destinoId);
   const destinoNome = isEdicao
     ? unidadeNome
     : unidadesPermitidas.find((u) => u.id === unidadeSel)?.nome ?? '';
@@ -212,6 +215,10 @@ export function NovaContaModal({
     if (saving) return;
     const formAtual = formOverride ?? form;
     const validation = validateContaForm(formAtual);
+    // Novos lançamentos exigem a categoria oficial sempre que o catálogo da unidade estiver disponível.
+    if (!isEdicao && catalogoOficial.length > 0 && !formAtual.categoria_oficial_id) {
+      validation.categoria_oficial_id = 'Selecione a categoria oficial';
+    }
     setErrors(validation);
     if (!isEdicao && docs.length === 0) {
       setDocsErro(MSG_DOCUMENTO_OBRIGATORIO);
@@ -353,7 +360,7 @@ export function NovaContaModal({
                   <Label>Unidade da conta *</Label>
                   <Select
                     value={unidadeSel ?? undefined}
-                    onValueChange={(v) => setUnidadeSel(v)}
+                    onValueChange={(v) => { setUnidadeSel(v); setForm((prev) => ({ ...prev, categoria_oficial_id: "" })); }}
                     disabled={saving || unidadesPermitidas.length <= 1}
                   >
                     <SelectTrigger aria-label="Unidade da conta" className={cn(!unidadeSel && 'border-destructive')}>
@@ -459,6 +466,7 @@ export function NovaContaModal({
                   unidadeNome={destinoNome}
                   permitirRecorrencia={!isEdicao}
                   ocultarUnidade={!isEdicao}
+                  unidadeId={destinoId}
                 />
                 <div className="mt-4">
                   <DocumentosFiscaisInput docs={docs} setDocs={setDocsLimpo} error={docsErro} disabled={saving} />

@@ -47,3 +47,4 @@
 - Temporary FU/experimental send pauses use a shared server-only app_config gate limited to the two requested units before claims/provider calls; Setúbal bypasses this gate, and tasks, confirmations, retention routines and cron schedules remain unchanged.
 - FU responsible names fall back to per-unit managed defaults in _shared/fuResponsavel.ts only when no individual link is proven, so group notices name the informed person without granting confirmation rights.
 - Access requests from the login page go only through the public solicitar-acesso function (closed unit list, one pending per email) and notify the unit's GERÊNCIA Telegram group; only the general admin reads/decides them and approval creates the account via create-user, so requests never grant access by themselves.
+- Payables keep legacy `categoria`; new ones add trigger-checked `categoria_oficial_id`.

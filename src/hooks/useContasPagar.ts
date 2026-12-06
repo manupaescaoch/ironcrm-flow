@@ -17,6 +17,7 @@ export interface ContaFormPayload {
   descricao: string;
   fornecedor: string | null;
   categoria: string | null;
+  categoria_oficial_id?: string | null;
   prioridade: string;
   centro_custo: string | null;
   competencia: string | null;

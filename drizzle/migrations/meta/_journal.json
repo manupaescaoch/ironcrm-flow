@@ -659,6 +659,13 @@
       "when": 1796565418298,
       "tag": "0093_proteger_unidades_inativas",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796566259894,
+      "tag": "0094_evo_os_categorias_financeiras",
+      "breakpoints": true
     }
   ]
 }

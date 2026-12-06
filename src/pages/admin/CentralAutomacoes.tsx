@@ -11,6 +11,7 @@ import CronogramaAutomacoes from './CronogramaAutomacoes';
 import WhatsAppComercial from './WhatsAppComercial';
 import TelegramIntegracao from '@/pages/configuracoes/TelegramIntegracao';
 import GmailFinanceiro from './GmailFinanceiro';
+import EvoOsFinanceiro from './EvoOsFinanceiro';
 
 const ABAS = ['visao', 'automacoes', 'canais'] as const;
 type Aba = (typeof ABAS)[number];
@@ -152,10 +153,12 @@ export default function CentralAutomacoes() {
                 <TabsTrigger value="telegram" className="gap-1.5"><Send className="w-4 h-4" /> Telegram</TabsTrigger>
                 <TabsTrigger value="zapi" className="gap-1.5"><MessageSquare className="w-4 h-4" /> Z-API Comercial</TabsTrigger>
                 <TabsTrigger value="gmail" className="gap-1.5"><Mail className="w-4 h-4" /> Gmail Financeiro</TabsTrigger>
+                <TabsTrigger value="evo-os-financeiro" className="gap-1.5">EVO OS Financeiro</TabsTrigger>
               </TabsList>
               <TabsContent value="telegram" className="mt-4"><TelegramIntegracao embedded /></TabsContent>
               <TabsContent value="zapi" className="mt-4"><WhatsAppComercial embedded /></TabsContent>
               <TabsContent value="gmail" className="mt-4"><GmailFinanceiro /></TabsContent>
+              <TabsContent value="evo-os-financeiro" className="mt-4"><EvoOsFinanceiro /></TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>
