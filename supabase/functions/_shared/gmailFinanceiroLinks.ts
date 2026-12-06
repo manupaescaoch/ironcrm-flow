@@ -124,15 +124,17 @@ export type ResultadoLink =
   | { ok: false; manual: boolean; motivo: string };
 
 /** Não segue redirecionamento automaticamente: cada destino é validado e resolvido novamente. */
-export async function baixarDocumentoPorLink(urlInicial: string, dominios: string[]): Promise<ResultadoLink> {
+export async function baixarDocumentoPorLink(urlInicial: string, dominios: string[], dependencias: {
+  transporte?: typeof fetch; destinoPublico?: (hostname: string) => Promise<boolean>;
+} = {}): Promise<ResultadoLink> {
   let atual = urlInicial;
   try {
     for (let saltos = 0; saltos < 5; saltos++) {
       const valida = validarUrlDocumento(atual, dominios);
       if (!valida.ok) return { ok: false, manual: true, motivo: valida.motivo };
       const host = new URL(atual).hostname;
-      if (!await destinoPublico(host)) return { ok: false, manual: true, motivo: 'Não foi possível confirmar um destino público seguro' };
-      const resp = await fetch(atual, { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { Accept: 'application/pdf, application/xml, text/xml, image/jpeg, image/png' } });
+      if (!await (dependencias.destinoPublico ?? destinoPublico)(host)) return { ok: false, manual: true, motivo: 'Não foi possível confirmar um destino público seguro' };
+      const resp = await (dependencias.transporte ?? fetch)(atual, { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { Accept: 'application/pdf, application/xml, text/xml, image/jpeg, image/png' } });
       if ([301, 302, 303, 307, 308].includes(resp.status)) {
         const destino = resp.headers.get('location');
         if (!destino) return { ok: false, manual: true, motivo: 'Redirecionamento sem destino' };

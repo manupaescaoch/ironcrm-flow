@@ -9,6 +9,7 @@ import { classificarComCorrespondencia, lerXmlNfe, listarAnexos, TAMANHO_MAX } f
 import { baixarDocumentoPorLink, extrairLinks, validarUrlDocumento } from '../_shared/gmailFinanceiroLinks.ts';
 import { deveConcluirSincronizacao, selecionarMensagensPagina } from '../_shared/gmailFinanceiroPaginacao.ts';
 import { lerGmailSeguro, previaDocumento, validarControles } from '../_shared/gmailFinanceiroHomologacao.ts';
+import { extracaoValidada, previaPar, sugerirClassificacao } from '../_shared/gmailFinanceiroV4.ts';
 
 const GW = 'https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me';
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -89,16 +90,12 @@ async function processarDocumento(opts: {
         row.metodo_extracao = dados ? 'xml' : 'ia';
         if (!dados) {
           stats.ia++;
-          const r = await extrairDocumentoConta({ xmlText: txt, mimeType: mime });
-          if (!r.ok) throw new Error(r.error);
-          dados = r.dados;
+          dados = await extracaoValidada(() => extrairDocumentoConta({ xmlText: txt, mimeType: mime }));
         }
       } else {
         stats.ia++;
         row.metodo_extracao = 'ia';
-        const r = await extrairDocumentoConta({ base64: b64, mimeType: mime, fileName: nome });
-        if (!r.ok) throw new Error(r.error);
-        dados = r.dados;
+        dados = await extracaoValidada(() => extrairDocumentoConta({ base64: b64, mimeType: mime, fileName: nome }));
       }
       const { data: correspondencias, error: erroCorrespondencia } = await admin.rpc('gmail_financeiro_correspondencia', {
         _unidade_id: cfg.unidade_id,
@@ -301,8 +298,20 @@ Deno.serve(async (req) => {
     if (!b.documento_id) return json({ erro: 'Selecione um documento' }, 400);
     const { data: doc, error: docErro } = await admin.from('gmail_financeiro_documentos').select('*').eq('id', b.documento_id).single();
     const { data: cfg } = await admin.from('gmail_financeiro_config').select('*,unidades(nome)').eq('id', 1).single();
-    if (docErro || !doc || !cfg) return json({ erro: 'Documento não encontrado' }, 404);
-    if (b.acao === 'detalhar') return json({ ok: true, documento: doc, previa: previaDocumento(doc, cfg.unidades?.nome ?? 'Setúbal') });
+    if (docErro || !doc || !cfg || (doc.unidade_id && doc.unidade_id !== cfg.unidade_id)) return json({ erro: 'Documento não encontrado na unidade de homologação' }, 404);
+    if (b.acao === 'detalhar') {
+      const cnpj = String(doc.dados?.cpf_cnpj ?? '').replace(/\D/g, '');
+      const [historico, fornecedores, relacionado] = await Promise.all([
+        admin.from('contas_pagar').select('fornecedor_documento,categoria,centro_custo,conferencia_status').eq('unidade_id', cfg.unidade_id).eq('conferencia_status', 'aprovada').in('fornecedor_documento', [cnpj, String(doc.dados?.cpf_cnpj ?? '')]),
+        admin.from('fornecedores').select('nome,cnpj,ativo').eq('ativo', true).or(`unidade_id.is.null,unidade_id.eq.${cfg.unidade_id}`),
+        doc.documento_correspondente ? admin.from('gmail_financeiro_documentos').select('*').eq('id', doc.documento_correspondente).eq('unidade_id', cfg.unidade_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (historico.error || fornecedores.error || relacionado.error) return json({ erro: 'Não foi possível consultar classificação e vínculo' }, 502);
+      const outro = relacionado.data;
+      const par = outro ? (doc.dados?.tipo_documento === 'boleto' ? previaPar(doc, outro) : previaPar(outro, doc)) : null;
+      const sugestao = sugerirClassificacao(par ?? doc.dados ?? {}, historico.data ?? [], fornecedores.data ?? []);
+      return json({ ok: true, documento: doc, previa: previaDocumento(doc, cfg.unidades?.nome ?? 'Setúbal', sugestao, par) });
+    }
     if (b.acao === 'reprocessar') {
       const { data: exec, error: lock } = await admin.from('gmail_financeiro_execucoes').insert({ origem: 'reprocessamento_manual' }).select('id').single();
       if (lock || !exec) return json({ erro: 'Já existe uma sincronização em andamento' }, 409);

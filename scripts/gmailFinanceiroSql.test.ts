@@ -20,3 +20,22 @@ test('V3 correspondência local: nota sem vencimento exige mesma mensagem, forne
     expect((await consulta('outra-mensagem', '12799249000198', 75.47, '48190000030000515059490917860141116620000007547')).rows[0]?.tipo).toBe('duplicado');
   } finally { await db.close(); }
 });
+
+test('V4 trava real do PostgreSQL local impede duas execuções e libera após interrupção; upsert não duplica auditoria', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`CREATE TABLE gmail_financeiro_execucoes (id serial primary key, status text DEFAULT 'executando');
+      CREATE TABLE gmail_financeiro_documentos (id serial primary key, message_id text, anexo_id text, UNIQUE(message_id,anexo_id));`);
+    const migration = await readFile('drizzle/migrations/0087_gmail_financeiro_homologacao.sql', 'utf8');
+    const indice = migration.match(/CREATE UNIQUE INDEX gmail_fin_exec_uma_por_vez[^;]+;/)?.[0];
+    expect(indice).toBeDefined();
+    if (!indice) throw new Error('Índice de concorrência não encontrado');
+    await db.exec(indice);
+    const tentativas = await Promise.allSettled([db.query('INSERT INTO gmail_financeiro_execucoes DEFAULT VALUES'), db.query('INSERT INTO gmail_financeiro_execucoes DEFAULT VALUES')]);
+    expect(tentativas.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(tentativas.filter((r) => r.status === 'rejected')).toHaveLength(1);
+    await db.exec(`UPDATE gmail_financeiro_execucoes SET status='interrompida'; INSERT INTO gmail_financeiro_execucoes DEFAULT VALUES;`);
+    for (let i = 0; i < 2; i++) await db.query(`INSERT INTO gmail_financeiro_documentos(message_id,anexo_id) VALUES ('mesma','boleto') ON CONFLICT(message_id,anexo_id) DO UPDATE SET message_id=excluded.message_id`);
+    expect((await db.query<{ n: number }>('SELECT count(*)::int n FROM gmail_financeiro_documentos')).rows[0]?.n).toBe(1);
+  } finally { await db.close(); }
+});

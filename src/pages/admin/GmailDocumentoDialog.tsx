@@ -44,7 +44,8 @@ export default function GmailDocumentoDialog({ documento, fechar, atualizado }: 
     ['Unidade identificada', detalhe?.previa?.lancamento?.unidade ?? (detalhe?.documento?.unidade_id ? 'Identificada no cadastro fiscal' : 'Não identificada')],
     ['Valor', typeof d.valor === 'number' ? d.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : null],
     ['Vencimento', d.data_vencimento], ['Competência', d.competencia], ['Linha digitável', d.linha_digitavel],
-    ['Categoria financeira', d.categoria], ['Centro de custo', d.centro_custo],
+    ['Categoria extraída', d.categoria], ['Categoria sugerida pelo histórico aprovado', detalhe?.previa?.classificacao?.categoria],
+    ['Centro de custo', detalhe?.previa?.classificacao?.centro_custo], ['Conferência da classificação', detalhe?.previa?.classificacao?.fonte],
     ['Duplicidade / vínculo', detalhe?.documento?.motivo], ['Custo de processamento', detalhe?.previa?.custo_status],
   ];
   return <Dialog open onOpenChange={(v) => { if (!v) fechar(); }}>

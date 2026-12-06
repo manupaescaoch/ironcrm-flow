@@ -1,4 +1,11 @@
-# Homologação Gmail Financeiro V3
+# Homologação Gmail Financeiro V4
+
+- [x] Consultar classificação e duplicidade no histórico integral de Setúbal, sem escrever contas.
+- [x] Preparar prévia revisável do par boleto/nota e contrato candidato seguro para segunda caixa, sem conectá-la.
+- [x] Executar resiliência simulada, concorrência local e conferência real somente leitura.
+- [x] Registrar relatório V4, custos, prontidão, ativação e reversão com controles desligados.
+- [ ] Centro de custo e autorização da caixa pessoal/marcador — aguardam proprietário.
+- [ ] Escritor financeiro assistido, vinculação e notificações idempotentes — dependem de autorização para a etapa produtiva, não instalados no dry-run.
 
 - [x] Investigar marcadores, arquivados, conversas, corpos e consultas sem limite de data; filtros retornaram 204, inconclusivo.
 - [x] Preparar conferência individual, originais, prévias e reprocessamento controlado na integração existente.
@@ -6,9 +13,9 @@
 - [x] Testar resiliência isolada e integração real disponível, registrar custos e relatório.
 - [x] Localizar os documentos encaminhados por Emanuel e confirmar a caixa destinatária original.
 - [x] Extrair e comparar boleto/nota reais por link — leitura PJBank e NotaGateway autorizada pelo proprietário.
-- [ ] Homologar documento já lançado — aguarda documento real correspondente ao histórico.
-- [ ] Resolver categoria divergente e centro de custo sem fonte — aguarda definição financeira do proprietário.
-- [ ] Verificar renovação/expiração OAuth e indisponibilidade externa real — não observadas; sem revogar conexão ou provocar falhas reais.
+- [x] Homologar bloqueio de cobrança histórica — endpoint real validado na V4; par W12 de R$75,47 não existe no histórico.
+- [ ] Aprovar categoria sugerida Outros para API PRO e centro de custo sem fonte — aguarda definição financeira do proprietário.
+- [ ] Observar renovação OAuth natural — depende do provedor; falhas simuladas aprovadas, sem revogar conexão ou provocar indisponibilidade real.
 
 - [x] Confirmar a conta conectada e procurar os dois documentos W12/EVO informados — não encontrados na caixa.
 - [x] Implementar paginação, sincronização incremental, checkpoints e retomada segura.
