@@ -41,3 +41,14 @@
 - [x] Confirmar idempotência na repetição: 7 e-mails encontrados, 0 reprocessados e 0 novas leituras de IA.
 - [x] Manter 0 contas criadas, 0 notificações, checkpoint concluído e segunda conta fora da rotina automática.
 - [ ] Entrada da conta pessoal na rotina automática: aguardar autorização depois da apresentação destes resultados.
+
+# EVO OS Categorias — última validação antes da publicação
+
+- [x] Validar persistência em PostgreSQL descartável: UUID, nome canônico, unidade, histórico e revogação aprovados; tipo `income` aceito indevidamente e cache com 25h ainda utilizável (4 testes aprovados, 2 reprovados).
+- [x] Validar disponibilidade e autorização: revogação temporária e bloqueio aprovados nos 6 testes Deno do catálogo; revalidação ao vivo antes de novos lançamentos não existe no fluxo atual.
+- [x] Confirmar agenda ativa a cada seis horas, sem alterá-la.
+- [x] Reinstalar 598 pacotes/752 dependências sem mudanças; frontend atual: 509 testes aprovados e build OK.
+- [x] Registrar bloqueios de regressão: suíte Deno completa não inicia por exportação de pacote após reinstalação; typecheck acusa versões duplicadas de Vite; suíte ampliada histórica teve 607 aprovações e 32 falhas em fixtures antigas.
+- [x] Conferir Aflitos, Santa Cruz e Setúbal no preview, sem erros de console e sem salvar; unidades sem catálogo mantêm aviso e fluxo legado.
+- [x] Manter publicação bloqueada, sem candidata/rollback, porque os critérios obrigatórios não foram todos aprovados; nenhuma conta fictícia ou histórico real foi alterado.
+- [ ] Correções dos critérios reprovados e nova rodada completa: **bloqueio exigido antes de qualquer autorização final de publicação.**
