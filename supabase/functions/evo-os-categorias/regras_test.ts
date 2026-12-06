@@ -1,5 +1,5 @@
 import { assertEquals, assert } from 'jsr:@std/assert@1';
-import { consultarCatalogo, montarUrl, statusAposFalha, versaoCatalogo } from './regras.ts';
+import { consultarCatalogo, montarUrl, podeRevalidarLancamento, statusAposFalha, versaoCatalogo } from './regras.ts';
 
 const cat = (tipo: string, over: Record<string, unknown> = {}) => ({
   id: crypto.randomUUID(), nome: 'SISTEMAS E SOFTWARES', tipo, grupo_dre: 'Fixo', subgrupo_dre: null, natureza: null,
@@ -62,6 +62,14 @@ Deno.test('recusa catálogo de outra unidade, tipo trocado ou formato inválido'
     const r = await consultarCatalogo({ ...base, cursor: {}, fetchFn: async (u) => resp(200, c(u.searchParams.get('tipo')!)) });
     assert(r.tipo === 'invalido' || r.tipo === 'revogado');
   }
+});
+
+Deno.test('revalidação de lançamento exige gerência e unidade; admin não precisa de vínculo', () => {
+  assertEquals(podeRevalidarLancamento({ gerencia: true, admin: false, vinculado: true, ativo: true }), true);
+  assertEquals(podeRevalidarLancamento({ gerencia: true, admin: true, vinculado: false, ativo: true }), true);
+  assertEquals(podeRevalidarLancamento({ gerencia: true, admin: false, vinculado: false, ativo: true }), false);
+  assertEquals(podeRevalidarLancamento({ gerencia: false, admin: false, vinculado: true, ativo: true }), false);
+  assertEquals(podeRevalidarLancamento({ gerencia: true, admin: true, vinculado: true, ativo: false }), false);
 });
 
 Deno.test('mesmo nome com tipos diferentes permanece como duas categorias', async () => {

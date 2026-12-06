@@ -673,6 +673,20 @@
       "when": 1796567279592,
       "tag": "0095_gmail_financeiro_segunda_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796569558497,
+      "tag": "0096_expirar_catalogo_oficial_24h",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796569568458,
+      "tag": "0097_validar_despesa_oficial_ativa",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,8 @@ import { ImportarDocumentoConta } from './ImportarDocumentoConta';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UnidadeOpcao, unidadeContaPermitida, unidadeInicialConta } from '@/lib/contasPagarUnidade';
+import { revalidacaoOficialPermiteLancamento } from '@/lib/evoCategorias';
+import { supabase } from '@/integrations/supabase/client';
 
 export function documentosDaConta(conta: Pick<ContaPagar, 'documentos_fiscais' | 'documento_url'>): string[] {
   if (conta.documentos_fiscais && conta.documentos_fiscais.length) return conta.documentos_fiscais;
@@ -286,6 +288,13 @@ export function NovaContaModal({
           setDuplicados(encontrados);
           setSaving(false);
           return;
+        }
+      }
+
+      if (formAtual.categoria_oficial_id) {
+        const { data, error } = await supabase.functions.invoke('evo-os-categorias', { body: { acao: 'validar_lancamento' } });
+        if (error || !revalidacaoOficialPermiteLancamento(data?.resultado)) {
+          throw new Error('Não foi possível revalidar a autorização do catálogo oficial. Nenhuma conta foi cadastrada; tente novamente.');
         }
       }
 

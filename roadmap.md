@@ -40,7 +40,7 @@
 - [x] Testar prevenção de duplicidades: boleto e arquivo idêntico entre as contas bloqueados; linha digitável, código de barras, fornecedor/número e isolamento por unidade aprovados.
 - [x] Confirmar idempotência na repetição: 7 e-mails encontrados, 0 reprocessados e 0 novas leituras de IA.
 - [x] Manter 0 contas criadas, 0 notificações, checkpoint concluído e segunda conta fora da rotina automática.
-- [ ] Entrada da conta pessoal na rotina automática: aguardar autorização depois da apresentação destes resultados.
+- [x] Entrada da conta pessoal na rotina automática autorizada e confirmada na execução real de 06/12/2026 às 12h Recife.
 
 # EVO OS Categorias — última validação antes da publicação
 
@@ -51,7 +51,7 @@
 - [x] Registrar bloqueios de regressão: suíte Deno completa não inicia por exportação de pacote após reinstalação; typecheck acusa versões duplicadas de Vite; suíte ampliada histórica teve 607 aprovações e 32 falhas em fixtures antigas.
 - [x] Conferir Aflitos, Santa Cruz e Setúbal no preview, sem erros de console e sem salvar; unidades sem catálogo mantêm aviso e fluxo legado.
 - [x] Manter publicação bloqueada, sem candidata/rollback, porque os critérios obrigatórios não foram todos aprovados; nenhuma conta fictícia ou histórico real foi alterado.
-- [ ] Correções dos critérios reprovados e nova rodada completa: **bloqueio exigido antes de qualquer autorização final de publicação.**
+- [x] Critérios reprovados corrigidos e nova rodada completa aprovada na verificação final abaixo; autorização final de publicação ainda não concedida.
 
 # Gmail Financeiro — ativação automática da segunda conta
 
@@ -59,4 +59,12 @@
 - [x] Confirmar a primeira execução automática das duas contas pelo servidor em 06/12/2026 às 12h Recife: financeiro 1 e-mail localizado, pessoal 7, ambas `ok`, 0 processados, 0 documentos, 0 duplicidades, 0 falhas e 0 IA nesta rodada.
 - [x] Exibir indicadores individuais e consolidados no painel, preservando o encerramento em 09/12/2026 às 10h17 Recife; 4 testes aprovados e preview desktop/celular sem erros ou rolagem horizontal.
 - [x] Manter contas/Telegram/pagamentos bloqueados e automação externa inalterada; próxima leitura às 18h Recife.
-- [ ] Publicação do frontend fica retida para não publicar junto o catálogo EVO OS reprovado; ativação do servidor já está efetiva e independe dessa publicação. Typecheck segue com a duplicidade preexistente de versões do Vite.
+- [x] Publicação não realizada; bloqueios do catálogo e typecheck resolvidos posteriormente, com a correção 50749ca5 preservada e build OK.
+
+# Verificação final de regressão — Gmail e categorias oficiais
+
+- [x] Preservar a correção do commit 50749ca5 e confirmar build de produção.
+- [x] Homologar novamente as duas contas Gmail em dry-run: financeiro 1 e-mail localizado, pessoal 7 no marcador EVO/Financeiro, 0 reprocessados/documentos/duplicidades/falhas/IA nesta rodada; Setúbal preservado.
+- [x] Resolver os bloqueios do catálogo: somente despesa ativa da mesma unidade, cache temporário limitado a 24h, revogação bloqueada e revalidação ao vivo antes de novos lançamentos com permissão Contas a Pagar + vínculo de unidade.
+- [x] Regredir Contas a Pagar e Telegram: 79 testes Deno + 14 testes Bun/PGlite aprovados, sem lançamentos ou mensagens reais.
+- [x] Confirmar build OK, 73 categorias revalidadas, operação assistida até 09/12/2026 às 10h17 Recife e lançamentos/Telegram/aprovações/pagamentos bloqueados. Scanner sem achados críticos; alertas não críticos preexistentes fora deste escopo permanecem. Pronta para avaliação de publicação, sem publicar.

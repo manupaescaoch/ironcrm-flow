@@ -24,7 +24,7 @@ Deno.test('cobrança envia linha isolada como resposta ao aviso e retenta só os
     from: (table: string) => {
       let patch: any;
       const query: any = {
-        select: () => query, eq: () => query, not: () => query,
+        select: () => query, eq: () => query, not: () => query, limit: () => query,
         update: (value: any) => { patch = value; return query; },
         insert: () => Promise.resolve({}),
         maybeSingle: () => Promise.resolve({ data: table === 'contas_pagar' ? conta : { nome: 'EVO SETÚBAL' } }),

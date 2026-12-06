@@ -107,3 +107,8 @@ export function statusAposFalha(r: Exclude<Resultado, { tipo: 'ok' }>, temCache:
 export function versaoCatalogo(c: Cursor): string {
   return TIPOS.map((t) => `${t}:${c[t]?.versao ?? '-'}`).join('|');
 }
+
+/** Revalidação de lançamento segue a mesma gerência e o mesmo vínculo de unidade do Contas a Pagar. */
+export function podeRevalidarLancamento(o: { gerencia: boolean; admin: boolean; vinculado: boolean; ativo: boolean }): boolean {
+  return o.gerencia && o.ativo && (o.admin || o.vinculado);
+}

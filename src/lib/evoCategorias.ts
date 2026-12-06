@@ -11,6 +11,11 @@ export interface CategoriaOficial {
 
 export const TIPO_LABEL: Record<string, string> = { expense: 'Despesa', income: 'Receita' };
 
+/** Um novo lançamento oficial exige resposta bem-sucedida da revalidação ao vivo. */
+export function revalidacaoOficialPermiteLancamento(resultado?: string): boolean {
+  return resultado === 'atualizado' || resultado === 'sem_alteracao';
+}
+
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 
 export function filtrarCategorias(lista: CategoriaOficial[], termo: string): CategoriaOficial[] {

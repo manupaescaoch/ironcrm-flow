@@ -3,11 +3,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
-import { consultarCatalogo, statusAposFalha, TIPOS, versaoCatalogo, type Cursor } from './regras.ts';
+import { consultarCatalogo, podeRevalidarLancamento, statusAposFalha, TIPOS, versaoCatalogo, type Cursor } from './regras.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-const Body = z.object({ acao: z.enum(['status', 'sincronizar', 'ativar', 'desativar']), origem: z.literal('cron').optional() });
+const Body = z.object({ acao: z.enum(['status', 'sincronizar', 'ativar', 'desativar', 'validar_lancamento']), origem: z.literal('cron').optional() });
 
 const credenciais = () => {
   const base = Deno.env.get('EVO_OS_CATEGORIAS_URL') ?? '';
@@ -75,14 +75,26 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: 'Não autorizado' }, 401);
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: 'Não autorizado' }, 401);
-  const { data: ok } = await admin.rpc('seguranca_admin_geral', { _uid: u.user.id });
-  if (ok !== true) return json({ error: 'Acesso restrito ao administrador geral' }, 403);
-
   const p = Body.safeParse(body);
   if (!p.success) return json({ error: p.error.flatten().fieldErrors }, 400);
   const { data: cfg } = await admin.from('evo_os_financeiro_config').select('*').eq('unidade_codigo', 'setubal').single();
   if (!cfg) return json({ error: 'Unidade não configurada' }, 404);
 
+  if (p.data.acao === 'validar_lancamento') {
+    const [{ data: gerencia }, { data: adminRole }, { data: vinculo }] = await Promise.all([
+      admin.rpc('can_manage_contas_pagar', { _user_id: u.user.id }),
+      admin.rpc('has_role', { _user_id: u.user.id, _role: 'admin' }),
+      admin.from('user_unidades').select('unidade_id').eq('user_id', u.user.id).eq('unidade_id', cfg.unidade_id).maybeSingle(),
+    ]);
+    if (!podeRevalidarLancamento({ gerencia: gerencia === true, admin: adminRole === true, vinculado: Boolean(vinculo), ativo: cfg.ativo })) {
+      return json({ error: 'Sem permissão para gerenciar Contas a Pagar nesta unidade' }, 403);
+    }
+    const r = await sincronizarUnidade(cfg);
+    return json({ ok: true, ...r });
+  }
+
+  const { data: ok } = await admin.rpc('seguranca_admin_geral', { _uid: u.user.id });
+  if (ok !== true) return json({ error: 'Acesso restrito ao administrador geral' }, 403);
   if (p.data.acao === 'ativar' || p.data.acao === 'desativar') {
     await admin.from('evo_os_financeiro_config').update({ ativo: p.data.acao === 'ativar', updated_at: new Date().toISOString() }).eq('unidade_id', cfg.unidade_id);
   }
