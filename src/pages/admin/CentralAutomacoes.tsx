@@ -126,7 +126,7 @@ function VisaoGeral() {
 export default function CentralAutomacoes() {
   const [params, setParams] = useSearchParams();
   const aba = (ABAS as readonly string[]).includes(params.get('aba') ?? '') ? (params.get('aba') as Aba) : 'visao';
-  const canalParam = params.get('canal'); const canal = canalParam === 'zapi' || canalParam === 'gmail' ? canalParam : 'telegram';
+  const canalParam = params.get('canal'); const canal = canalParam === 'zapi' || canalParam === 'gmail' || canalParam === 'evo-os-financeiro' ? canalParam : 'telegram';
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); p.set(k, v); setParams(p, { replace: true }); };
 
   return (
