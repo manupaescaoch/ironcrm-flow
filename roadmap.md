@@ -30,4 +30,14 @@
 - [x] Manter somente financeiro.evoclub@gmail.com, Setúbal, sincronizações às 06h/12h/18h e automação externa de contingência.
 - [x] Bloquear criação de contas, Telegram, pagamentos, aprovações e baixas.
 - [ ] Após 09/12/2026 às 10:17:52 Recife: apresentar relatório consolidado, comparar automação externa x nativa e solicitar autorização separada para lançamentos `pendente_conferencia` e Telegram. **Bloqueio: aguardar o período real de 72 horas.**
-- [ ] Caixa pessoal e respectivo marcador: fora deste piloto; somente mediante autorização futura.
+- [ ] Após homologar a conta pessoal e obter aprovação dos resultados, decidir separadamente sua entrada na rotina automática; até lá, `ativo_rotina` permanece desligado.
+
+# Gmail Financeiro — homologação da segunda conta
+
+- [x] Confirmar marcador, OAuth e bloqueios de lançamentos/Telegram antes da leitura.
+- [x] Executar sincronização manual dry-run exclusivamente do marcador EVO/Financeiro: 7 e-mails processados após retentativa dos 3 que falharam na primeira execução.
+- [x] Validar extração, identificação de Setúbal e classificação: 1 boleto simulado, 1 nota vinculada ao boleto e documentos de outras unidades/sem identificação fora da simulação.
+- [x] Testar prevenção de duplicidades: boleto e arquivo idêntico entre as contas bloqueados; linha digitável, código de barras, fornecedor/número e isolamento por unidade aprovados.
+- [x] Confirmar idempotência na repetição: 7 e-mails encontrados, 0 reprocessados e 0 novas leituras de IA.
+- [x] Manter 0 contas criadas, 0 notificações, checkpoint concluído e segunda conta fora da rotina automática.
+- [ ] Entrada da conta pessoal na rotina automática: aguardar autorização depois da apresentação destes resultados.
