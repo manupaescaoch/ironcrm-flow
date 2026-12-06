@@ -1,3 +1,13 @@
+# Plano de categorias financeiras — diagnóstico e simulação
+
+- [x] Inventariar categorias, vínculos financeiros, fornecedores, regras e dependências.
+- [x] Exportar backup do cadastro e dos relacionamentos atuais, sem alterar dados.
+- [x] Simular estrutura gerencial, aliases e consolidações sem reclassificar históricos.
+- [x] Apresentar impactos, decisões humanas, plano de migração e reversão.
+- [ ] GD Rental confirmada como financiamento de ativos: separar ativo, principal e juros somente com contrato e cronograma de amortização; dry-run permanece sem alocação de valores.
+- [ ] Sicoob PA confirmado como empréstimo: separar principal e juros somente com contrato e amortização; nenhum valor foi dividido por estimativa.
+- [x] Preservar a operação assistida do Gmail Financeiro e todas as integrações; nenhuma publicação estrutural.
+
 # Gmail Financeiro — operação assistida
 
 - [x] Preservar categoria **Sistemas e softwares** e centro de custo **SISTEMAS** para EVO API PRO de Setúbal.
