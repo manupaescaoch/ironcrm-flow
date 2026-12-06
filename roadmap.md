@@ -61,6 +61,15 @@
 - [x] Manter contas/Telegram/pagamentos bloqueados e automação externa inalterada; próxima leitura às 18h Recife.
 - [x] Publicação não realizada; bloqueios do catálogo e typecheck resolvidos posteriormente, com a correção 50749ca5 preservada e build OK.
 
+# Regularização pontual de cobranças — 05 e 06/12/2026
+
+- [x] Sincronizar manualmente as duas contas: financeiro 1 e-mail localizado, pessoal 7 somente pelo marcador; 0 reprocessados e 0 chamadas de IA.
+- [x] Revalidar o catálogo oficial (74 categorias) e conferir Setúbal, documentos e histórico sem contas preexistentes para os dois boletos.
+- [x] Cadastrar excepcionalmente 599093375 (R$ 213,35) e 599091786 (R$ 75,47), vencimento 16/12/2026, categoria oficial Sistemas, status pendente_conferencia e origem Gmail.
+- [x] Anexar os quatro PDFs originais no armazenamento privado, vinculando notas 484978 e 479868 às respectivas obrigações; cada conta tem somente um registro.
+- [x] Confirmar os dois lançamentos e anexos na tela de Setúbal; criação automática e Telegram permanecem desligados, sem aprovações, pagamentos ou publicação.
+- [x] Manter “Sistemas e softwares” na classificação gerencial das duas contas, preservando a categoria oficial “Sistemas”, conforme resposta do proprietário; leitura posterior confirmou os dois campos.
+
 # Verificação final de regressão — Gmail e categorias oficiais
 
 - [x] Preservar a correção do commit 50749ca5 e confirmar build de produção.
