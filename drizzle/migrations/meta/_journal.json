@@ -652,6 +652,13 @@
       "when": 1796562976480,
       "tag": "0092_gmail_financeiro_operacao_assistida_72h",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796565418298,
+      "tag": "0093_proteger_unidades_inativas",
+      "breakpoints": true
     }
   ]
 }

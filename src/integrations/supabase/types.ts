@@ -7495,6 +7495,60 @@ export type Database = {
           },
         ]
       }
+      unidade_operacao_auditoria: {
+        Row: {
+          alterado_por: string | null
+          alterado_por_nome: string | null
+          ativo_anterior: boolean
+          ativo_novo: boolean
+          backup_arquivo: string | null
+          backup_sha256: string | null
+          created_at: string
+          historicos_exportados: number
+          id: string
+          leads_exportados: number
+          motivo: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_por?: string | null
+          alterado_por_nome?: string | null
+          ativo_anterior: boolean
+          ativo_novo: boolean
+          backup_arquivo?: string | null
+          backup_sha256?: string | null
+          created_at?: string
+          historicos_exportados?: number
+          id?: string
+          leads_exportados?: number
+          motivo: string
+          unidade_id: string
+        }
+        Update: {
+          alterado_por?: string | null
+          alterado_por_nome?: string | null
+          ativo_anterior?: boolean
+          ativo_novo?: boolean
+          backup_arquivo?: string | null
+          backup_sha256?: string | null
+          created_at?: string
+          historicos_exportados?: number
+          id?: string
+          leads_exportados?: number
+          motivo?: string
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unidade_operacao_auditoria_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unidade_whatsapp_config: {
         Row: {
           ativo: boolean
@@ -8623,6 +8677,7 @@ export type Database = {
         Returns: string[]
       }
       unaccent: { Args: { "": string }; Returns: string }
+      unidade_esta_ativa: { Args: { p_unidade_id: string }; Returns: boolean }
       user_can_access_conta_pagar_doc: {
         Args: { _object_name: string; _user_id: string }
         Returns: boolean
