@@ -4581,6 +4581,7 @@ export type Database = {
           registrado_em: string
           registrado_por: string
           status: string
+          substitui_registro_id: string | null
           unidade_id: string
         }
         ComputedFields: never
@@ -4600,6 +4601,7 @@ export type Database = {
           registrado_em?: string
           registrado_por: string
           status: string
+          substitui_registro_id?: string | null
           unidade_id: string
         }
         Update: {
@@ -4618,9 +4620,18 @@ export type Database = {
           registrado_em?: string
           registrado_por?: string
           status?: string
+          substitui_registro_id?: string | null
           unidade_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "indicacoes_registro_substitui_registro_id_fkey"
+            columns: ["substitui_registro_id"]
+            isOneToOne: false
+            referencedRelation: "indicacoes_registro"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       indicacoes_registro_historico: {
         Row: {

@@ -1,0 +1,1 @@
+ALTER TABLE public.indicacoes_registro ADD COLUMN IF NOT EXISTS substitui_registro_id uuid REFERENCES public.indicacoes_registro(id);
