@@ -1,5 +1,12 @@
 // Client-side helpers para agrupar cronograma_atividades por tipo.
 
+// Presentation gate only; the database remains the authority for writes.
+export function unidadeCronogramaEditavel(a: { unidades?: { ativo?: boolean } | null }) {
+  return a.unidades?.ativo === true;
+}
+
+export const CRONOGRAMA_UNIDADE_BLOQUEADA = 'Unidade desativada: automações bloqueadas e histórico preservado. Não é possível editar ou excluir.';
+
 // Códigos de exibição — 4 grupos principais + OUTROS
 export type TipoDisplay =
   | 'ENCERRAMENTO_COORD_UNIDADE'

@@ -20,7 +20,7 @@ import type { GrupoConjunto } from '@/components/cronograma-admin/AtividadesPorT
 import { BulkEditDialog, type BulkField } from '@/components/cronograma-admin/BulkEditDialog';
 import { HistoricoDialog } from '@/components/cronograma-admin/HistoricoDialog';
 import { NewAtividadeDialog } from '@/components/cronograma-admin/NewAtividadeDialog';
-import { DIAS_LABEL_SHORT, type TipoDisplay } from '@/lib/cronogramaTipos';
+import { DIAS_LABEL_SHORT, unidadeCronogramaEditavel, CRONOGRAMA_UNIDADE_BLOQUEADA, type TipoDisplay } from '@/lib/cronogramaTipos';
 import { NOME_TOKEN, aplicarPlaceholders, contemNomeToken, inserirToken } from '@/lib/mensagemPlaceholder';
 
 
@@ -413,8 +413,8 @@ function AtividadesPorDia({ atividades, onToggle, onEdit }: { atividades: Cronog
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Switch checked={a.ativo} onCheckedChange={(v) => onToggle(a, v)} />
-                    <Button size="sm" variant="outline" onClick={() => onEdit(a)}>
+                    {!unidadeCronogramaEditavel(a) ? <Badge variant="secondary">Unidade desativada</Badge> : <Switch checked={a.ativo} onCheckedChange={(v) => onToggle(a, v)} />}
+                    <Button disabled={!unidadeCronogramaEditavel(a)} aria-label="Editar" title={!unidadeCronogramaEditavel(a) ? CRONOGRAMA_UNIDADE_BLOQUEADA : 'Editar'} size="sm" variant="outline" onClick={() => onEdit(a)}>
                       <Pencil className="w-3 h-3" />
                     </Button>
                   </div>
@@ -457,7 +457,7 @@ export default function AdminCronogramaAutomacoes({ embedded = false }: { embedd
   const selectedItems = useMemo(() => atividades.filter(a => selected.has(a.id)), [atividades, selected]);
 
   const unidadesOpts = useMemo(() =>
-    Array.from(new Map(atividades.map(a => [a.unidade_id, a.unidades?.nome || '—'])).entries())
+    Array.from(new Map(atividades.filter(unidadeCronogramaEditavel).map(a => [a.unidade_id, a.unidades?.nome || '—'])).entries())
       .map(([id, label]) => ({ id, label: label as string })),
     [atividades]
   );
@@ -552,6 +552,7 @@ export default function AdminCronogramaAutomacoes({ embedded = false }: { embedd
                 </div>
               </CardHeader>
               <CardContent>
+                <p className="text-xs text-muted-foreground mb-3">Unidades desativadas ficam somente para consulta: envios bloqueados e histórico preservado, sem edição ou exclusão.</p>
                 {viewMode === 'tipo' ? (
                   <AtividadesPorTipo
                     atividades={atividades}

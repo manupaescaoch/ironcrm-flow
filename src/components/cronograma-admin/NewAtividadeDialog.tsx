@@ -58,10 +58,10 @@ export function NewAtividadeDialog({ tipo, open, onOpenChange }: Props) {
   }, [open, tipo]);
 
   const { data: unidades = [] } = useQuery({
-    queryKey: ['unidades-list-basic'],
+    queryKey: ['unidades-list-basic', 'ativas'],
     enabled: open,
     queryFn: async () => {
-      const { data, error } = await supabase.from('unidades').select('id, nome').order('nome');
+      const { data, error } = await supabase.from('unidades').select('id, nome').eq('ativo', true).order('nome');
       if (error) throw error;
       return data as { id: string; nome: string }[];
     },

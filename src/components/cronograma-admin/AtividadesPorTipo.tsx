@@ -9,7 +9,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pencil, Search, X, Trash2, Plus } from 'lucide-react';
 import type { CronogramaAtividadeAdmin } from '@/hooks/useCronogramaAdmin';
-import { DIAS_LABEL_SHORT, TIPO_DISPLAY_LABEL, TIPO_DISPLAY_ORDER, classifyDisplay, type TipoDisplay } from '@/lib/cronogramaTipos';
+import { DIAS_LABEL_SHORT, TIPO_DISPLAY_LABEL, TIPO_DISPLAY_ORDER, classifyDisplay, unidadeCronogramaEditavel, CRONOGRAMA_UNIDADE_BLOQUEADA, type TipoDisplay } from '@/lib/cronogramaTipos';
 
 export interface GrupoConjunto {
   key: string;
@@ -213,12 +213,15 @@ export function AtividadesPorTipo({ atividades, selected, setSelected, onEditGru
                     </thead>
                     <tbody>
                       {g.conjuntos.map(c => {
+                        const bloqueado = !c.itens.every(unidadeCronogramaEditavel);
                         const allSel = c.ids.every(id => selected.has(id));
                         const someSel = !allSel && c.ids.some(id => selected.has(id));
                         return (
                           <tr key={c.key} className="border-t hover:bg-muted/30">
                             <td className="px-2 py-1.5">
                               <Checkbox
+                                disabled={bloqueado}
+                                aria-label={`Selecionar ${c.responsavel_nome}`}
                                 checked={allSel ? true : someSel ? ('indeterminate' as any) : false}
                                 onCheckedChange={(v: any) => toggleGroupSel(c.ids, !!v)}
                               />
@@ -251,18 +254,20 @@ export function AtividadesPorTipo({ atividades, selected, setSelected, onEditGru
                               </div>
                             </td>
                             <td className="px-2 py-1.5 text-xs">
-                              <Switch checked={c.ativoAll} onCheckedChange={(v) => onToggleGrupo(c, v)} />
+                              {bloqueado ? <Badge variant="secondary" title={CRONOGRAMA_UNIDADE_BLOQUEADA}>Unidade desativada</Badge> : <Switch aria-label={`Ativar ${c.responsavel_nome}`} checked={c.ativoAll} onCheckedChange={(v) => onToggleGrupo(c, v)} />}
                             </td>
                             <td className="px-2 py-1.5 text-right">
                               <div className="flex justify-end gap-1">
-                                <Button size="sm" variant="ghost" className="h-6 w-6 p-0" title="Editar" onClick={() => onEditGrupo(c)}>
+                                <Button disabled={bloqueado} aria-label="Editar" size="sm" variant="ghost" className="h-6 w-6 p-0" title={bloqueado ? CRONOGRAMA_UNIDADE_BLOQUEADA : 'Editar'} onClick={() => onEditGrupo(c)}>
                                   <Pencil className="w-3 h-3" />
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="ghost"
+                                  disabled={bloqueado}
+                                  aria-label="Excluir"
                                   className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                                  title="Excluir"
+                                  title={bloqueado ? CRONOGRAMA_UNIDADE_BLOQUEADA : 'Excluir'}
                                   onClick={() => {
                                     if (confirm(`Excluir ${c.ids.length} envio(s) deste conjunto?`)) onDeleteGrupo(c);
                                   }}
