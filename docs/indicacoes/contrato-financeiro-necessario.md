@@ -2,11 +2,17 @@
 
 ## Objetivo e restrições
 
-Solicitação para a equipe do EVO OS/EVO Connect API disponibilizar uma consulta somente leitura, exclusiva de Setúbal, sobre as estruturas financeiras já existentes. Este documento é uma proposta de requisitos, não documentação de um endpoint existente. Não especifica URL, segredo ou formato inventado como implementado. Não criar integração financeira paralela no CRM.
+Solicitação para a equipe do EVO Connect API disponibilizar uma consulta somente leitura, exclusiva de Setúbal, sobre as estruturas financeiras já existentes. Este documento é uma proposta de requisitos, não documentação de um endpoint existente. Não especifica URL, segredo ou formato inventado como implementado. Não criar integração financeira paralela, duplicar bancos ou estruturas.
 
 O CRM mantém o motor em simulação. Nenhum desconto, aprovação, cobrança, mensagem ou alteração contratual é permitido. A rotina mensal permanece sem agendamento até aprovação da direção.
 
-## Estruturas encontradas no código do EVO OS
+## Arquitetura definida pela direção em 07/12/2026
+
+Toda a operação do Clube permanece no EVO CRM, reutilizando seu banco de dados, tabelas, permissões e motor de benefícios existentes. A futura consulta financeira será direta entre o backend do EVO CRM e o EVO Connect API, mediante autorização específica. O EVO OS não é intermediário obrigatório.
+
+As estruturas abaixo são evidências do diagnóstico anterior, não requisitos para replicação ou novas dependências. Esta definição não ativa chamadas, muda integrações existentes ou autoriza descontos/publicação.
+
+## Estruturas encontradas anteriormente no código do EVO OS
 
 - `abc_evo_members`: aluno por `unit_id` e `id_member`, filial, situação cadastral, evidência bruta e atualização.
 - `abc_evo_contracts`: `id_member_membership`, `id_member`, plano, datas, status, `valor`, evidência bruta e coleta. O sincronizador preenche `valor` com `saleValue`: valor da venda não comprova mensalidade vigente.
