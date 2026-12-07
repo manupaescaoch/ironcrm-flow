@@ -48,3 +48,4 @@
 - FU responsible names fall back to per-unit managed defaults in _shared/fuResponsavel.ts only when no individual link is proven, so group notices name the informed person without granting confirmation rights.
 - Access requests from the login page go only through the public solicitar-acesso function (closed unit list, one pending per email) and notify the unit's GERÊNCIA Telegram group; only the general admin reads/decides them and approval creates the account via create-user, so requests never grant access by themselves.
 - Payables keep legacy `categoria`; new ones add trigger-checked `categoria_oficial_id`.
+- Referral Phase 3 regularization is a read-only preview (`src/lib/clubeIndicacoesRegularizacao.ts` + `RegularizacaoIndicacoesPrevia`): name matches only classify/suggest, benefits use the real contract value (null when unknown, never a default fee) and dedupe per competência, because preview and production share one database and approval is pending.
