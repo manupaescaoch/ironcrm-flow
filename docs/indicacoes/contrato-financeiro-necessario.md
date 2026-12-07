@@ -8,7 +8,7 @@ O CRM mantém o motor em simulação. Nenhum desconto, aprovação, cobrança, m
 
 ## Arquitetura definida pela direção em 07/12/2026
 
-Toda a operação do Clube permanece no EVO CRM, reutilizando seu banco de dados, tabelas, permissões e motor de benefícios existentes. A futura consulta financeira será direta entre o backend do EVO CRM e o EVO Connect API, mediante autorização específica. O EVO OS não é intermediário obrigatório.
+Toda a operação do Clube permanece no EVO CRM, reutilizando seu banco de dados, tabelas, permissões e motor de benefícios existentes. A futura consulta financeira será direta entre o backend do EVO CRM e o EVO Connect API, mediante autorização específica. O EVO OS não é intermediário obrigatório. Caminho futuro informado na Fase 7: `/gateway/referral-finance` no EVO Connect API; o consumidor e as credenciais permanecem desconectados, sem assumir um formato externo de resposta como homologado.
 
 As estruturas abaixo são evidências do diagnóstico anterior, não requisitos para replicação ou novas dependências. Esta definição não ativa chamadas, muda integrações existentes ou autoriza descontos/publicação.
 

@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { classificarIndicacao, normalizarNome, NOMES_GRUPOS, type PessoaCadastro } from '@/lib/clubeIndicacoesRegularizacao';
 import { processarCompetencia } from '@/lib/clubeIndicacoesMotor';
 import { CentralBeneficios } from './CentralBeneficios';
+import { ConferenciaFinanceiraManual } from './ConferenciaFinanceiraManual';
 
 export const UNIDADE_HOMOLOGACAO = '00000000-0000-0000-0000-000000000000';
 const ORIGENS = ['INDICAÇÃO', 'WHATSAPP', 'INSTAGRAM', 'TRÁFEGO PAGO', 'VISITA PRESENCIAL', 'TERCEIROS', 'NÃO INFORMADO'];
@@ -262,6 +263,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
         </Tabs>
       </CardContent>
     </Card>
+    <ConferenciaFinanceiraManual key={`${userId}-${unidadeId}`} unidadeId={unidadeId} registros={data.registros} />
     <CentralBeneficios historicos={data.ind.map((i: any) => ({ id: i.id, quem_indicou: i.quem_indicou, indicado_nome: i.leads?.nome ?? '', indicador_lead_id: null }))} registros={data.registros} oficiais={data.oficiais.map(o => ({ ...o, id: String(o.evo_id) }))} historico={data.historico} />
     </>
   );

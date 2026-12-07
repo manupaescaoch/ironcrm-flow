@@ -89,3 +89,11 @@
 - [ ] Integrar finanças oficiais: aguarda contrato financeiro e publicação verificável de mensalidades/pagamentos pelo EVO OS/EVO Connect.
 
 - [x] Inspecionar snapshots de código/esquema do EVO OS/EVO Connect e documentar contrato financeiro necessário; banco externo não disponível aqui, sem nova integração financeira.
+
+# Clube de Indicações — Fase 7
+
+- [x] Confirmar /indicacoes e Central existentes e preservar fases anteriores.
+- [x] Preparar conferência manual e estados operacionais, sem gravação real.
+- [x] Testar candidato de persistência/revisões/permissões somente em banco descartável: 17 testes da Fase 7 aprovados.
+- [x] Conferir preview desktop/celular e regressões do Clube; 87 testes selecionados aprovados, cinco falhas anteriores da Fase 5.1 documentadas em docs/indicacoes/homologacao-fase7.md.
+- [ ] Habilitar persistência compartilhada e integração financeira: bloqueado, depende de autorização específica.
