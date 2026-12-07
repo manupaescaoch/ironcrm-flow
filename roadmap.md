@@ -80,12 +80,12 @@
 
 # Clube de Indicações — Fase 5, Setúbal
 
-- [ ] Conferir fontes oficiais e simular os 39 históricos sem confirmar vínculos ou estimar valores.
-- [ ] Disponibilizar Central de benefícios com filtros e motivos individuais de pendência.
-- [ ] Corrigir busca da recepção sem ampliar acesso ao espelho completo; avaliar reutilização na matrícula.
-- [ ] Preparar revalidação mensal idempotente, histórico e motivos, sem agendamento automático.
-- [ ] Executar regressões, conferir administrador desktop/celular e entregar evidências.
-- [ ] Homologar conta real da recepção: Danúbia autorizada; localizar cadastro e conferir fluxo sem gravar indicações.
+- [x] Conferir fontes acessíveis: recorte de 39 históricos, todos pendentes; sem confirmar vínculos ou estimar valores. Finanças oficiais seguem bloqueadas pelo contrato ausente.
+- [x] Disponibilizar Central de benefícios com filtros e motivos individuais de pendência.
+- [x] Corrigir busca mínima da recepção, preservando RLS; matrícula avaliada, sem mudança até existir identidade ABC estável.
+- [x] Preparar persistência de simulação idempotente, histórico imutável e motivos; nenhuma chamada ou rotina mensal ligada.
+- [x] Executar regressões e conferir administrador/Danúbia desktop/celular; relatório documenta falhas gerais e limites, sem publicação.
+- [x] Homologar busca/seleção com conta real autorizada da Danúbia desktop/mobile, sem gravar indicações.
 - [ ] Integrar finanças oficiais: aguarda contrato financeiro e publicação verificável de mensalidades/pagamentos pelo EVO OS/EVO Connect.
 
-- [ ] Inspecionar código/esquema acessível do EVO OS/EVO Connect e documentar contrato financeiro necessário, sem nova integração financeira.
+- [x] Inspecionar snapshots de código/esquema do EVO OS/EVO Connect e documentar contrato financeiro necessário; banco externo não disponível aqui, sem nova integração financeira.

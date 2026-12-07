@@ -232,7 +232,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
                 ['Descontos simulados', 'Não calculável'],
               ].map(([t, v]) => <div key={t} className="border p-3"><p className="text-xs text-muted-foreground">{t}</p><p className="text-lg font-semibold">{v}</p></div>)}
             </div>
-            <p className="text-xs text-muted-foreground">Elegibilidade, desconto e impacto líquido dependem da mensalidade contratual e dos pagamentos confirmados no cadastro oficial, que ainda não chegam ao CRM. Enquanto isso, nenhum benefício é concedido. Receita contratada = valor mensal do plano das matrículas confirmadas no CRM.</p>
+            <p className="text-xs text-muted-foreground">Elegibilidade, desconto e impacto líquido dependem da mensalidade contratual e dos pagamentos confirmados no cadastro oficial, que ainda não chegam ao CRM. Enquanto isso, nenhum benefício é concedido. O valor de planos registrado no CRM é uma referência comercial, não receita contratual oficial nem receita recebida.</p>
             <div>
               <h3 className="text-sm font-semibold mb-2">Ranking de indicadores (confirmadas)</h3>
               {analise.ranking.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma indicação confirmada ainda.</p> : (
