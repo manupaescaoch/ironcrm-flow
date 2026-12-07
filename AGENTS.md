@@ -13,7 +13,7 @@
 - Technical coordinator FU uses enrollment-interaction identity and dedicated fields on existing tasks, starting only on enrollment events after activation; the existing 08:00 callback sends unit-scoped individual reminders without invoking any student messaging or modifying legacy FU identifiers.
 - Technical FU manual sending confirmation uses a service-only atomic RPC validating the linked Telegram user, role, current unit, active enrollment and original message; the single Telegram webhook edits that message and never completes technical accompaniment.
 - Send Telegram payables payment data as a separate reply to its reminder and persist the reminder ID before sending the payment data, so copying excludes the summary and retries do not repeat a successful reminder.
-- Keep BTG DDA consent state and encrypted OAuth tokens in server-only tables, scoped by unit CNPJ; request only read-only DDA scope and block synchronization until the official list operation and pagination are verified, so banking credentials and unverified imports never reach the browser or payables.
+- BTG DDA consent/encrypted tokens stay server-only per unit CNPJ, read-only scope; sync blocked until official listing/pagination is verified.
 - Apply the shared manager messaging policy before operational channel fallback and disable legacy manager WhatsApp summary handlers, so manager notifications cannot silently revert from Telegram to WhatsApp.
 
 - Keep `gestao_metas.meta_alunos_mes` as the backward-compatible minimum monthly target and store the optional stretch target in `supermeta_alunos_mes`, because existing reports and integrations depend on the legacy column.
@@ -43,9 +43,9 @@
 - Recepção M+3/M+32 reuse FU Matriculados tasks with an explicit stage column, unique per enrollment+stage, created only for enrollments after activation; a BEFORE INSERT trigger drops non-completed D+30 rows, so generators stay untouched and manual completions persist.
 - Manager M+15 shares the M+30 manager task identity (stage column), scheduler and Telegram buttons, and is created only for enrollments after its own activation cutoff, so no retroactive tasks are generated.
 - IP notice: DB decides acceptance and hidden unit rows (RESTRICTIVE RLS; pre-wipe tokens see none); writes via `seguranca-termo`; append-only evidence; Telegram via unique-key outbox after commit; `termo_pi_modo` kill switch.
-- Commissions follow the formula for signed-in callers; manual changes only via audited `ajustar_comissao_manual`, so staff cannot inflate them.
+- Commissions: formula for signed-in callers; manual changes only via audited `ajustar_comissao_manual`.
 - Temporary FU/experimental send pauses use a shared server-only app_config gate limited to the two requested units before claims/provider calls; Setúbal bypasses this gate, and tasks, confirmations, retention routines and cron schedules remain unchanged.
 - FU responsible names fall back to per-unit managed defaults in _shared/fuResponsavel.ts only when no individual link is proven, so group notices name the informed person without granting confirmation rights.
 - Access requests from the login page go only through the public solicitar-acesso function (closed unit list, one pending per email) and notify the unit's GERÊNCIA Telegram group; only the general admin reads/decides them and approval creates the account via create-user, so requests never grant access by themselves.
 - Payables keep legacy `categoria`; new ones add trigger-checked `categoria_oficial_id`.
-- Referral Phase 3 regularization is a read-only preview (`src/lib/clubeIndicacoesRegularizacao.ts` + `RegularizacaoIndicacoesPrevia`): name matches only classify/suggest, benefits use the real contract value (null when unknown, never a default fee) and dedupe per competência, because preview and production share one database and approval is pending.
+- Referral Phase 3 preview is read-only: name matches only suggest; benefits never assume a default fee.
