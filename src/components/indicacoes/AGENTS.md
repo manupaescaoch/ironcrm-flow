@@ -1,0 +1,1 @@
+- Referral Phase 4 writes only through `indicacao_registrar` into append-only `indicacoes_registro`/history, identifying both students by ABC mirror code (Setúbal-only during homologation); legacy `quem_indicou`/`indicador_lead_id` stay untouched, and the benefit motor is simulation-only with pending rules as null, so no name match or missing payment data grants a benefit.

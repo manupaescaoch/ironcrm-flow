@@ -25,6 +25,7 @@ import { Link2, Lock } from 'lucide-react';
 import { statusIndicacao, podeEditarIndicacao, candidatoIndicadorValido, correspondeConciliacao, podeConfirmarVinculo, vinculoPersistido, evidenciaValida, progressoConciliacao, CRITERIOS_CONFERENCIA, type FiltroConciliacao } from '@/lib/indicacoes';
 import { ClubeIndicacoesBeneficios } from '@/components/ClubeIndicacoesBeneficios';
 import { RegularizacaoIndicacoesPrevia } from '@/components/indicacoes/RegularizacaoIndicacoesPrevia';
+import { IndicacoesFase4 } from '@/components/indicacoes/IndicacoesFase4';
 import { useAuth } from '@/contexts/AuthContext';
 import { podeConsultarUnidade } from '@/lib/clubeIndicacoes';
 
@@ -467,6 +468,7 @@ export default function Indicacoes() {
             </dl>}
         </section>
 
+        {unidadeAtual && autorizado && <IndicacoesFase4 key={`f4-${unidadeAtual.id}`} unidadeId={unidadeAtual.id} userId={user?.id} />}
         {unidadeAtual && autorizado && <RegularizacaoIndicacoesPrevia key={`f3-${unidadeAtual.id}`} unidadeId={unidadeAtual.id} userId={user?.id} />}
         {unidadeAtual && <ClubeIndicacoesBeneficios key={unidadeAtual.id} unidadeId={unidadeAtual.id} origens={allIndicacoes} busca={buscaAluno} />}
 

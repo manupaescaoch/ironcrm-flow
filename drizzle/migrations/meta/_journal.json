@@ -687,6 +687,20 @@
       "when": 1796569568458,
       "tag": "0097_validar_despesa_oficial_ativa",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796641303236,
+      "tag": "0098_indicacoes_registro_fase4",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796641337315,
+      "tag": "0099_indicacoes_registro_fase4_tabelas",
+      "breakpoints": true
     }
   ]
 }

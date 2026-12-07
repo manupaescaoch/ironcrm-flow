@@ -4521,6 +4521,95 @@ export type Database = {
           },
         ]
       }
+      indicacoes_registro: {
+        Row: {
+          canal_atendimento: string | null
+          id: string
+          indicado_abc_id: number
+          indicado_nome: string
+          indicador_abc_id: number | null
+          indicador_nome: string | null
+          interacao_id: string | null
+          lead_indicado_id: string | null
+          motivo: string | null
+          nome_original: string | null
+          origem_aquisicao: string | null
+          origem_registro: string
+          registrado_em: string
+          registrado_por: string
+          status: string
+          unidade_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          canal_atendimento?: string | null
+          id?: string
+          indicado_abc_id: number
+          indicado_nome: string
+          indicador_abc_id?: number | null
+          indicador_nome?: string | null
+          interacao_id?: string | null
+          lead_indicado_id?: string | null
+          motivo?: string | null
+          nome_original?: string | null
+          origem_aquisicao?: string | null
+          origem_registro: string
+          registrado_em?: string
+          registrado_por: string
+          status: string
+          unidade_id: string
+        }
+        Update: {
+          canal_atendimento?: string | null
+          id?: string
+          indicado_abc_id?: number
+          indicado_nome?: string
+          indicador_abc_id?: number | null
+          indicador_nome?: string | null
+          interacao_id?: string | null
+          lead_indicado_id?: string | null
+          motivo?: string | null
+          nome_original?: string | null
+          origem_aquisicao?: string | null
+          origem_registro?: string
+          registrado_em?: string
+          registrado_por?: string
+          status?: string
+          unidade_id?: string
+        }
+        Relationships: []
+      }
+      indicacoes_registro_historico: {
+        Row: {
+          acao: string
+          criado_em: string
+          dados: NonNullable<Json>
+          id: string
+          registro_id: string
+          unidade_id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          criado_em?: string
+          dados: NonNullable<Json>
+          id?: string
+          registro_id: string
+          unidade_id: string
+          usuario_id: string
+        }
+        Update: {
+          acao?: string
+          criado_em?: string
+          dados?: NonNullable<Json>
+          id?: string
+          registro_id?: string
+          unidade_id?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       insumos: {
         Row: {
           ativo: boolean
@@ -8739,6 +8828,20 @@ export type Database = {
         Returns: boolean
       }
       inativar_aluno: { Args: { p_lead_id: string }; Returns: undefined }
+      indicacao_registrar: {
+        Args: {
+          p_acao: string
+          p_canal_atendimento?: string
+          p_indicado_abc_id: number
+          p_indicador_abc_id: number
+          p_interacao_id?: string
+          p_lead_indicado_id?: string
+          p_motivo?: string
+          p_origem_aquisicao?: string
+          p_unidade_id: string
+        }
+        Returns: string
+      }
       migrar_lead_unidade: {
         Args: {
           p_lead_id: string
