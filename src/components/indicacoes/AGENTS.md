@@ -2,4 +2,4 @@
 - Phase 5 reception reads only the scoped `indicacoes_cadastro` projection; Central reuses Phase 4 data and marks financial coverage unavailable until an official contract is homologated, because full mirror permissions must not expose phones to reception or turn name suggestions into benefit identities.
 - Monthly snapshots are append-only, service-write only and unique by unit/month/indicator/evidence hash; no scheduler or UI writer is connected while financial coverage is missing, because preparing history does not authorize automatic revalidation or real discounts.
 
-- Phase 7 manual finance preview never writes or fetches detailed financial evidence; its unapplied candidate reuses append-only registration history with manager-only financial RLS and a minimal operational-status RPC, because shared production migration and consumer activation remain unauthorized.
+- Phase 7 reuses its existing panel for manager summary/exceptions only, without manual finance inputs, writes or detailed evidence reads; backend audit preparation stays disconnected, because reception registration and homologated simulation must remain intact until official finance authorization.

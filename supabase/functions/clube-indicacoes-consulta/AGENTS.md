@@ -1,0 +1,1 @@
+- The Phase 7 audit preparer is pure and unimported by the live handler; it accepts normalized official evidence and the existing injected CRM simulation motor, with integration/schedule fixed off and no I/O, because direct EVO Connect activation still requires homologation and separate authorization.

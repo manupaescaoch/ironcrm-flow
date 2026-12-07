@@ -93,7 +93,8 @@
 # Clube de Indicações — Fase 7
 
 - [x] Confirmar /indicacoes e Central existentes e preservar fases anteriores.
-- [x] Preparar conferência manual e estados operacionais, sem gravação real.
+- [x] Simplificar preparação da Fase 7: gerência vê resumo/exceções; auditoria D-3 e motor existente preparados sem I/O.
 - [x] Testar candidato de persistência/revisões/permissões somente em banco descartável: 17 testes da Fase 7 aprovados.
 - [x] Conferir preview desktop/celular e regressões do Clube; 87 testes selecionados aprovados, cinco falhas anteriores da Fase 5.1 documentadas em docs/indicacoes/homologacao-fase7.md.
-- [ ] Habilitar persistência compartilhada e integração financeira: bloqueado, depende de autorização específica.
+- [x] Validar simplificação: 14 testes aprovados, preview desktop/celular conferido e build OK; sem integração ou agendamento ativos.
+- [ ] Ativar integração direta e auditoria diária: bloqueado, depende de homologação oficial e autorização separada.

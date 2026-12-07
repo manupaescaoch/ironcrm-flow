@@ -1,5 +1,17 @@
 # Clube de Indicações — Fase 7, preparação operacional
 
+## Simplificação vigente — 07/12/2026
+
+A preparação manual abaixo foi substituída, a pedido da direção, por resumo e exceções no mesmo painel. Cadastro ABC da recepção, Central e motor existentes permanecem. Nenhuma tela, tabela, migração, endpoint ou agendamento novo foi criado.
+
+O candidato puro `supabase/functions/clube-indicacoes-consulta/auditoriaPreparacao.ts` não é importado pelo handler ativo e não faz rede, gravações ou notificações. Prepara seleção de indicadores por vencimento oficial em três dias (Recife), com revalidação de identidade, contrato, cobertura e duas competências distintas integralmente pagas dos indicados. Injeta o motor existente, sem copiar a fórmula. Evidências ausentes, ambíguas ou vencidas e regras comerciais pendentes mantêm resultado inconclusivo. A simulação nunca remove nem concede descontos.
+
+Integração direta futura CRM → EVO Connect `/gateway/referral-finance` e auditoria diária continuam desligadas, sem credenciais ou consumidor. O modelo é interno normalizado; ainda depende do contrato de resposta oficial e autorização separada. O candidato SQL manual anterior foi preservado como arquivo não aplicado, sem escritor conectado.
+
+Testes direcionados desta simplificação: seis novos e oito regressões do motor, todos aprovados (14/14). Fixtures são apenas testes, não dados oficiais. Não repetir nem interpretar as evidências anteriores como teste da integração externa ou operação automática. Preview autenticado conferido em desktop 1280×1800 e celular 390×844: resumo/exceções, ausência de formulário manual, cadastro e Central preservados, sem chamadas de gravação ou ao EVO Connect e sem erros JavaScript. Verificação automática do projeto: build OK. Script/capturas locais: `/tmp/browser/indicacoes-f7-simples/`.
+
+## Registro da preparação anterior (substituída na tela)
+
 ## Entrega e limites
 
 Confirmados no código e no preview: rota `/indicacoes`, cadastro da recepção e Central de benefícios das fases anteriores. A preparação foi acrescentada à mesma página, exclusivamente Setúbal. Nenhuma migração foi aplicada, nenhuma função foi implantada, nenhum registro real foi confirmado e nenhuma evidência financeira foi persistida no banco compartilhado.
