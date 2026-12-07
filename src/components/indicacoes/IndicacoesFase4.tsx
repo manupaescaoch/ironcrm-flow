@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { classificarIndicacao, normalizarNome, NOMES_GRUPOS, type PessoaCadastro } from '@/lib/clubeIndicacoesRegularizacao';
 import { processarCompetencia } from '@/lib/clubeIndicacoesMotor';
+import { CentralBeneficios } from './CentralBeneficios';
 
 export const UNIDADE_HOMOLOGACAO = '00000000-0000-0000-0000-000000000000';
 const ORIGENS = ['INDICAÇÃO', 'WHATSAPP', 'INSTAGRAM', 'TRÁFEGO PAGO', 'VISITA PRESENCIAL', 'TERCEIROS', 'NÃO INFORMADO'];
@@ -29,7 +30,7 @@ const ERROS: Record<string, string> = {
   unidade_fora_da_homologacao: 'Disponível só em Setúbal durante a homologação.',
 };
 const brl = (v: number | null) => v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-type Oficial = { evo_id: number; nome: string; status: string | null };
+type Oficial = { evo_id: number; nome: string; status: string | null; sincronizado_em: string | null };
 
 async function lerTodos<T>(build: (de: number, ate: number) => any): Promise<T[]> {
   const out: T[] = [];
@@ -83,15 +84,17 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
   const { data, isLoading, isError } = useQuery({
     queryKey: chave,
     queryFn: async () => {
-      const [oficiais, registros, ind, valores] = await Promise.all([
-        lerTodos<Oficial>((a, b) => supabase.from('evo_alunos_espelho').select('evo_id, nome, status').eq('unidade_id', unidadeId).order('nome').range(a, b)),
+      const [oficiais, registros, ind, valores, historico] = await Promise.all([
+        lerTodos<Oficial>((a, b) => supabase.rpc('indicacoes_cadastro', { p_unidade_id: unidadeId, p_de: a, p_ate: b })),
         lerTodos<any>((a, b) => supabase.from('indicacoes_registro').select('*').eq('unidade_id', unidadeId).order('registrado_em', { ascending: false }).range(a, b)),
         supabase.from('interacoes').select('id, lead_id, quem_indicou, indicador_lead_id, valor_plano, leads!inner(nome)').eq('unidade_id', unidadeId).not('quem_indicou', 'is', null).neq('quem_indicou', ''),
         lerTodos<{ lead_id: string; valor_plano: number | null }>((a, b) => supabase.from('interacoes').select('lead_id, valor_plano').eq('unidade_id', unidadeId).eq('fechou_matricula', true).not('valor_plano', 'is', null).range(a, b)),
+        lerTodos<any>((a, b) => supabase.from('indicacoes_beneficios_revalidacoes').select('id,competencia,indicador_abc_id,motivo_alteracao,criado_em').eq('unidade_id', unidadeId).order('criado_em', { ascending: false }).range(a, b)),
       ]);
       if (ind.error) throw ind.error;
-      return { oficiais, registros, ind: ind.data ?? [], valores };
+      return { oficiais, registros, ind: ind.data ?? [], valores, historico };
     },
+    enabled: unidadeId === UNIDADE_HOMOLOGACAO && !!userId,
   });
 
   const [indicado, setIndicado] = useState<Oficial | null>(null);
@@ -150,7 +153,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
   if (isError || !data || !analise) return <Card><CardContent className="p-6 text-sm text-destructive">Não foi possível carregar o Clube de Indicações.</CardContent></Card>;
 
   return (
-    <Card data-testid="indicacoes-fase4">
+    <><Card data-testid="indicacoes-fase4">
       <CardHeader>
         <div className="flex items-center gap-2"><CardTitle className="text-lg">Clube de Indicações — homologação</CardTitle><Badge variant="outline">Somente Setúbal</Badge></div>
         <CardDescription>Registro feito pela recepção com o código oficial do aluno. Nenhum desconto é aplicado e nenhuma mensagem é enviada.</CardDescription>
@@ -180,7 +183,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
                   toast({ title: 'Indicação registrada' }); setIndicado(null); setIndicador(null);
                 }
               }}>Registrar indicação</Button>
-            <p className="text-xs text-muted-foreground">O sistema guarda o código oficial dos dois alunos, quem registrou, a data e o horário.</p>
+            <p className="text-xs text-muted-foreground">O sistema guarda o código oficial dos dois alunos, quem registrou, a data e o horário. Após registrar, o benefício permanece pendente até validar os dados financeiros oficiais.</p>
           </TabsContent>
 
           <TabsContent value="fila" className="space-y-3">
@@ -224,7 +227,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
                 ['Pendentes de conferência', String(analise.fila.length)],
                 ['Indicados ativos', String(analise.ativos)],
                 ['Indicados elegíveis', `${analise.elegiveis} (sem dados de pagamento)`],
-                ['Receita mensal contratada', brl(analise.receita)],
+                ['Valor de planos registrado no CRM', brl(analise.receita)],
                 ['Receita recebida', 'Não disponível'],
                 ['Descontos simulados', 'Não calculável'],
               ].map(([t, v]) => <div key={t} className="border p-3"><p className="text-xs text-muted-foreground">{t}</p><p className="text-lg font-semibold">{v}</p></div>)}
@@ -259,5 +262,7 @@ export function IndicacoesFase4({ unidadeId, userId }: { unidadeId: string; user
         </Tabs>
       </CardContent>
     </Card>
+    <CentralBeneficios historicos={data.ind.map((i: any) => ({ id: i.id, quem_indicou: i.quem_indicou, indicado_nome: i.leads?.nome ?? '', indicador_lead_id: null }))} registros={data.registros} oficiais={data.oficiais.map(o => ({ ...o, id: String(o.evo_id) }))} historico={data.historico} />
+    </>
   );
 }

@@ -701,6 +701,13 @@
       "when": 1796641337315,
       "tag": "0099_indicacoes_registro_fase4_tabelas",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796642850561,
+      "tag": "0100_indicacoes_fase5_busca_historico",
+      "breakpoints": true
     }
   ]
 }

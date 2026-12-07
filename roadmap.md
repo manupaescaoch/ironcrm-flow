@@ -77,3 +77,15 @@
 - [x] Resolver os bloqueios do catálogo: somente despesa ativa da mesma unidade, cache temporário limitado a 24h, revogação bloqueada e revalidação ao vivo antes de novos lançamentos com permissão Contas a Pagar + vínculo de unidade.
 - [x] Regredir Contas a Pagar e Telegram: 79 testes Deno + 14 testes Bun/PGlite aprovados, sem lançamentos ou mensagens reais.
 - [x] Confirmar build OK, 73 categorias revalidadas, operação assistida até 09/12/2026 às 10h17 Recife e lançamentos/Telegram/aprovações/pagamentos bloqueados. Scanner sem achados críticos; alertas não críticos preexistentes fora deste escopo permanecem. Pronta para avaliação de publicação, sem publicar.
+
+# Clube de Indicações — Fase 5, Setúbal
+
+- [ ] Conferir fontes oficiais e simular os 39 históricos sem confirmar vínculos ou estimar valores.
+- [ ] Disponibilizar Central de benefícios com filtros e motivos individuais de pendência.
+- [ ] Corrigir busca da recepção sem ampliar acesso ao espelho completo; avaliar reutilização na matrícula.
+- [ ] Preparar revalidação mensal idempotente, histórico e motivos, sem agendamento automático.
+- [ ] Executar regressões, conferir administrador desktop/celular e entregar evidências.
+- [ ] Homologar conta real da recepção: Danúbia autorizada; localizar cadastro e conferir fluxo sem gravar indicações.
+- [ ] Integrar finanças oficiais: aguarda contrato financeiro e publicação verificável de mensalidades/pagamentos pelo EVO OS/EVO Connect.
+
+- [ ] Inspecionar código/esquema acessível do EVO OS/EVO Connect e documentar contrato financeiro necessário, sem nova integração financeira.

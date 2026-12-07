@@ -4521,6 +4521,49 @@ export type Database = {
           },
         ]
       }
+      indicacoes_beneficios_revalidacoes: {
+        Row: {
+          competencia: string
+          criado_em: string
+          evidencia: NonNullable<Json>
+          hash_evidencia: string
+          id: string
+          indicador_abc_id: number
+          motivo_alteracao: string
+          resultado: NonNullable<Json>
+          simulacao: boolean
+          unidade_id: string
+          versao_motor: string
+        }
+        ComputedFields: never
+        Insert: {
+          competencia: string
+          criado_em?: string
+          evidencia: NonNullable<Json>
+          hash_evidencia: string
+          id?: string
+          indicador_abc_id: number
+          motivo_alteracao: string
+          resultado: NonNullable<Json>
+          simulacao?: boolean
+          unidade_id: string
+          versao_motor: string
+        }
+        Update: {
+          competencia?: string
+          criado_em?: string
+          evidencia?: NonNullable<Json>
+          hash_evidencia?: string
+          id?: string
+          indicador_abc_id?: number
+          motivo_alteracao?: string
+          resultado?: NonNullable<Json>
+          simulacao?: boolean
+          unidade_id?: string
+          versao_motor?: string
+        }
+        Relationships: []
+      }
       indicacoes_registro: {
         Row: {
           canal_atendimento: string | null
@@ -8839,6 +8882,31 @@ export type Database = {
           p_motivo?: string
           p_origem_aquisicao?: string
           p_unidade_id: string
+        }
+        Returns: string
+      }
+      indicacoes_cadastro: {
+        Args: { p_ate?: number; p_de?: number; p_unidade_id: string }
+        Returns: {
+          evo_id: number
+          nome: string
+          sincronizado_em: string
+          status: string
+        }[]
+      }
+      indicacoes_fase5_pode_ler: {
+        Args: { p_unidade_id: string }
+        Returns: boolean
+      }
+      indicacoes_simulacao_registrar: {
+        Args: {
+          p_competencia: string
+          p_evidencia: Json
+          p_indicador_abc_id: number
+          p_motivo: string
+          p_resultado: Json
+          p_unidade_id: string
+          p_versao: string
         }
         Returns: string
       }
