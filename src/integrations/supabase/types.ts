@@ -1449,6 +1449,94 @@ export type Database = {
           },
         ]
       }
+      cronograma_atividades_arquivo_inativas: {
+        Row: {
+          arquivado_em: string | null
+          ativo: boolean | null
+          cancelado_em: string | null
+          cancelado_por: string | null
+          created_at: string | null
+          criado_por: string | null
+          descricao: string | null
+          dia_semana: number | null
+          exige_confirmacao: boolean | null
+          exige_evidencia: boolean | null
+          formulario_id: string | null
+          horario: string | null
+          id: string | null
+          instrucao: string | null
+          mensagem: string | null
+          motivo_cancelamento: string | null
+          prazo: string | null
+          prioridade: string | null
+          responsavel_id: string | null
+          setor: string | null
+          status: string | null
+          tipo_atividade: string | null
+          titulo: string | null
+          turno: string | null
+          unidade_id: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivado_em?: string | null
+          ativo?: boolean | null
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          created_at?: string | null
+          criado_por?: string | null
+          descricao?: string | null
+          dia_semana?: number | null
+          exige_confirmacao?: boolean | null
+          exige_evidencia?: boolean | null
+          formulario_id?: string | null
+          horario?: string | null
+          id?: string | null
+          instrucao?: string | null
+          mensagem?: string | null
+          motivo_cancelamento?: string | null
+          prazo?: string | null
+          prioridade?: string | null
+          responsavel_id?: string | null
+          setor?: string | null
+          status?: string | null
+          tipo_atividade?: string | null
+          titulo?: string | null
+          turno?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          arquivado_em?: string | null
+          ativo?: boolean | null
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          created_at?: string | null
+          criado_por?: string | null
+          descricao?: string | null
+          dia_semana?: number | null
+          exige_confirmacao?: boolean | null
+          exige_evidencia?: boolean | null
+          formulario_id?: string | null
+          horario?: string | null
+          id?: string | null
+          instrucao?: string | null
+          mensagem?: string | null
+          motivo_cancelamento?: string | null
+          prazo?: string | null
+          prioridade?: string | null
+          responsavel_id?: string | null
+          setor?: string | null
+          status?: string | null
+          tipo_atividade?: string | null
+          titulo?: string | null
+          turno?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       cronograma_atividades_historico: {
         Row: {
           atividade_id: string | null
@@ -1570,6 +1658,25 @@ export type Database = {
           },
         ]
       }
+      cronograma_envios_vinculo_arquivo_inativas: {
+        Row: {
+          arquivado_em: string | null
+          atividade_id: string | null
+          envio_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          envio_id?: string | null
+        }
+        Update: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          envio_id?: string | null
+        }
+        Relationships: []
+      }
       cronograma_funcionarios: {
         Row: {
           ativo: boolean
@@ -1620,6 +1727,46 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cronograma_historico_arquivo_inativas: {
+        Row: {
+          arquivado_em: string | null
+          atividade_id: string | null
+          bulk_operation_id: string | null
+          campo: string | null
+          created_at: string | null
+          id: string | null
+          user_id: string | null
+          user_name: string | null
+          valor_anterior: string | null
+          valor_novo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          bulk_operation_id?: string | null
+          campo?: string | null
+          created_at?: string | null
+          id?: string | null
+          user_id?: string | null
+          user_name?: string | null
+          valor_anterior?: string | null
+          valor_novo?: string | null
+        }
+        Update: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          bulk_operation_id?: string | null
+          campo?: string | null
+          created_at?: string | null
+          id?: string | null
+          user_id?: string | null
+          user_name?: string | null
+          valor_anterior?: string | null
+          valor_novo?: string | null
+        }
+        Relationships: []
       }
       encerramento_coordenador_respostas: {
         Row: {
@@ -5839,6 +5986,64 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ops_execucoes_arquivo_inativas: {
+        Row: {
+          arquivado_em: string | null
+          atividade_id: string | null
+          cancelado_em: string | null
+          cancelado_por: string | null
+          concluido_em: string | null
+          concluido_por: string | null
+          created_at: string | null
+          data_execucao: string | null
+          id: string | null
+          iniciado_em: string | null
+          iniciado_por: string | null
+          motivo_cancelamento: string | null
+          observacao: string | null
+          status: string | null
+          unidade_id: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          concluido_em?: string | null
+          concluido_por?: string | null
+          created_at?: string | null
+          data_execucao?: string | null
+          id?: string | null
+          iniciado_em?: string | null
+          iniciado_por?: string | null
+          motivo_cancelamento?: string | null
+          observacao?: string | null
+          status?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          arquivado_em?: string | null
+          atividade_id?: string | null
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          concluido_em?: string | null
+          concluido_por?: string | null
+          created_at?: string | null
+          data_execucao?: string | null
+          id?: string | null
+          iniciado_em?: string | null
+          iniciado_por?: string | null
+          motivo_cancelamento?: string | null
+          observacao?: string | null
+          status?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       ops_notificacoes: {
         Row: {
