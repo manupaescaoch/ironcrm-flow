@@ -80,3 +80,26 @@ test('respostas antigas ou fora de ordem são descartadas', () => {
   seq.invalidar();
   expect(segunda()).toBe(false);
 });
+
+describe('unidade inicial de quem não é admin', () => {
+  const setubal = { id: 'setubal' };
+  const aflitos = { id: 'aflitos' };
+
+  test('padrão desativada: entra na unidade ativa do próprio vínculo, não fica sem unidade', async () => {
+    const { escolherUnidadeInicial } = await import('./papelUsuario');
+    const vinculos = [
+      { unidade_id: 'madalena', is_default: true },
+      { unidade_id: 'setubal', is_default: false },
+    ];
+    expect(escolherUnidadeInicial([setubal], vinculos, null)).toBe(setubal);
+    expect(escolherUnidadeInicial([setubal], vinculos, 'madalena')).toBe(setubal);
+  });
+
+  test('unidade salva e padrão ativas continuam valendo; sem unidade ativa, nenhuma', async () => {
+    const { escolherUnidadeInicial } = await import('./papelUsuario');
+    const vinculos = [{ unidade_id: 'setubal', is_default: true }, { unidade_id: 'aflitos', is_default: false }];
+    expect(escolherUnidadeInicial([aflitos, setubal], vinculos, null)).toBe(setubal);
+    expect(escolherUnidadeInicial([aflitos, setubal], vinculos, 'aflitos')).toBe(aflitos);
+    expect(escolherUnidadeInicial([], [{ unidade_id: 'madalena', is_default: true }], 'madalena')).toBeNull();
+  });
+});

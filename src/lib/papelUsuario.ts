@@ -82,3 +82,20 @@ export function criarSequencia() {
     invalidar() { atual++; },
   };
 }
+
+/**
+ * Unidade inicial de quem não é admin: a salva neste navegador, depois a padrão do cadastro,
+ * e por fim a primeira permitida. A padrão pode estar desativada (fora de `permitidas`);
+ * nesse caso a pessoa entra em outra unidade ativa do próprio vínculo, nunca sem unidade.
+ */
+export function escolherUnidadeInicial<U extends { id: string }>(
+  permitidas: U[],
+  vinculos: Array<{ unidade_id: string; is_default: boolean | null }>,
+  salvaId: string | null,
+): U | null {
+  const salva = salvaId ? permitidas.find((u) => u.id === salvaId) : undefined;
+  if (salva) return salva;
+  const padraoId = vinculos.find((v) => v.is_default)?.unidade_id;
+  const padrao = padraoId ? permitidas.find((u) => u.id === padraoId) : undefined;
+  return padrao ?? permitidas[0] ?? null;
+}

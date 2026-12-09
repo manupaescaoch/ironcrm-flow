@@ -2,7 +2,7 @@ import type React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { criarSequencia, lerComTentativas } from '@/lib/papelUsuario';
+import { criarSequencia, escolherUnidadeInicial, lerComTentativas } from '@/lib/papelUsuario';
 
 export interface Unidade {
   id: string;
@@ -110,23 +110,9 @@ export function UnidadeProvider({ children }: { children: ReactNode }) {
       const permitidas = todasUnidades?.filter(u => unidadeIds.includes(u.id)) || [];
       setUnidadesPermitidas(permitidas);
 
-      // Find default unit or use first permitted
-      const defaultUserUnidade = userUnidades?.find(uu => uu.is_default);
-      const defaultUnidade = defaultUserUnidade 
-        ? permitidas.find(u => u.id === defaultUserUnidade.unidade_id)
-        : permitidas[0];
-
-      // Check localStorage first
-      const savedUnidadeId = localStorage.getItem(STORAGE_KEY);
-      const savedUnidade = permitidas.find(u => u.id === savedUnidadeId);
-      
-      if (savedUnidade) {
-        setUnidadeAtualState(savedUnidade);
-      } else if (defaultUnidade) {
-        setUnidadeAtualState(defaultUnidade);
-      } else {
-        setUnidadeAtualState(null);
-      }
+      // Salva neste navegador, padrão do cadastro ou primeira permitida (padrão desativada não zera a tela)
+      setUnidadeAtualState(
+        escolherUnidadeInicial(permitidas, userUnidades || [], localStorage.getItem(STORAGE_KEY)));
     } catch (error) {
       console.error('Error in fetchUnidades:', error);
       if (vigente()) setErro(true);
