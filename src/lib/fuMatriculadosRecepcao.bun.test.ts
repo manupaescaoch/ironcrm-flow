@@ -26,7 +26,7 @@ beforeEach(async () => {
     CREATE TABLE public.interacoes(id uuid,fechou_matricula boolean,cancelado boolean,boas_vindas_enviada_em timestamptz);
     CREATE TABLE public.tasks(id uuid,unidade_id uuid,status text,fu_matriculados_matricula_id uuid,fu_matriculados_lead_id uuid,fu_matriculados_etapa text,fu_matriculados_chat_id bigint,fu_matriculados_message_id bigint,fu_matriculados_confirmado_em timestamptz,fu_matriculados_confirmado_por uuid,fu_matriculados_confirmado_nome text);
     CREATE TABLE public.task_history(task_id uuid,user_id uuid,user_name text NOT NULL,campo text,valor_anterior text,valor_novo text);
-    CREATE TABLE public.retencao_execucoes(id uuid);
+    CREATE TABLE public.retencao_execucoes(id uuid); CREATE TABLE public.nps_convites(id uuid);
     CREATE FUNCTION public.has_role(a uuid,r text) RETURNS boolean LANGUAGE sql AS $$ SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=a AND role=r) $$;
     CREATE FUNCTION public.fu_confirmador_liberado(a uuid,u uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT a IS NOT NULL $$;
     INSERT INTO public.unidades VALUES ('${setubal}','EVO SETÚBAL'),('${outra}','EVO OUTRA');
@@ -37,7 +37,7 @@ beforeEach(async () => {
     INSERT INTO public.cronograma_funcionarios(unidade_id,nome,cargo,setor,ativo) VALUES ('${setubal}','RECEPÇÃO',NULL,'recepcao_compartilhada',true);
     INSERT INTO public.telegram_funcionarios SELECT id,${recepcao},'conectado' FROM public.cronograma_funcionarios;
   `);
-  const path = process.env.FMC_SQL ?? 'drizzle/migrations/0105_recepcao_compartilhada_comercial.sql';
+  const path = process.env.GRUPO_SQL ?? 'drizzle/migrations/0106_enviado_integrantes_grupo_comercial.sql';
   await db.exec(await readFile(path, 'utf8'));
 });
 
@@ -67,13 +67,20 @@ test('segundo clique não duplica a confirmação', async () => {
 test('recepção de Setúbal não confirma outra unidade nem aviso de outro grupo', async () => {
   expect((await confirmar(recepcao, -999)).rows[0].r.ok).toBe(false);
   await db.exec(`update public.tasks set unidade_id='${outra}',fu_matriculados_chat_id=-200; update public.leads set unidade_id='${outra}'`);
-  expect((await confirmar(recepcao, -200)).rows[0].r).toEqual({ ok: false, erro: NEGADO });
+  expect((await confirmar(recepcao, -100)).rows[0].r.ok).toBe(false);
 });
 
-test('Telegram desconhecido ou recepção desativada continua bloqueado', async () => {
-  expect((await confirmar(556)).rows[0].r).toEqual({ ok: false, erro: NEGADO });
-  await db.exec('update public.cronograma_funcionarios set ativo=false');
-  expect((await confirmar()).rows[0].r).toEqual({ ok: false, erro: NEGADO });
+test('integrante do grupo sem vínculo confirma como EQUIPE COMERCIAL no aviso original', async () => {
+  expect((await confirmar(556, -999)).rows[0].r.ok).toBe(false);
+  const r = (await confirmar(556)).rows[0].r;
+  expect(r.ok).toBe(true);
+  expect(r.responsavel).toBe('EQUIPE COMERCIAL');
+  expect((await db.query('select fu_matriculados_confirmado_por p from public.tasks')).rows[0].p).toBeNull();
+});
+
+test('conta vinculada ao CRM sem acesso à unidade continua bloqueada', async () => {
+  await db.exec(`INSERT INTO public.telegram_users VALUES ('${usuario}',123,'conectado','X',NULL); INSERT INTO public.user_roles VALUES ('${usuario}','user');`);
+  expect((await confirmar(123)).rows[0].r).toEqual({ ok: false, erro: NEGADO });
 });
 
 test('confirmação individual continua registrando a pessoa', async () => {

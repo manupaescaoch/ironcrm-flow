@@ -23,6 +23,7 @@ beforeEach(async () => {
     CREATE TABLE public.telegram_groups(unidade_id uuid,group_type text,status text,telegram_chat_id bigint);
     CREATE TABLE public.unidades(id uuid,nome text);
     CREATE TABLE public.nps_convites(id uuid,unidade_id uuid,status text,telegram_chat_id bigint,telegram_message_id bigint,confirmado_em timestamptz,confirmado_por uuid,confirmado_por_nome text,atualizado_em timestamptz,aluno_nome text);
+    CREATE TABLE public.tasks(id uuid); CREATE TABLE public.leads(id uuid); CREATE TABLE public.retencao_execucoes(id uuid);
     CREATE FUNCTION public.has_role(a uuid,r text) RETURNS boolean LANGUAGE sql AS $$ SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=a AND role=r) $$;
     CREATE FUNCTION public.termo_situacao(a uuid) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"revogado":false,"bloqueadas":[]}'::jsonb $$;
     INSERT INTO public.unidades VALUES ('${setubal}','EVO SETÚBAL'),('${outra}','EVO OUTRA');
@@ -31,6 +32,7 @@ beforeEach(async () => {
   `);
   const path = process.env.NPS_SQL ?? 'drizzle/migrations/0104_nps_recepcao_compartilhada.sql';
   await db.exec(await readFile(path, 'utf8'));
+  await db.exec(await readFile(process.env.GRUPO_SQL ?? 'drizzle/migrations/0106_enviado_integrantes_grupo_comercial.sql', 'utf8'));
   await db.exec(`INSERT INTO public.telegram_funcionarios
     SELECT id,${recepcaoTelegram},'conectado' FROM public.cronograma_funcionarios WHERE nome='RECEPÇÃO';`);
 });
@@ -56,17 +58,21 @@ test('confirmação coletiva repetida mantém o horário e o nome originais', as
   expect(segundo.responsavel).toBe('RECEPÇÃO');
 });
 
-test('recepção de Setúbal não confirma outra unidade nem outro grupo', async () => {
-  await db.exec(`update public.nps_convites set unidade_id='${outra}',telegram_chat_id=-200`);
-  expect((await confirmar(recepcaoTelegram, -200)).rows[0].r).toEqual({ ok: false, erro: 'Identidade Telegram não comprovada.' });
-  await db.exec(`update public.nps_convites set unidade_id='${setubal}',telegram_chat_id=-100`);
+test('aviso só é confirmado no grupo e na mensagem originais', async () => {
   expect((await confirmar(recepcaoTelegram, -999)).rows[0].r.erro).toBe('Aviso não reconhecido.');
+  expect((await confirmar(556, -999)).rows[0].r.erro).toBe('Aviso não reconhecido.');
 });
 
-test('Telegram desconhecido ou recepção inativa não confirma', async () => {
-  expect((await confirmar(556)).rows[0].r).toEqual({ ok: false, erro: 'Identidade Telegram não comprovada.' });
-  await db.exec("update public.cronograma_funcionarios set ativo=false where nome='RECEPÇÃO'");
-  expect((await confirmar()).rows[0].r).toEqual({ ok: false, erro: 'Identidade Telegram não comprovada.' });
+test('integrante do grupo sem vínculo confirma como EQUIPE COMERCIAL', async () => {
+  const r = (await confirmar(556)).rows[0].r;
+  expect(r.ok).toBe(true);
+  expect(r.responsavel).toBe('EQUIPE COMERCIAL');
+  expect((await db.query('select confirmado_por,confirmado_por_nome from public.nps_convites')).rows).toEqual([{ confirmado_por: null, confirmado_por_nome: 'EQUIPE COMERCIAL' }]);
+});
+
+test('conta vinculada ao CRM sem acesso à unidade continua bloqueada', async () => {
+  await db.exec(`INSERT INTO auth.users VALUES ('${usuario}',NULL,NULL,'{}','x@example.com'); INSERT INTO public.user_roles VALUES ('${usuario}','moderator'); INSERT INTO public.telegram_users VALUES ('${usuario}',123,'conectado');`);
+  expect((await confirmar(123)).rows[0].r).toEqual({ ok: false, erro: 'Perfil ou unidade não autorizado.' });
 });
 
 test('confirmação individual existente continua funcionando', async () => {

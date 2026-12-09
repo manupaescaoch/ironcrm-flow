@@ -23,7 +23,7 @@ beforeEach(async () => {
     CREATE TABLE public.telegram_groups(unidade_id uuid,group_type text,status text,telegram_chat_id bigint);
     CREATE TABLE public.unidades(id uuid,nome text);
     CREATE TABLE public.retencao_execucoes(id uuid,rotina text,unidade_id uuid,chave text,referencia date,status text,aluno_ref text,aluno_nome text,telegram_chat_id bigint,telegram_message_id bigint,confirmado_em timestamptz,confirmado_por uuid,atualizado_em timestamptz);
-    CREATE TABLE public.tasks(id uuid); CREATE TABLE public.leads(id uuid);
+    CREATE TABLE public.tasks(id uuid); CREATE TABLE public.leads(id uuid); CREATE TABLE public.nps_convites(id uuid);
     CREATE FUNCTION public.has_role(a uuid,r text) RETURNS boolean LANGUAGE sql AS $$ SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=a AND role=r) $$;
     CREATE FUNCTION public.termo_situacao(a uuid) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"revogado":false,"bloqueadas":[]}'::jsonb $$;
     INSERT INTO public.unidades VALUES ('${setubal}','EVO SETÚBAL');
@@ -33,7 +33,7 @@ beforeEach(async () => {
     INSERT INTO public.cronograma_funcionarios(unidade_id,nome,cargo,setor,ativo) VALUES ('${setubal}','RECEPÇÃO',NULL,'recepcao_compartilhada',true);
     INSERT INTO public.telegram_funcionarios SELECT id,${recepcao},'conectado' FROM public.cronograma_funcionarios;
   `);
-  const path = process.env.FMC_SQL ?? 'drizzle/migrations/0105_recepcao_compartilhada_comercial.sql';
+  const path = process.env.GRUPO_SQL ?? 'drizzle/migrations/0106_enviado_integrantes_grupo_comercial.sql';
   await db.exec(await readFile(path, 'utf8'));
 });
 
@@ -57,11 +57,16 @@ test('segundo clique mantém o horário original', async () => {
   expect(b.confirmado_em).toBe(a.confirmado_em);
 });
 
-test('Telegram desconhecido, recepção desativada ou outro grupo não confirmam', async () => {
-  expect((await confirmar(556)).rows[0].r.ok).toBe(false);
-  expect((await confirmar(recepcao, -999)).rows[0].r.ok).toBe(false);
-  await db.exec('update public.cronograma_funcionarios set ativo=false');
-  expect((await confirmar()).rows[0].r).toEqual({ ok: false, erro: 'Identidade Telegram não comprovada.' });
+test('integrante do grupo sem vínculo confirma como EQUIPE COMERCIAL no aviso original', async () => {
+  expect((await confirmar(556, -999)).rows[0].r.ok).toBe(false);
+  const r = (await confirmar(556)).rows[0].r;
+  expect(r.ok).toBe(true);
+  expect(r.responsavel).toBe('EQUIPE COMERCIAL');
+});
+
+test('conta vinculada ao CRM sem acesso à unidade continua bloqueada', async () => {
+  await db.exec(`INSERT INTO auth.users VALUES ('${usuario}',NULL,NULL); INSERT INTO public.telegram_users VALUES ('${usuario}',123,'conectado'); INSERT INTO public.user_roles VALUES ('${usuario}','moderator');`);
+  expect((await confirmar(123)).rows[0].r).toEqual({ ok: false, erro: 'Perfil ou unidade não autorizado.' });
   expect((await db.query('select confirmado_em from public.retencao_execucoes')).rows[0].confirmado_em).toBeNull();
 });
 

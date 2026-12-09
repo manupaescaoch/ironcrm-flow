@@ -102,4 +102,4 @@
 # Recepção compartilhada — Enviado no Comercial de Setúbal
 
 - [x] Liberar NPS, boas-vindas/M+3/M+32 e aniversários como RECEPÇÃO.
-- [ ] Vincular o Telegram da recepção pelo link gerado em Automações → Canais → Telegram (depende da equipe abrir o link).
+- [x] Liberar Enviado para qualquer integrante do grupo Comercial, sem vínculo.
