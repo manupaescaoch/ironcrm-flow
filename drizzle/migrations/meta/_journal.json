@@ -722,6 +722,13 @@
       "when": 1796652895945,
       "tag": "0102_apagar_automacoes_unidades_inativas",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796834303697,
+      "tag": "0103_permitir_gerente_tratar_nps_da_unidade",
+      "breakpoints": true
     }
   ]
 }
