@@ -98,3 +98,8 @@
 - [x] Conferir preview desktop/celular e regressões do Clube; 87 testes selecionados aprovados, cinco falhas anteriores da Fase 5.1 documentadas em docs/indicacoes/homologacao-fase7.md.
 - [x] Validar simplificação: 14 testes aprovados, preview desktop/celular conferido e build OK; sem integração ou agendamento ativos.
 - [ ] Ativar integração direta e auditoria diária: bloqueado, depende de homologação oficial e autorização separada.
+
+# Recepção compartilhada — Enviado no Comercial de Setúbal
+
+- [x] Liberar NPS, boas-vindas/M+3/M+32 e aniversários como RECEPÇÃO.
+- [ ] Vincular o Telegram da recepção pelo link gerado em Automações → Canais → Telegram (depende da equipe abrir o link).
