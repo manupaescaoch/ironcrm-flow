@@ -47,16 +47,30 @@ Deno.serve(async (req) => {
         const me = await telegramApi('getMe', {});
         if (!me.ok) return json({ error: 'bot_indisponivel', details: me.description }, 502);
 
+        const { data: funcionario, error: funcionarioError } = await admin.from('cronograma_funcionarios')
+          .select('id,nome,telefone,ativo').eq('id', targetUserId).maybeSingle();
+        if (funcionarioError) return json({ error: funcionarioError.message }, 400);
+        if (funcionario && !funcionario.ativo) return json({ error: 'funcionario_inativo' }, 400);
+
         const token = randomToken();
         const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
         const { error } = await admin.from('telegram_connection_tokens')
-          .insert({ user_id: targetUserId, token, expires_at: expiresAt });
+          .insert(funcionario
+            ? { funcionario_id: targetUserId, token, expires_at: expiresAt }
+            : { user_id: targetUserId, token, expires_at: expiresAt });
         if (error) return json({ error: error.message }, 400);
 
-        await admin.from('telegram_users').upsert(
-          { user_id: targetUserId, status: 'nao_conectado' },
-          { onConflict: 'user_id', ignoreDuplicates: true },
-        );
+        if (funcionario) {
+          await admin.from('telegram_funcionarios').upsert(
+            { funcionario_id: targetUserId, nome: funcionario.nome, telefone: funcionario.telefone, status: 'nao_conectado' },
+            { onConflict: 'funcionario_id', ignoreDuplicates: true },
+          );
+        } else {
+          await admin.from('telegram_users').upsert(
+            { user_id: targetUserId, status: 'nao_conectado' },
+            { onConflict: 'user_id', ignoreDuplicates: true },
+          );
+        }
 
         return json({
           link: `https://t.me/${me.result.username}?start=${token}`,

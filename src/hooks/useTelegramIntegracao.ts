@@ -129,7 +129,7 @@ export function useTelegramIntegracao() {
         supabase.from('user_unidades').select('user_id, unidade_id'),
         supabase.from('telegram_message_logs').select('id', { count: 'exact', head: true }).eq('status', 'erro').gte('created_at', desde),
         supabase.from('user_profiles').select('user_id, telefone'),
-        supabase.from('cronograma_funcionarios').select('id, nome, telefone, cargo, unidade_id, user_id, ativo').eq('ativo', true),
+        supabase.from('cronograma_funcionarios').select('id, nome, telefone, cargo, setor, unidade_id, user_id, ativo').eq('ativo', true),
         supabase.from('telegram_funcionarios').select('*'),
       ]);
 
@@ -200,7 +200,7 @@ export function useTelegramIntegracao() {
           nome: String(f.nome ?? '').trim().toUpperCase() || 'COLABORADOR',
           email: f.telefone ?? '',
           unidades: f.unidade_id ? (unidadeNome.get(f.unidade_id) ?? '—') : '—',
-          funcao: CARGO_LABEL[f.cargo] ?? f.cargo ?? '—',
+          funcao: f.setor === 'recepcao_compartilhada' ? 'Recepção compartilhada' : (CARGO_LABEL[f.cargo] ?? f.cargo ?? '—'),
           turno: f.turno ?? '—',
           status: conectado ? 'conectado' : 'nao_conectado',
           telegram_username: link?.telegram_username ?? null,

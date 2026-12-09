@@ -729,6 +729,13 @@
       "when": 1796834303697,
       "tag": "0103_permitir_gerente_tratar_nps_da_unidade",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796835194084,
+      "tag": "0104_nps_recepcao_compartilhada",
+      "breakpoints": true
     }
   ]
 }

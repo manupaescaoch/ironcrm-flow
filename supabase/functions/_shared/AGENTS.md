@@ -1,0 +1,1 @@
+- Setúbal's explicitly connected shared reception Telegram may confirm only NPS invites as `RECEPÇÃO` through its dedicated active employee identity and original unit group/message, without a CRM account or individual attribution; all other callbacks, units and individual permission checks remain unchanged.
